@@ -8,6 +8,7 @@ import (
 	"errors"
 
 	"github.com/crychic-dev/mediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // ErrInvalid is returned for data that is not a VP8 or VP9 frame header.
@@ -143,4 +144,65 @@ func ParseVP9(frame []byte) (Header, error) {
 		return Header{}, ErrInvalid
 	}
 	return h, nil
+}
+
+// Parse reads the header of a VP8 frame, or of a VP9 frame or superframe.
+// For a superframe the picture fields and Keyframe come from its first
+// frame, which is the key frame when there is one, and Show reports
+// whether any of its frames is displayed: whether decoding the packet
+// yields a picture.
+func Parse(c codec.Codec, packet []byte) (Header, error) {
+	if c == codec.VP8 {
+		return ParseVP8(packet)
+	}
+	frames, err := Superframe(packet)
+	if err != nil {
+		return Header{}, err
+	}
+	h, err := ParseVP9(frames[0])
+	if err != nil {
+		return Header{}, err
+	}
+	for _, f := range frames[1:] {
+		g, err := ParseVP9(f)
+		if err != nil {
+			return Header{}, err
+		}
+		h.Show = h.Show || g.Show
+	}
+	return h, nil
+}
+
+// Superframe returns the frames of a VP9 superframe (VP9 bitstream
+// specification, Annex B), or the packet itself when it carries no
+// superframe index.
+func Superframe(packet []byte) ([][]byte, error) {
+	n := len(packet)
+	if n == 0 {
+		return nil, ErrInvalid
+	}
+	marker := packet[n-1]
+	if marker&0xe0 != 0xc0 {
+		return [][]byte{packet}, nil
+	}
+	count := int(marker&7) + 1
+	size := int(marker>>3&3) + 1
+	index := 2 + size*count
+	if n < index || packet[n-index] != marker {
+		return [][]byte{packet}, nil
+	}
+	frames := make([][]byte, 0, count)
+	data, sizes := packet[:n-index], packet[n-index+1:]
+	for i := range count {
+		var length int
+		for b := range size {
+			length |= int(sizes[i*size+b]) << (8 * b)
+		}
+		if length > len(data) {
+			return nil, ErrInvalid
+		}
+		frames = append(frames, data[:length])
+		data = data[length:]
+	}
+	return frames, nil
 }

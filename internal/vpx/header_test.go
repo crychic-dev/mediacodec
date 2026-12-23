@@ -64,13 +64,14 @@ func TestParseMatchesFFprobe(t *testing.T) {
 			if len(keys) != len(frames) {
 				t.Fatalf("ffprobe lists %d packets, the file has %d", len(keys), len(frames))
 			}
-			parse := ParseVP8
-			if c == codec.VP9 {
-				parse = ParseVP9
-			}
-			hidden := 0
+			hidden, superframes := 0, 0
 			for i, f := range frames {
-				hdr, err := parse(f)
+				if sf, err := Superframe(f); err != nil {
+					t.Fatalf("packet %d: %v", i, err)
+				} else if len(sf) > 1 {
+					superframes++
+				}
+				hdr, err := Parse(c, f)
 				if err != nil {
 					t.Fatalf("packet %d: %v", i, err)
 				}
@@ -84,8 +85,10 @@ func TestParseMatchesFFprobe(t *testing.T) {
 					t.Errorf("packet %d: %+v, want a %dx%d 8-bit 4:2:0 profile 0 key frame", i, hdr, w, h)
 				}
 			}
-			if c == codec.VP8 && hidden == 0 {
-				t.Error("no hidden frame; the stream does not exercise show_frame")
+			// libvpx puts VP8's alternate references in packets of their
+			// own and VP9's in superframes with the frame shown next.
+			if c == codec.VP8 && hidden == 0 || c == codec.VP9 && (superframes == 0 || hidden != 0) {
+				t.Errorf("%d hidden packets, %d superframes", hidden, superframes)
 			}
 		})
 	}
@@ -114,6 +117,25 @@ func TestParseVP9ColorConfig(t *testing.T) {
 	want := Header{Profile: 1, Keyframe: true, Show: true, Width: 64, Height: 48, BitDepth: 8, ColorSpace: 2, FullRange: true}
 	if hdr != want {
 		t.Errorf("got %+v, want %+v", hdr, want)
+	}
+}
+
+// TestSuperframe splits a hand-made superframe and refuses an index whose
+// sizes run past the data.
+func TestSuperframe(t *testing.T) {
+	// Two frames of 3 and 2 bytes, sizes in two bytes each.
+	marker := byte(0xc0 | 1<<3 | 1)
+	sf := []byte{1, 2, 3, 4, 5, marker, 3, 0, 2, 0, marker}
+	frames, err := Superframe(sf)
+	if err != nil || len(frames) != 2 || !bytes.Equal(frames[0], []byte{1, 2, 3}) || !bytes.Equal(frames[1], []byte{4, 5}) {
+		t.Fatalf("got %v, %v", frames, err)
+	}
+	if frames, err := Superframe([]byte{9, 8, 7}); err != nil || len(frames) != 1 {
+		t.Errorf("plain frame: got %v, %v", frames, err)
+	}
+	bad := []byte{1, 2, marker, 3, 0, 2, 0, marker}
+	if _, err := Superframe(bad); err == nil {
+		t.Error("an index larger than its data was accepted")
 	}
 }
 
