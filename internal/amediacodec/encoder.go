@@ -301,6 +301,35 @@ func (e *encoder) checkFrame(f *codec.Frame) error {
 	return f.Validate()
 }
 
+// SetBitrate implements codec.Encoder with the "video-bitrate" parameter,
+// which MediaCodec applies to the running encoder. A session in
+// constant-quality mode has no bitrate to change.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	if e.cfg.Quality > 0 || bitsPerSecond <= 0 || bitsPerSecond > math.MaxInt32 {
+		return codec.ErrUnsupported
+	}
+	p := sys.AMediaFormat_new()
+	if p == 0 {
+		return backendErr("AMediaFormat_new", sys.ErrorUnknown)
+	}
+	defer sys.AMediaFormat_delete(p)
+	sys.AMediaFormat_setInt32(p, sys.KeyVideoBitrate, int32(bitsPerSecond))
+	switch st := sys.AMediaCodec_setParameters(e.codec, p); st {
+	case sys.OK:
+	case sys.ErrorUnsupported, sys.ErrorInvalidParameter:
+		return unsupportedEnc(e.cfg.Codec, fmt.Sprintf("%s does not change its bitrate while it encodes (%s)", e.name, sys.StatusString(st)))
+	default:
+		return backendErr("AMediaCodec_setParameters", st)
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	return nil
+}
+
 // restart makes an encoder that has delivered its end of stream take new
 // frames; the first one is a keyframe.
 func (e *encoder) restart() error {

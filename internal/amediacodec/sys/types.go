@@ -107,6 +107,7 @@ const (
 	KeyLowLatency       = "low-latency"
 	KeyMaxBFrames       = "max-bframes"
 	KeyRequestSyncFrame = "request-sync"
+	KeyVideoBitrate     = "video-bitrate"
 	KeyColorStandard    = "color-standard"
 	KeyColorRange       = "color-range"
 	KeyColorTransfer    = "color-transfer"
