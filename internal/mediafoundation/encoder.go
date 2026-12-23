@@ -247,6 +247,27 @@ func (e *encoder) applyCodecProperties() error {
 	return nil
 }
 
+// SetBitrate implements codec.Encoder through CODECAPI_AVEncCommonMeanBitRate,
+// which the Codec API lets an encoder take while it encodes. An encoder
+// without the Codec API or one that refuses the value reports
+// ErrUnsupported, as does a session in constant-quality mode.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	if e.codecAPI == nil || e.cfg.Quality > 0 || bitsPerSecond <= 0 || bitsPerSecond > math.MaxUint32 {
+		return codec.ErrUnsupported
+	}
+	v := sys.VariantUI4(uint32(bitsPerSecond))
+	if hr := e.codecAPI.SetValue(&sys.CODECAPI_AVEncCommonMeanBitRate, &v); hr.Failed() {
+		return e.unsupported(e.name + " does not change its bitrate while it encodes (" + hr.String() + ")")
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	return nil
+}
+
 // pickType returns the first type the enumerator offers with the wanted
 // subtype, or a fresh empty type when it offers none (hardware encoders
 // often enumerate nothing before a type is set).
