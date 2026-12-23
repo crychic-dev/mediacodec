@@ -104,10 +104,17 @@ err = enc.SetBitrate(2_000_000) // takes effect on the next frame
 ```
 
 `WithHardwareOnly` stops after the first pass. `SetBitrate` changes the
-target of a running encoder. Where the backend cannot do that on a running
-session, a new session on the same backend takes over at the next frame,
-which is coded as a keyframe; the running session keeps encoding until
-then, and stays when the new one fails to open.
+target of a running encoder, on the running session where the backend's
+API allows it: VA-API from the next picture (a target beyond the level the
+stream declared starts a new sequence there), NVENC through
+`nvEncReconfigureEncoder`, Intel VPL through `MFXVideoENCODE_Reset`
+(whose runtime may start a new sequence), Media Foundation through the
+Codec API, VideoToolbox through the session's bitrate property, MediaCodec
+through the `video-bitrate` parameter, WebCodecs by configuring the
+encoder again, and govpx itself. Where that fails, and for a session
+opened for constant quality, a new session on the same backend takes over
+at the next frame, which is coded as a keyframe; the running session
+keeps encoding until then, and stays when the new one fails to open.
 
 Set `Frame.ForceKeyframe` to start a segment on a given frame, `WithBFrames`
 to allow reordering (packets then come in decode order with `DTS` lagging
@@ -196,7 +203,9 @@ Alpha is 255 on output and ignored on input.
 - VP8 input is one frame per `Packet`, VP9 one frame or superframe (an
   IVF frame or a WebM block). Decoding starts, and resumes after `Flush`,
   at a key frame. RGB conversion uses BT.601 for VP8 and the colour space
-  of VP9's key frames.
+  of VP9's key frames. Platform decoders get each packet as it is (a
+  superframe stays whole); a packet that only refreshes a reference
+  yields no frame, on every backend.
 - The codec API does not parse containers. The package
   `github.com/crychic-dev/mediacodec/mediaformat` does, in pure Go and
   without a dependency: `mediaformat/mp4` reads and writes MP4 files (see

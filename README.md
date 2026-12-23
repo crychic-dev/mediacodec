@@ -43,7 +43,13 @@ All packages share the module github.com/crychic-dev/mediacodec.
 
 VP8 and VP9 decode and encode on every target through the pure-Go
 `govpx` backend (github.com/thesyncim/govpx), verified on Linux amd64
-against ffmpeg's libvpx. The platform backends do not handle them yet.
+against ffmpeg's libvpx. The platform backends that take whole frames
+come first: MediaCodec and WebCodecs decode and encode both, Media
+Foundation decodes both with the VP9 Video Extensions and encodes where an
+encoder MFT is registered, and VideoToolbox decodes VP9 (macOS 11, iOS
+26.2 and later). Of these only WebCodecs has run, in headless Chromium 159
+on Linux with its software codecs, bit-exact against ffmpeg. VA-API, NVDEC
+and Intel VPL do not handle VP8 and VP9 yet.
 
 AV1 decodes in hardware on a GPU with an AV1 decoder (Apple M3, Radeon RX
 6000, Intel Tiger Lake, GeForce RTX 30 and newer). Elsewhere on Linux,

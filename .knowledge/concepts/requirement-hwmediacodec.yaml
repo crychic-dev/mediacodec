@@ -1195,6 +1195,15 @@ history:
       (internal/dav1d/cdav1d, host runtime copied to internal/goasm/host, scripts/gen-dav1d.sh with a byte
       for byte -check); registered with codec.RegisterGo after govpx; the AV1 decoder tests and the AVIF
       decode tests run on any decoder that opens.'
+  platform-vpx-2026-12-24:
+    summary: 'Fork stage F4+F3: VP8/VP9 on the whole-frame platform APIs (MediaCodec decode and encode,
+      WebCodecs decode and encode, Media Foundation decode and encode where an MFT enumerates, VideoToolbox
+      VP9 decode through the supplemental decoder; VA-API, NVDEC and VPL still refuse them), with frame headers,
+      superframes, vpcC records and the VP9 level table in internal/vpx; the VP8/VP9 conformance tests run
+      once per backend. SetBitrate retargets the running session on every backend (VA-API per-picture rate
+      control, nvEncReconfigureEncoder, MFXVideoENCODE_Reset, CODECAPI_AVEncCommonMeanBitRate, VideoToolbox
+      bitrate property, MediaCodec video-bitrate, WebCodecs reconfigure). Android minimum lowered to API 28.
+      Run: VA-API SetBitrate on an AMD Renoir, WebCodecs VP8/VP9 in headless Chromium 159; the rest compile only.'
   consolidated-2026-10-16:
     summary: On 2026-10-16 the content of the milestone concepts milestone:av1-decode-linux-windows was
       folded into this concept (keys prefixed with the milestone's tag; dated measurements kept as evidence
