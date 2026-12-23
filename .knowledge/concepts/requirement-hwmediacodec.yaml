@@ -1079,6 +1079,8 @@ relations:
   to: component:image
 - relation: has_component
   to: component:audio
+- relation: has_component
+  to: component:picture
 history:
   cleanup-2026-10-16:
     summary: 'With the feature set complete the author asked for the leftovers of incremental development

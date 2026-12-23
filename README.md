@@ -12,7 +12,8 @@ All packages share the module github.com/crychic-dev/mediacodec.
 - mediacodec: video encoding, decoding and packet pipelines.
 - [audiocodec](audiocodec): AAC and Opus codecs.
 - [mediaformat/...](mediaformat): packets, containers and elementary streams.
-- [image/avif](image/avif) and [image/heif](image/heif): still images.
+- [image/avif](image/avif) and [image/heif](image/heif): AVIF and HEIC files.
+- [picture](picture): still pictures with the platform's image codecs, then Go's.
 
 [API guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Fork history](FORK.md) · [Apache-2.0](LICENSE)
 
@@ -60,6 +61,17 @@ VA-API only; Apple Silicon has no AV1 encoder.
 The Opus encoder controls (application, signal, in-band FEC, DTX, packet
 loss, complexity) and decoder loss recovery work on libopus and gopus;
 the other backends decline them and the selection moves on.
+
+**Pictures** (package [`picture`](picture); decode, and JPEG and PNG encode)
+
+| Platform | Backend | Verified on | Decode | Encode |
+| --- | --- | --- | :-: | :-: |
+| macOS, iOS | ImageIO | | ⚠️ | ⚠️ |
+| Android 11+ | AImageDecoder, AndroidBitmap_compress | | ⚠️ | ⚠️ |
+| Linux | glycin (when installed) | NixOS, glycin 2.2.3 | ✅ | ✅ |
+| Windows | WIC | | ⚠️ | ⚠️ |
+| Browser: Chrome | WebCodecs | Chromium 159, Linux, headless | ✅ | ✅ |
+| Every platform | Go (AVIF and HEIC through the video decoders) | Linux | ✅ | ✅ |
 
 On Linux, AAC needs libavcodec or libfdk-aac; on Ubuntu,
 `sudo apt install ubuntu-restricted-extras` installs both. The details

@@ -12,6 +12,7 @@ does on its platform ([macOS](REPORT_MACOS.md), [iOS](REPORT_IOS.md),
 - [MP4 files](#mp4-files)
 - [WebM files](#webm-files)
 - [HEIC and AVIF images](#heic-and-avif-images)
+- [Still pictures](#still-pictures)
 - [Environment variables](#environment-variables)
 
 ## Codec API
@@ -630,12 +631,64 @@ metadata). ImageIO resamples `clap`-cropped pictures instead of cropping,
 and ffmpeg rounds odd `clap` sizes to even, so odd pictures are compared
 with the source instead.
 
+## Still pictures
+
+`github.com/crychic-dev/mediacodec/picture` decodes and encodes still
+pictures with the platform's image codecs and falls back to Go's:
+
+```go
+w, h, err := picture.Probe(ctx, data) // upright size, no pixels decoded
+img, backend, err := picture.Decode(ctx, data, picture.DecodeOptions{MaxEdge: 512})
+out, _, err := picture.Encode(ctx, img, picture.EncodeOptions{Format: picture.JPEG, Quality: 85})
+```
+
+`ProbeFile` and `DecodeFile` take a path; ImageIO, WIC, glycin and
+AImageDecoder then read the file themselves.
+
+- **Decode** returns the first frame as an `*image.RGBA` (premultiplied
+  alpha) in sRGB, upright: EXIF orientation for JPEG, `irot`/`imir` for
+  HEIF. With `MaxEdge` it is scaled down so that its longer edge is at
+  most that, keeping the aspect ratio (`Fit` rounds the shorter edge).
+- **Limits**: a picture whose stored width times height exceeds
+  `MaxPixels` (default `DefaultMaxPixels`, 12032 x 9024) fails with an
+  error wrapping `ErrTooLarge` before its pixels are decoded. Each backend
+  reads the declared size first; the browser decodes before it tells the
+  size, so the Go header readers check the size there.
+- **Chain**: the backends of the platform that list the sniffed format,
+  then the Go backend. A failure moves on to the next one; `ErrTooLarge`
+  and a cancelled context end the call. `Decode` and `Encode` return the
+  `BackendInfo` of the backend that served; `Decoders(mimeType)` and
+  `Encoders(mimeType)` list them in that order.
+- **Encode** writes JPEG (`Quality` 1 to 100, 0 means 75) or PNG. JPEG
+  has no alpha: a transparent picture is written over black, as
+  `image/jpeg` does.
+
+| Backend | Platform | Decodes | Encodes | Notes |
+| --- | --- | --- | --- | --- |
+| `imageio` | macOS, iOS | what `CGImageSourceCopyTypeIdentifiers` lists | JPEG, PNG | `CreateThumbnailFromImageAlways` + `WithTransform`, `ThumbnailMaxPixelSize`; drawn into an sRGB bitmap context |
+| `wic` | Windows | the registered WIC decoders' MIME types | JPEG, PNG | orientation from `System.Photo.Orientation`, applied in Go; Fant scaler |
+| `aimagedecoder` | Android 11+ | JPEG, PNG, GIF, WebP, BMP, HEIF, ICO, WBMP, DNG | JPEG, PNG (`AndroidBitmap_compress`) | `libjnigraphics.so` opened at run time; on API 28 and 29 the Go backend serves; AVIF is left to the Go backend |
+| `glycin` | Linux | what the installed loaders list | JPEG, PNG where a loader creates them | `libglycin-2` opened at run time, loaders from `XDG_DATA_DIRS`; loaders decode at full size, shrunk in Go |
+| `webcodecs` | browsers | what `ImageDecoder.isTypeSupported` accepts | JPEG, PNG (`convertToBlob`) | an `OffscreenCanvas` scales and reads back the frame |
+| `go` | all | JPEG, PNG (an APNG's default image), GIF, WebP, BMP; AVIF and HEIC where a video decoder opens | JPEG, PNG | AVIF and HEIC through `image/avif` and `image/heif`, on the decoder the video selection picks (hardware, OS software, Go); `BackendInfo.Hardware` and `Device` are that decoder's |
+
+`MEDIACODEC_IMAGE_BACKENDS` restricts and orders them (`go` uses Go's
+decoders only).
+
+The conformance tests in `picture` run each case against every backend
+of the machine on its own: sizes, EXIF orientations 1 to 8, scaling,
+limits, premultiplied alpha, encode round trips by PSNR and malformed
+input, with ffmpeg writing the WebP and AVIF inputs and as the reference
+decoder. `scripts/glycin_test.sh` runs them with glycin from nixpkgs and
+`scripts/browser_test.sh ./picture` in Chrome.
+
 ## Environment variables
 
 | Variable | Effect |
 | --- | --- |
 | `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card, `govpx` uses the Go VP8/VP9 codec alone. The order applies within each selection pass. Unknown names are ignored |
 | `MEDIACODEC_AUDIO_BACKENDS` | The same for the backends of `audiocodec` (on Linux `libopus`, `libavcodec`, `fdk-aac`; everywhere `gopus`): `libopus,fdk-aac` decodes AAC with the FDK library, `gopus` uses the Go Opus codec alone |
+| `MEDIACODEC_IMAGE_BACKENDS` | The same for the backends of `picture` (`imageio`, `wic`, `aimagedecoder`, `glycin`, `webcodecs`, `go`) |
 | `MEDIACODEC_VAAPI_DEVICE` | Render node path for VA-API on multi-GPU machines (default: the first one libva can initialise) |
 | `MEDIACODEC_VPL_DEVICE` | Render node path for Intel VPL (default: the first Intel render node) |
 | `MEDIACODEC_NVIDIA_DEVICE` | CUDA device ordinal for NVDEC / NVENC |

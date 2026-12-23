@@ -15,6 +15,7 @@ CGO_ENABLED=0 go test ./...   # exercises the cgo-free callback path
 MEDIACODEC_BACKENDS=vaapi go test -count=1 .   # Linux: one backend at a time
 ./scripts/vaapi_fake_driver_test.sh   # VA-API backend against the fake driver (needs docker)
 ./scripts/linux_audio_test.sh         # Linux audio backends in containers of five distributions (needs docker)
+./scripts/glycin_test.sh              # package picture with glycin from nixpkgs (needs nix)
 ```
 
 After rerunning checks, refresh the corresponding knowledge evidence with
