@@ -143,6 +143,8 @@ const (
 	H264 = codec.H264
 	HEVC = codec.HEVC
 	AV1  = codec.AV1
+	VP8  = codec.VP8
+	VP9  = codec.VP9
 
 	Decode = codec.Decode
 	Encode = codec.Encode

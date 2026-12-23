@@ -31,6 +31,10 @@ const (
 	HEVC Codec = "hevc"
 	// AV1 is AV1. Packets hold temporal units in the low-overhead format.
 	AV1 Codec = "av1"
+	// VP8 is VP8 (RFC 6386). A packet holds one frame.
+	VP8 Codec = "vp8"
+	// VP9 is VP9. A packet holds one frame or one superframe.
+	VP9 Codec = "vp9"
 	// AAC is MPEG-4 AAC. A packet holds one raw access unit (no ADTS
 	// header); see AudioFormat.Config.
 	AAC Codec = "aac"

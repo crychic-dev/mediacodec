@@ -14,7 +14,7 @@ import (
 )
 
 // Codec identifies a coding format by name, as mediaformat does: the video
-// formats H264, HEVC and AV1 are the ones the backends handle (the audio
+// formats H264, HEVC, AV1, VP8 and VP9 are the ones the backends handle (the audio
 // formats are github.com/crychic-dev/mediacodec/audiocodec's).
 type Codec = mediaformat.Codec
 
@@ -22,10 +22,12 @@ const (
 	H264 = mediaformat.H264
 	HEVC = mediaformat.HEVC
 	AV1  = mediaformat.AV1
+	VP8  = mediaformat.VP8
+	VP9  = mediaformat.VP9
 )
 
 // IsVideo reports whether c is a codec the video backends handle.
-func IsVideo(c Codec) bool { return c == H264 || c == HEVC || c == AV1 }
+func IsVideo(c Codec) bool { return c == H264 || c == HEVC || c == AV1 || c == VP8 || c == VP9 }
 
 // Direction selects decoding or encoding.
 type Direction uint8
@@ -217,7 +219,9 @@ type Capability struct {
 // included in-band; encoders put them in front of every keyframe. For AV1,
 // Data holds one temporal unit in the low-overhead OBU format (the content
 // of an IVF frame or an ISOBMFF sample), with or without temporal delimiter
-// OBUs; the sequence header travels in-band the same way.
+// OBUs; the sequence header travels in-band the same way. For VP8, Data
+// holds one frame, and for VP9 one frame or one superframe (the content of
+// an IVF frame or a WebM block).
 type Packet = mediaformat.Packet
 
 // Order is the display-order key the reorder layer derives for a picture
