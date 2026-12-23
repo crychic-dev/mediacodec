@@ -21,11 +21,15 @@ func (namedBackend) NewEncoder(context.Context, codec.EncoderConfig) (codec.Enco
 	return nil, nil
 }
 
-// TestPlatformBackendsRejectVPX checks that the platform backends, which
-// implement no VP8 or VP9 path yet, report ErrUnsupported for them.
-func TestPlatformBackendsRejectVPX(t *testing.T) {
+// TestSliceBackendsRejectVPX checks that the backends on slice-level APIs
+// (VA-API, NVDEC, Intel VPL), which have no VP8 or VP9 header parsing yet,
+// report ErrUnsupported for them.
+func TestSliceBackendsRejectVPX(t *testing.T) {
 	ctx := context.Background()
 	for _, b := range codec.Backends() {
+		if n := b.Name(); n != "vaapi" && n != "nvidia" && n != "vpl" {
+			continue
+		}
 		for _, c := range []Codec{VP8, VP9} {
 			d, err := b.NewDecoder(ctx, codec.DecoderConfig{Codec: c, AllowSoftware: true, OutputFormat: NV12, TimeScale: DefaultTimeScale})
 			if !errors.Is(err, ErrUnsupported) {
