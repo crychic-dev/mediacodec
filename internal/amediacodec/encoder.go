@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
@@ -389,18 +390,32 @@ func (e *encoder) takeOutput(idx int, info *sys.BufferInfo) error {
 		return &codec.BackendError{Backend: Name, Op: "AMediaCodec_getOutputBuffer", Message: fmt.Sprintf("buffer of %d bytes, sample at %d+%d", size, info.Offset, info.Size)}
 	}
 	data := append([]byte(nil), unsafe.Slice(p, end)[start:end]...)
-	pinfo := e.ps.inspect(data)
-	if info.Flags&sys.BufferFlagCodecConfig != 0 {
-		// The parameter sets, delivered once ahead of the first keyframe
-		// (and again after a change); inspect stored them.
-		return nil
-	}
-	if pinfo.nals == 0 {
-		return &codec.BackendError{Backend: Name, Op: "output buffer", Message: "an output buffer holds no NAL unit"}
-	}
-	keyframe := info.Flags&sys.BufferFlagKeyFrame != 0 || pinfo.keyframe
-	if keyframe && !e.ps.covers(pinfo.kinds) && !e.ps.empty() {
-		data = append(e.ps.annexB(), data...)
+	var keyframe bool
+	if e.cfg.Codec == codec.VP8 || e.cfg.Codec == codec.VP9 {
+		if info.Flags&sys.BufferFlagCodecConfig != 0 {
+			// A VP9 encoder may describe its stream (vpcC); the
+			// frames carry everything a decoder needs.
+			return nil
+		}
+		h, err := vpx.Parse(e.cfg.Codec, data)
+		if err != nil {
+			return &codec.BackendError{Backend: Name, Op: "output buffer", Message: "an output buffer holds no " + e.cfg.Codec + " frame: " + err.Error()}
+		}
+		keyframe = h.Keyframe
+	} else {
+		pinfo := e.ps.inspect(data)
+		if info.Flags&sys.BufferFlagCodecConfig != 0 {
+			// The parameter sets, delivered once ahead of the first
+			// keyframe (and again after a change); inspect stored them.
+			return nil
+		}
+		if pinfo.nals == 0 {
+			return &codec.BackendError{Backend: Name, Op: "output buffer", Message: "an output buffer holds no NAL unit"}
+		}
+		keyframe = info.Flags&sys.BufferFlagKeyFrame != 0 || pinfo.keyframe
+		if keyframe && !e.ps.covers(pinfo.kinds) && !e.ps.empty() {
+			data = append(e.ps.annexB(), data...)
+		}
 	}
 	pts, ok := e.inflight[info.PresentationTimeUs]
 	if ok {

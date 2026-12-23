@@ -19,6 +19,10 @@ func mimeOf(c codec.Codec) (string, bool) {
 		return sys.MimeHEVC, true
 	case codec.AV1:
 		return sys.MimeAV1, true
+	case codec.VP8:
+		return sys.MimeVP8, true
+	case codec.VP9:
+		return sys.MimeVP9, true
 	}
 	return "", false
 }

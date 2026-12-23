@@ -52,8 +52,8 @@ func probeCodec(mime string, encoder bool) (hardware, exists bool) {
 }
 
 // Probe implements codec.Backend. It lists the codecs whose default
-// MediaCodec implementation is a hardware one: H.264, HEVC and AV1 decoding
-// and H.264 and HEVC encoding. Software codecs (c2.android.*) are left out;
+// MediaCodec implementation is a hardware one: H.264, HEVC, AV1, VP8 and
+// VP9 decoding and H.264, HEVC, VP8 and VP9 encoding. Software codecs (c2.android.*) are left out;
 // the selection opens them after the hardware ones.
 func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 	if err := sys.Load(); err != nil {
@@ -62,7 +62,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 		return nil, nil
 	}
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1} {
+	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9} {
 		if ctx.Err() != nil {
 			return caps, ctx.Err()
 		}
@@ -87,7 +87,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	mime, ok := mimeOf(cfg.Codec)
 	if !ok {
-		return nil, unsupported(cfg.Codec, codec.Decode, "only h264, hevc and av1 decoding are implemented")
+		return nil, unsupported(cfg.Codec, codec.Decode, "only h264, hevc, av1, vp8 and vp9 decoding are implemented")
 	}
 	if cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, codec.Decode, "output format "+cfg.OutputFormat.String()+" is not supported; use NV12")
@@ -114,7 +114,7 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.Encoder, error) {
 	mime, ok := mimeOf(cfg.Codec)
 	if !ok || cfg.Codec == codec.AV1 {
-		return nil, unsupported(cfg.Codec, codec.Encode, "only h264 and hevc encoding are implemented")
+		return nil, unsupported(cfg.Codec, codec.Encode, "only h264, hevc, vp8 and vp9 encoding are implemented")
 	}
 	if cfg.InputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, codec.Encode, "input format "+cfg.InputFormat.String()+" is not supported; use NV12")

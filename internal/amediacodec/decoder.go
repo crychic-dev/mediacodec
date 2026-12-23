@@ -14,6 +14,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
@@ -65,14 +66,17 @@ type decoder struct {
 
 // OutputsDisplayOrder implements codec.DisplayOrderer. An AV1 temporal
 // unit yields exactly one shown frame and the units come in presentation
-// order, so MediaCodec's AV1 output is display order. For H.264 and HEVC
+// order, so MediaCodec's AV1 output is display order; so is its VP8 and
+// VP9 output, one frame per packet that shows one. For H.264 and HEVC
 // the answer is false: MediaCodec decoders order their output by the
 // timestamps they are given (the Android 14 emulator's decoders returned
 // B-frame streams in decode order when the packets carried decode-order
 // timestamps), so the public API's reorder layer sorts the frames by
 // picture order count, as on macOS, and WithDecodeOrder returns MediaCodec's
 // own order.
-func (d *decoder) OutputsDisplayOrder() bool { return d.cfg.Codec == codec.AV1 }
+func (d *decoder) OutputsDisplayOrder() bool {
+	return d.cfg.Codec != codec.H264 && d.cfg.Codec != codec.HEVC
+}
 
 func newDecoder(cfg codec.DecoderConfig, mime, name string, c uintptr) *decoder {
 	return &decoder{
@@ -107,7 +111,24 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	}
 
 	data := p.Data
-	if d.cfg.Codec == codec.AV1 {
+	// shown is false for a packet that yields no picture (a VP8 or VP9
+	// frame that only refreshes a reference).
+	shown := true
+	switch d.cfg.Codec {
+	case codec.VP8, codec.VP9:
+		h, err := vpx.Parse(d.cfg.Codec, p.Data)
+		if err != nil {
+			return fmt.Errorf("%w: %v", codec.ErrInvalidData, err)
+		}
+		if h.Keyframe {
+			if err := d.resize(ctx, h.Width, h.Height); err != nil {
+				return err
+			}
+		} else if d.waitKeyframe {
+			return nil
+		}
+		shown = h.Show
+	case codec.AV1:
 		tu, err := av1.ParseTemporalUnit(p.Data, d.av1Seq)
 		if err != nil {
 			return fmt.Errorf("%w: %v", codec.ErrInvalidData, err)
@@ -132,7 +153,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 				data = append(append([]byte{}, d.av1SeqOBU...), p.Data...)
 			}
 		}
-	} else {
+	default:
 		info := d.ps.inspect(p.Data)
 		if info.nals == 0 {
 			return codec.ErrInvalidData
@@ -168,7 +189,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 			return err
 		}
 	}
-	if err := d.queue(ctx, data, p.PTS, d.PacketOrder()); err != nil {
+	if err := d.queue(ctx, data, p.PTS, d.PacketOrder(), shown); err != nil {
 		return err
 	}
 	d.waitKeyframe = false
@@ -297,8 +318,8 @@ func (d *decoder) restart() error {
 }
 
 // queue hands one access unit to MediaCodec and collects any output that is
-// ready.
-func (d *decoder) queue(ctx context.Context, data []byte, pts int64, order codec.Order) error {
+// ready. A packet that shows no picture is not waited for.
+func (d *decoder) queue(ctx context.Context, data []byte, pts int64, order codec.Order, shown bool) error {
 	if len(data) == 0 {
 		return codec.ErrInvalidData
 	}
@@ -323,7 +344,9 @@ func (d *decoder) queue(ctx context.Context, data []byte, pts int64, order codec
 	if st := sys.AMediaCodec_queueInputBuffer(d.codec, uintptr(idx), 0, uintptr(len(data)), uint64(us), 0); st != sys.OK {
 		return backendErr("AMediaCodec_queueInputBuffer", st)
 	}
-	d.inflight[us] = inflightFrame{pts: pts, order: order}
+	if shown {
+		d.inflight[us] = inflightFrame{pts: pts, order: order}
+	}
 	return d.drainReady()
 }
 

@@ -132,6 +132,8 @@ const (
 	MimeH264 = "video/avc"
 	MimeHEVC = "video/hevc"
 	MimeAV1  = "video/av01"
+	MimeVP8  = "video/x-vnd.on2.vp8"
+	MimeVP9  = "video/x-vnd.on2.vp9"
 	MimeAAC  = "audio/mp4a-latm"
 	MimeOpus = "audio/opus"
 )
