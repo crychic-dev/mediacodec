@@ -22,4 +22,4 @@ trap 'rm -rf "$WORK"' EXIT
 # "go test" looks for go_js_wasm_exec on PATH to run a js/wasm test binary.
 go build -o "$WORK/go_js_wasm_exec" ./internal/browserexec
 [ $# -gt 0 ] || set -- . ./audiocodec ./internal/containertest
-PATH="$WORK:$PATH" GOOS=js GOARCH=wasm go test -count=1 "$@"
+PATH="$WORK:$PATH" CGO_ENABLED=0 GOOS=js GOARCH=wasm go test -count=1 "$@"

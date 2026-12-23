@@ -156,15 +156,15 @@ verification:
       note: Apple M3, macOS 26 (sips/ImageIO), ffmpeg 9.0.1; run 2026-10-09
     basis:
     - path: internal/imageitem/encode.go
-      input_hash: 4e9b1cfbe4f5e5fe7c304e8dcfc1621d8ab42ea22c28ceee1a7313aeece9af4f
+      input_hash: 1d16c2a9e58bf2a7ea6694d8d08b35b7d4b3d8ce3d74c1712d6787ad76f934bd
     - path: internal/imageitem/decode.go
-      input_hash: 460b507d6a016f62c80610cf2f3ef32a7631e33c3d16680d2696046b70122b4a
+      input_hash: dba5c1b17be693618e1ca3afcebabd8c47729def1471297cf81558b35656fc2a
     - path: internal/imageitem/transform.go
       input_hash: d203c2946ecec8ec1b0e61e4a0f1cb906caaaab81027cfcc1d2f828f43ca266b
     - path: internal/imageitem/box.go
       input_hash: ebcf8a122ff1aaff641257d71e3143e3a141e56e1ca067801d7519d942c6a35f
     - path: image/heif/heif_test.go
-      input_hash: 0a4853391358c6a6396d537f7e42971d79b89f2346906f84c8bebc37f13c8268
+      input_hash: 9bba58e0f9d621899d9d684515423733af850c420a8e550b00dc8a70165b2335
     - path: internal/mediatest/image.go
       input_hash: 903d6d975d84579e70095fd5a2ac74b9796705175e59ad8e7be797a925f6634a
   exheif-heif-decode-test:
@@ -182,9 +182,9 @@ verification:
       note: run 2026-10-09
     basis:
     - path: internal/imageitem/decode.go
-      input_hash: 460b507d6a016f62c80610cf2f3ef32a7631e33c3d16680d2696046b70122b4a
+      input_hash: dba5c1b17be693618e1ca3afcebabd8c47729def1471297cf81558b35656fc2a
     - path: image/heif/heif_test.go
-      input_hash: 0a4853391358c6a6396d537f7e42971d79b89f2346906f84c8bebc37f13c8268
+      input_hash: 9bba58e0f9d621899d9d684515423733af850c420a8e550b00dc8a70165b2335
   exheif-avif-decode-test:
     state: passed
     method: integration
@@ -200,9 +200,9 @@ verification:
       note: ffmpeg 9.0.1 with libsvtav1 writes the AVIF; the M3 AV1 hardware decoder reads it; run 2026-10-09
     basis:
     - path: internal/imageitem/decode.go
-      input_hash: 460b507d6a016f62c80610cf2f3ef32a7631e33c3d16680d2696046b70122b4a
+      input_hash: dba5c1b17be693618e1ca3afcebabd8c47729def1471297cf81558b35656fc2a
     - path: image/heif/heif_test.go
-      input_hash: 0a4853391358c6a6396d537f7e42971d79b89f2346906f84c8bebc37f13c8268
+      input_hash: 9bba58e0f9d621899d9d684515423733af850c420a8e550b00dc8a70165b2335
   exheif-avif-encode-test:
     state: passed
     method: unit
@@ -218,9 +218,9 @@ verification:
       note: ErrUnsupported path exercised on the M3 (no AV1 encoder); the round-trip branch is unverified
     basis:
     - path: internal/imageitem/encode.go
-      input_hash: 4e9b1cfbe4f5e5fe7c304e8dcfc1621d8ab42ea22c28ceee1a7313aeece9af4f
+      input_hash: 1d16c2a9e58bf2a7ea6694d8d08b35b7d4b3d8ce3d74c1712d6787ad76f934bd
     - path: image/heif/heif_test.go
-      input_hash: 0a4853391358c6a6396d537f7e42971d79b89f2346906f84c8bebc37f13c8268
+      input_hash: 9bba58e0f9d621899d9d684515423733af850c420a8e550b00dc8a70165b2335
   heif-heif-test:
     state: passed
     method: integration
@@ -239,23 +239,23 @@ verification:
       note: Apple M3, macOS 27, sips and ffmpeg with libsvtav1; run 2026-10-10
     basis:
     - path: internal/imageitem/decode.go
-      input_hash: 460b507d6a016f62c80610cf2f3ef32a7631e33c3d16680d2696046b70122b4a
+      input_hash: dba5c1b17be693618e1ca3afcebabd8c47729def1471297cf81558b35656fc2a
     - path: internal/imageitem/encode.go
-      input_hash: 4e9b1cfbe4f5e5fe7c304e8dcfc1621d8ab42ea22c28ceee1a7313aeece9af4f
+      input_hash: 1d16c2a9e58bf2a7ea6694d8d08b35b7d4b3d8ce3d74c1712d6787ad76f934bd
     - path: internal/imageitem/box.go
       input_hash: ebcf8a122ff1aaff641257d71e3143e3a141e56e1ca067801d7519d942c6a35f
     - path: internal/imageitem/transform.go
       input_hash: d203c2946ecec8ec1b0e61e4a0f1cb906caaaab81027cfcc1d2f828f43ca266b
     - path: image/heif/heif_test.go
-      input_hash: 0a4853391358c6a6396d537f7e42971d79b89f2346906f84c8bebc37f13c8268
+      input_hash: 9bba58e0f9d621899d9d684515423733af850c420a8e550b00dc8a70165b2335
     - path: image/heif/heif.go
-      input_hash: ffe04df8c4a6be24654d862fb46cd5a15aff83dbee401f50abc3036d166d938b
+      input_hash: 381f0abe6976d7c6601a0e95e5172eeb5d8f5585a9e25a5e52c1c053fd10db1c
     - path: image/avif/avif.go
-      input_hash: 78a4fce2526aec9642306fba75bfe32758b6b995c423bb2950ec5feb8cce828e
+      input_hash: 44d1f8c7dad989765227e9e03666202d32023ba20481d15ebbed363eb217e2fc
     - path: image/avif/avif_test.go
-      input_hash: d34550f7a29683f0e35ee6bfc03671fa590b780805764e2486f40d52a54ef2ff
+      input_hash: d1515cb3c53c5bf66d225e4e3e23a27661b94ee3047f440943527fed07058de0
     - path: internal/imageitem/colour_test.go
-      input_hash: 7d2a614dccf409db5a5149eb6d25d8c9ea11341782a08e8ba51bbd304febb79d
+      input_hash: 33f9ef497e892d8c73202ffc55059a02c4aac820cc19b0128842ee9e2a55540e
     - path: internal/mediatest/image.go
       input_hash: 903d6d975d84579e70095fd5a2ac74b9796705175e59ad8e7be797a925f6634a
   heif-heifconv-run:
@@ -272,9 +272,6 @@ verification:
       locator: run
       note: 2026-10-10 - 1000x700 gradient; -info printed hevc, 700x1000, 4 tile(s), rotation 90; back.png
         is 700x1000
-    basis:
-    - path: examples/imgconv/main.go
-      input_hash: 13932424e4abcbb90a8ab62a8df0688ab4f4e20d1693e4ef6be69bbfe59237f8
 open_questions:
   exheif-iphone-photos:
     text: Real iPhone photos (grid of 512x512 hvc1 tiles, irot, EXIF, HDR gain maps, 10-bit for HDR captures)
@@ -302,7 +299,7 @@ facts:
       result:
         status: delivered 2026-10-10
   api:
-    heif: 'import github.com/shibukawa/hwmediacodec/image/heif (registers heic) or .../image/avif (registers
+    heif: 'import github.com/crychic-dev/mediacodec/image/heif (registers heic) or .../image/avif (registers
       avif); either also registers the generic heif. Same functions in both: Decode(io.Reader) (image.Image,
       error); DecodeConfig(io.Reader) (image.Config, error); DecodeBytes(data, ...hwmediacodec.DecoderOption)
       (*image.RGBA, *Info, error); DecodeInfo(data) (*Info, error); Encode(w, img, *Options{Quality, TileSize,
@@ -310,8 +307,6 @@ facts:
 relations:
 - relation: part_of
   to: requirement:hwmediacodec
-- relation: supersedes
-  to: milestone:examples-heif-avif
 - relation: supersedes
   to: milestone:image-heif
 - relation: depends_on

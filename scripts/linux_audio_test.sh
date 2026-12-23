@@ -84,7 +84,7 @@ fi
 arch=
 status=0
 for distro in $distros; do
-  image=hwmediacodec-audio-$(echo "$distro" | tr ':/' '--')$suffix
+  image=mediacodec-audio-$(echo "$distro" | tr ':/' '--')$suffix
   dockerfile "$distro" | $docker build -q $platform -t "$image" - >/dev/null
   if [ -z "$arch" ]; then
     case $($docker run --rm $platform "$image" uname -m) in
@@ -93,7 +93,7 @@ for distro in $distros; do
       *) echo "unsupported container architecture" >&2; exit 1 ;;
     esac
     mkdir -p bin/linuxaudio
-    for pkg in ./audiocodec ./playback ./internal/containertest ./audiocodec/internal/audioutil ./audiocodec/internal/libopus ./audiocodec/internal/fdkaac; do
+    for pkg in ./audiocodec ./internal/containertest ./audiocodec/internal/audioutil ./audiocodec/internal/libopus ./audiocodec/internal/fdkaac; do
       name=$(basename "$(cd "$pkg" && pwd)")
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch go test -c -o "bin/linuxaudio/$name.test" "$pkg"
     done
@@ -107,7 +107,7 @@ for distro in $distros; do
         ffmpeg -version | head -1
         status=0
         (cd /work/audiocodec && /work/bin/linuxaudio/audiocodec.test -test.count=1 -test.run "Audio|TestProbe" '"${TESTFLAGS:-}"') || status=1
-        for dir in playback internal/containertest audiocodec/internal/audioutil audiocodec/internal/libopus audiocodec/internal/fdkaac; do
+        for dir in internal/containertest audiocodec/internal/audioutil audiocodec/internal/libopus audiocodec/internal/fdkaac; do
           (cd /work/$dir && /work/bin/linuxaudio/$(basename $dir).test -test.count=1 -test.run "Audio|Sound|ADTS|Adts|Delay|Frames|Packet|LongFrame" '"${TESTFLAGS:-}"') || status=1
         done
         exit $status

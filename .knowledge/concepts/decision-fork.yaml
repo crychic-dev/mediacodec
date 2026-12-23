@@ -1,0 +1,6 @@
+id: decision:fork
+type: decision
+title: Maintain an independent media library for Crychic
+summary: The crychic branch starts at upstream v0.6.0 (a9baf9a) under Apache-2.0. Select upstream fixes with git cherry-pick -x. See FORK.md for provenance.
+lifecycle: accepted
+authority: authored

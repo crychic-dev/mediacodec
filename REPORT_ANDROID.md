@@ -1,7 +1,7 @@
 # Android report
 
 Backend: **MediaCodec** through the NDK (`libmediandk.so`), for video and
-audio (`internal/mediacodec`). Android 14 (API 34) and later, arm64 and
+audio (`internal/amediacodec`). Android 14 (API 34) and later, arm64 and
 x86_64. Back to the [README](README.md).
 
 ## Status
@@ -26,7 +26,7 @@ x86_64. Back to the [README](README.md).
   H.264, HEVC, AAC and Opus. Xiaomi devices need **Install via USB**
   turned on in the developer options before `adb install` is allowed.
 - **Android 14 emulator** (API 34, arm64), with
-  `scripts/android_device_check.sh`, which pushes the `hwmediacodec` CLI
+  `scripts/android_device_check.sh`, which pushes the `mediacodec` CLI
   over adb: `Probe` lists the emulator's `c2.goldfish` decoders (they
   decode on the host and go by a hardware name) and refuses the software
   codecs without `-software`; H.264, HEVC and AV1 streams decode to
@@ -49,7 +49,7 @@ behind it.
   (purego's Android `Dlopen` goes through the cgo runtime), which
   `ebitenmobile bind -target android` sets up; `scripts/mobilebuild.sh`
   builds with `ANDROID_NDK_HOME`. On a host without the NDK
-  `go vet -tags mediacodec_typecheck ./internal/mediacodec/...` type-checks
+  `go vet -tags mediacodec_typecheck ./internal/amediacodec/...` type-checks
   the backend. The Linux backends are excluded from Android builds
   (`android` satisfies the `linux` constraint). The SDK and NDK come from
   Homebrew's `android-commandlinetools` cask, whose `android sdk install`

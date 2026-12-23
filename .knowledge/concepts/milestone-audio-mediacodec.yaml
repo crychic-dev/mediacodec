@@ -2,7 +2,7 @@ id: milestone:audio-mediacodec
 type: milestone
 title: Audio codecs (AAC, Opus) on Android through MediaCodec
 summary: 'Superseded on 2026-10-16: its constraints, acceptance and verification now live in backend:mediacodec (keys prefixed audiomc-). Original summary: Requested on 2026-10-14 together with Windows and Linux ("つぎはWindows/Linux/Android対応をお願いします"):
-  internal/mediacodec gained the audio half of the backend on the NDK AMediaCodec API (the framework''s
+  internal/amediacodec gained the audio half of the backend on the NDK AMediaCodec API (the framework''s
   software AAC and Opus decoders and encoders), registered by backends_android.go. Same public API and
   timestamp rules as the other audio backends. What the audio backends share moved into internal/audioutil
   (delay trial, frame queue, packet timestamps, sample conversion), and the hwmediacodec CLI gained

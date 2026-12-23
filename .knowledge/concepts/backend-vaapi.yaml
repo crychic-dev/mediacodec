@@ -330,15 +330,15 @@ verification:
     - path: internal/h264/paramsets.go
       input_hash: 5f8e4b4a29d9a71ecd0eaa2ecb9c726638facabcd08887048eb6a0df2e92f833
     - path: internal/h264/pps.go
-      input_hash: 4c89a922a6d0362b138f99210dcab5649445d3c69e21277bc6d33c223693def7
+      input_hash: c5158c48ab953af6bb470f684359bb00cbaad9b9365af29cf629d82e3a1cedb5
     - path: internal/h264/scaling.go
-      input_hash: 47109749b1821b017309c38ac118700aad2128eb27303514209f4604b1592049
+      input_hash: 52ee81d0300a8e8c62069ef8b37f14fda5ff55eaf5b79b3715a9806814b2f568
     - path: internal/h264/slice.go
-      input_hash: 777b54db25ed26486cb0c5210aeae684cb99141bce2dcb1891d082488bcba043
+      input_hash: 8d4d926e8cd846e2b4ca5d5148fa69ac59a98c3dea97b4025927c6592e772ea1
     - path: internal/h264/sps.go
-      input_hash: d26ccdd3456c981a69670049ced1a0707bb9435b1fd57dda69502f69b6634a70
+      input_hash: 68c3861d3e6104faf41ce96a84c9f143d2b626574a81383d5bc3341462d54f5f
     - path: internal/h264/oracle_test.go
-      input_hash: b15d7e0dbc6084b5501f36c8aad11a77e499707a4017b54cef759eda5447257b
+      input_hash: da825b17589a8a1799b1c918b28892ca5a99c5329e7c3b2b304be5097b62dcc4
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
   dpb-oracle:
@@ -354,15 +354,15 @@ verification:
     - path: internal/h264/paramsets.go
       input_hash: 5f8e4b4a29d9a71ecd0eaa2ecb9c726638facabcd08887048eb6a0df2e92f833
     - path: internal/h264/pps.go
-      input_hash: 4c89a922a6d0362b138f99210dcab5649445d3c69e21277bc6d33c223693def7
+      input_hash: c5158c48ab953af6bb470f684359bb00cbaad9b9365af29cf629d82e3a1cedb5
     - path: internal/h264/scaling.go
-      input_hash: 47109749b1821b017309c38ac118700aad2128eb27303514209f4604b1592049
+      input_hash: 52ee81d0300a8e8c62069ef8b37f14fda5ff55eaf5b79b3715a9806814b2f568
     - path: internal/h264/slice.go
-      input_hash: 777b54db25ed26486cb0c5210aeae684cb99141bce2dcb1891d082488bcba043
+      input_hash: 8d4d926e8cd846e2b4ca5d5148fa69ac59a98c3dea97b4025927c6592e772ea1
     - path: internal/h264/sps.go
-      input_hash: d26ccdd3456c981a69670049ced1a0707bb9435b1fd57dda69502f69b6634a70
+      input_hash: 68c3861d3e6104faf41ce96a84c9f143d2b626574a81383d5bc3341462d54f5f
     - path: internal/h264/dpb_oracle_test.go
-      input_hash: 1711b159e0482b47d0333b23f976d074f169e1b1b4899bb217b07263d932831d
+      input_hash: e7e8929ee68ddf28430122edcdecc0e2406bfc257e0e59a2c9d591664deb9481
     - path: internal/h264/dpb_test.go
       input_hash: 2fe46e0ef974c7e9111e4b385fa14bbb87f2ff68fa2d9fa7a81419ada85feec9
   linux-symbol-binding:
@@ -378,7 +378,7 @@ verification:
     - path: internal/vaapi/sys/sys_linux_test.go
       input_hash: 13a0404b28c7aa1a310eb276310659c3229e2ce92f573d120b24fc443f71d1ad
     - path: internal/vaapi/display.go
-      input_hash: 64ca4724174445ec32fc991dab87b422a48e4f9447e992ddf1e0d5e5ae8aaee1
+      input_hash: 37f79ef208288b40278081036ba8a5c88408a5f24f2d39c52d1ceef3e40dcd5c
   h264-writer-roundtrip:
     state: passed
     method: unit
@@ -395,9 +395,9 @@ verification:
     - path: internal/bitstream/writer_test.go
       input_hash: 38116848b88923c5b42b57e6438b97ee44c83d6888662880395c71b2abdd2796
     - path: internal/h264/write.go
-      input_hash: 23a5282c8f497fd47e493e98794e2c7592d981cf5839bb4b7ca266224ccd71b4
+      input_hash: 79e5ae168f6f2540f398aef41fc63ec89027dad3906cea0c9be140f9b0968ea6
     - path: internal/h264/write_test.go
-      input_hash: efaabf8e339640a78dae47df08065879944baad0a221c3c89d784ccab15fecb0
+      input_hash: 4ae1c5399ff60f8196a64268d2742c662d5f80fc5914517b3ffab6049d534504
     - path: internal/vaapi/sys/types_enc.go
       input_hash: ce900535f2463ba7ea70d7e8c39298e9437bfe1baaf366e10a9a4e968684778f
     - path: internal/vaapi/sys/layout_enc_test.go
@@ -415,15 +415,15 @@ verification:
         against VideoToolbox and may need tuning for VCN.
     basis:
     - path: internal/vaapi/encoder.go
-      input_hash: 6f93898a82790fe52306c3e3519be44e682d3b7b3f24313aca36f24a89d19476
+      input_hash: 1cb271284e1fa61d9cd2660b9e526b5b4935a4818e6ab389757f74127bda4470
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vaapi/display.go
-      input_hash: 64ca4724174445ec32fc991dab87b422a48e4f9447e992ddf1e0d5e5ae8aaee1
+      input_hash: 37f79ef208288b40278081036ba8a5c88408a5f24f2d39c52d1ceef3e40dcd5c
     - path: internal/vaapi/sys/sys_linux.go
       input_hash: 4de70c455ca376415931156846d2422d3427a171bb2ce5f8893e869e89779ae7
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
   h264-reference-linux:
     state: not_run
     method: integration
@@ -444,19 +444,19 @@ verification:
       note: ffmpeg trace_headers and the x265 reference-list report as oracles, on the author's M3, 2026-10-09
     basis:
     - path: internal/vaapi/hevcfill.go
-      input_hash: a96d02e0c2fb0a53c91b77cef6c901db0e94d08ec1d6a5c5ebe9cbabdc700ae5
+      input_hash: fa1d44cf59c76ef5cb0761103686a4b0dd5be7566c220e2c9bb5dd69c5ab3480
     - path: internal/vaapi/hevcparams.go
-      input_hash: d8010ffb1d941413a9bed43ac0cc2e6548cb37465d7c83c92b3812b03c0cedc5
+      input_hash: e135939b44dc3852b489560ed601caa618c20179fe1410a8abf0178dbbd98d08
     - path: internal/hevc/dpb.go
       input_hash: 71ccc5e889291ebe46d5b832db7a0e03eacc38bddc58338c0bc9a8b1a4334982
     - path: internal/hevc/slice.go
       input_hash: ef0d58146d5cbc2ccf570df90b8fa6264755182b281542d07b7030357cf5de27
     - path: internal/hevc/sps.go
-      input_hash: 132904b3cf2e97f875e8e6599cf71c2f4dd8a7092dca3e2f9ba4cd0a63b924a2
+      input_hash: e0911e0ccdb6b28d265d6fb4054d509415cb8a42695d999ce60a383518b3f90e
     - path: internal/hevc/pps.go
       input_hash: 1c3e21cc8c7c1ae01f8963fd4324502808cccd15fc2f98869b9bdace18a8a3a5
     - path: internal/hevc/write.go
-      input_hash: 346027af5b6f5cdacc4e746789f74d9e7b7bb960846483e92dc447a22dabe34d
+      input_hash: 9b74965eb3df6a338c2b74e89953fb7afd415befcef8edf9035386d31b9a80f0
   fake-driver:
     state: passed
     method: integration
@@ -467,17 +467,17 @@ verification:
       note: debian trixie container, libva 2.22, linux/arm64 and (emulated) linux/amd64, 2026-10-09
     basis:
     - path: fakevaapi_linux_test.go
-      input_hash: 31087555b3eae8253ec037fc355d0a0a8064bb46639a69a576a363ee406a3936
+      input_hash: 560a39d488be7f2c831d1252722b16a9c59fcfeb3df8ee7c3f64be86770ac3c1
     - path: internal/vaapi/testdata/fakedriver/fake_drv_video.c
       input_hash: 0eb39e95797adbcc0012abef48e707650422d5a6c2769b25502a1455aa6410f5
     - path: internal/vaapi/decoder.go
-      input_hash: 91fdeaea4055b334da54bc3e5026b0c7ce60f1d1aaefcdf8fdb9970a9dd2d009
+      input_hash: 809be38dafcc96b85e64f454cba5483fdaa7661c4b76d8687197c4b26fc1d019
     - path: internal/vaapi/hevcdec.go
-      input_hash: 1639d586411c797e620cc644e0be3906c1586469857b3e905b3c32115ccbe714
+      input_hash: fa1111ba674b4aaa1ff5c04efc4edc1ff0492d02aeeaba96c0e66f34c4b07957
     - path: internal/vaapi/encoder.go
-      input_hash: 6f93898a82790fe52306c3e3519be44e682d3b7b3f24313aca36f24a89d19476
+      input_hash: 1cb271284e1fa61d9cd2660b9e526b5b4935a4818e6ab389757f74127bda4470
     - path: internal/vaapi/hevcenc.go
-      input_hash: b63da82f460f670c9131fbcf65ba1b1a36f82ed483103e409ceb70a861eff82b
+      input_hash: 381b40210666ebde481516abe3b8ed06fe296da72a27ba8f3e1c5bf75c95c785
   hevc-reference-linux:
     state: not_run
     method: integration
@@ -535,17 +535,17 @@ verification:
     - path: internal/vaapi/sys/sys_linux_test.go
       input_hash: 13a0404b28c7aa1a310eb276310659c3229e2ce92f573d120b24fc443f71d1ad
     - path: internal/vaapi/display.go
-      input_hash: 64ca4724174445ec32fc991dab87b422a48e4f9447e992ddf1e0d5e5ae8aaee1
+      input_hash: 37f79ef208288b40278081036ba8a5c88408a5f24f2d39c52d1ceef3e40dcd5c
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vaapi/decoder.go
-      input_hash: 91fdeaea4055b334da54bc3e5026b0c7ce60f1d1aaefcdf8fdb9970a9dd2d009
+      input_hash: 809be38dafcc96b85e64f454cba5483fdaa7661c4b76d8687197c4b26fc1d019
     - path: internal/vaapi/h264fill.go
-      input_hash: 978c940fe3fd451e314f02f6a78bc5325ab289875ff219304a64c22ef9e38069
+      input_hash: 5a1245862ae394c1e879b35a2d6237797754bcb9b27b5c8b5881da85d042e616
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
   vah264-hardware-conformance:
     state: not_run
     method: integration
@@ -578,15 +578,15 @@ verification:
         VideoToolbox; VCN rate control may need the window/HRD values tuned.
     basis:
     - path: internal/vaapi/encoder.go
-      input_hash: 6f93898a82790fe52306c3e3519be44e682d3b7b3f24313aca36f24a89d19476
+      input_hash: 1cb271284e1fa61d9cd2660b9e526b5b4935a4818e6ab389757f74127bda4470
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vaapi/display.go
-      input_hash: 64ca4724174445ec32fc991dab87b422a48e4f9447e992ddf1e0d5e5ae8aaee1
+      input_hash: 37f79ef208288b40278081036ba8a5c88408a5f24f2d39c52d1ceef3e40dcd5c
     - path: internal/vaapi/sys/sys_linux.go
       input_hash: 4de70c455ca376415931156846d2422d3427a171bb2ce5f8893e869e89779ae7
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
   vah264-cross-build-check:
     state: passed
     method: static
@@ -602,11 +602,11 @@ verification:
       path: scripts/crossbuild.sh
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: backends_other.go
-      input_hash: a9f3d6017bf162492a1af1b1bd15a41d5f05a7a79f72cbd03ef045efa0187a65
+      input_hash: 6842d5586d64e225b0066f45b597ab474190859b055777486b926115dc0c7fc4
   vahevc-hevc-va-buffer-test:
     state: passed
     method: integration
@@ -623,9 +623,9 @@ verification:
       note: platform independent; 159 weighted-prediction entries compared on the faded stream
     basis:
     - path: internal/vaapi/hevcfill.go
-      input_hash: a96d02e0c2fb0a53c91b77cef6c901db0e94d08ec1d6a5c5ebe9cbabdc700ae5
+      input_hash: fa1d44cf59c76ef5cb0761103686a4b0dd5be7566c220e2c9bb5dd69c5ab3480
     - path: internal/vaapi/hevcfill_test.go
-      input_hash: f404e1d93a2c190fb183e4c9689b914907bed3f201822f350d7e2cb694a71799
+      input_hash: 24e45ee5d43bdfd4be14785cb91dea424cb10095c0c554560c6c1f9f30b45049
     - path: internal/vaapi/sys/types_hevc.go
       input_hash: f8f0a7de322f48df990a6509528efceee4b98ddebc18b27b4c61d04b890c1580
     - path: internal/hevc/dpb.go
@@ -668,11 +668,11 @@ verification:
       note: 5000 pictures walked per configuration; ffprobe reports Main, level 2, 322x242, 30000/1001
     basis:
     - path: internal/vaapi/hevcparams.go
-      input_hash: d8010ffb1d941413a9bed43ac0cc2e6548cb37465d7c83c92b3812b03c0cedc5
+      input_hash: e135939b44dc3852b489560ed601caa618c20179fe1410a8abf0178dbbd98d08
     - path: internal/vaapi/hevcparams_test.go
-      input_hash: 05484dd38221a6a8f3c1136a8b3fe565e90a4a4db0557c352e4c1a9d145e2efd
+      input_hash: 780c73fea48b9e30006ad0f1cd1827974f053fb06ae5b724d894caf520f721e2
     - path: internal/hevc/write.go
-      input_hash: 346027af5b6f5cdacc4e746789f74d9e7b7bb960846483e92dc447a22dabe34d
+      input_hash: 9b74965eb3df6a338c2b74e89953fb7afd415befcef8edf9035386d31b9a80f0
   vahevc-fake-driver-test:
     state: passed
     method: integration
@@ -693,9 +693,9 @@ verification:
         through libva.
     basis:
     - path: fakevaapi_linux_test.go
-      input_hash: 31087555b3eae8253ec037fc355d0a0a8064bb46639a69a576a363ee406a3936
+      input_hash: 560a39d488be7f2c831d1252722b16a9c59fcfeb3df8ee7c3f64be86770ac3c1
     - path: scripts/vaapi_fake_driver_test.sh
-      input_hash: f4b9146a70e765956175211d78f5826f3139ee88cdc4cd06996e0bce3100c781
+      input_hash: 3eb864b77883f72f4ea4d8a925fca25d21a28afc6640b921c8b42fb841e89f70
     - path: internal/vaapi/testdata/fakedriver/fake_drv_video.c
       input_hash: 0eb39e95797adbcc0012abef48e707650422d5a6c2769b25502a1455aa6410f5
     - path: internal/vaapi/testdata/fakedriver/fake_drm.c
@@ -703,21 +703,21 @@ verification:
     - path: internal/vaapi/testdata/fakedriver/Dockerfile
       input_hash: 00539e91ff2059d088d8617b140cdc82de8d9f4d71a4a75e65b4103026710477
     - path: internal/vaapi/decoder.go
-      input_hash: 91fdeaea4055b334da54bc3e5026b0c7ce60f1d1aaefcdf8fdb9970a9dd2d009
+      input_hash: 809be38dafcc96b85e64f454cba5483fdaa7661c4b76d8687197c4b26fc1d019
     - path: internal/vaapi/hevcdec.go
-      input_hash: 1639d586411c797e620cc644e0be3906c1586469857b3e905b3c32115ccbe714
+      input_hash: fa1111ba674b4aaa1ff5c04efc4edc1ff0492d02aeeaba96c0e66f34c4b07957
     - path: internal/vaapi/hevcfill.go
-      input_hash: a96d02e0c2fb0a53c91b77cef6c901db0e94d08ec1d6a5c5ebe9cbabdc700ae5
+      input_hash: fa1d44cf59c76ef5cb0761103686a4b0dd5be7566c220e2c9bb5dd69c5ab3480
     - path: internal/vaapi/encoder.go
-      input_hash: 6f93898a82790fe52306c3e3519be44e682d3b7b3f24313aca36f24a89d19476
+      input_hash: 1cb271284e1fa61d9cd2660b9e526b5b4935a4818e6ab389757f74127bda4470
     - path: internal/vaapi/hevcenc.go
-      input_hash: b63da82f460f670c9131fbcf65ba1b1a36f82ed483103e409ceb70a861eff82b
+      input_hash: 381b40210666ebde481516abe3b8ed06fe296da72a27ba8f3e1c5bf75c95c785
     - path: internal/vaapi/hevcparams.go
-      input_hash: d8010ffb1d941413a9bed43ac0cc2e6548cb37465d7c83c92b3812b03c0cedc5
+      input_hash: e135939b44dc3852b489560ed601caa618c20179fe1410a8abf0178dbbd98d08
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vaapi/display.go
-      input_hash: 64ca4724174445ec32fc991dab87b422a48e4f9447e992ddf1e0d5e5ae8aaee1
+      input_hash: 37f79ef208288b40278081036ba8a5c88408a5f24f2d39c52d1ceef3e40dcd5c
     - path: internal/vaapi/sys/types_hevc.go
       input_hash: f8f0a7de322f48df990a6509528efceee4b98ddebc18b27b4c61d04b890c1580
   vahevc-hevc-hardware-decode:
@@ -730,7 +730,7 @@ verification:
       gpu:
       - amd
       - intel
-    test: HWMEDIACODEC_BACKENDS=vaapi go test -count=1 -v -run 'Decode|Flush' . on Linux AMD with ffmpeg
+    test: MEDIACODEC_BACKENDS=vaapi go test -count=1 -v -run 'Decode|Flush' . on Linux AMD with ffmpeg
       (libx264, libx265)
     evidence:
       path: decode_test.go
@@ -746,7 +746,7 @@ verification:
       gpu:
       - amd
       - intel
-    test: HWMEDIACODEC_BACKENDS=vaapi go test -count=1 -v -run 'Encode|Transcode' . on Linux AMD with
+    test: MEDIACODEC_BACKENDS=vaapi go test -count=1 -v -run 'Encode|Transcode' . on Linux AMD with
       ffmpeg
     evidence:
       path: encode_test.go
@@ -769,9 +769,9 @@ verification:
       path: scripts/crossbuild.sh
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
   av1lw-fake-vaapi-av1-test:
     state: passed
     method: integration
@@ -790,21 +790,21 @@ verification:
         was fixed - the backend rendered into the display surface, ffmpeg renders into current_frame.
     basis:
     - path: internal/av1/header.go
-      input_hash: 3b2cd38f495d0efa24e2aa9a318ab8d47e48954c948fe6905d76122244a51270
+      input_hash: 2dfe35e3740d2f89149f70eab21f145685c3765de656f216a5cf3cb14970ea43
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: internal/vaapi/av1dec.go
-      input_hash: a4a75e2dfef3177ff5f9ec3223677a0debe243ac97a10a57c9e63209bc2139f7
+      input_hash: 944057249827b8c2dabbdd7e0354b8ca4fa9d74f5ab59455cf197458449c5a5f
     - path: internal/vaapi/av1fill.go
-      input_hash: ef3d0d5b636493f2545e34356f727927679c6bd8456a3ccbd1f08b75d07fbe6b
+      input_hash: 460524b12d2f616771283beaab8be1152d3311f58a2440f96d9cdbc90e545bff
     - path: internal/vaapi/decoder.go
-      input_hash: 91fdeaea4055b334da54bc3e5026b0c7ce60f1d1aaefcdf8fdb9970a9dd2d009
+      input_hash: 809be38dafcc96b85e64f454cba5483fdaa7661c4b76d8687197c4b26fc1d019
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vaapi/sys/types_av1.go
       input_hash: 5811a816e5bd9cd414acbb0937c7cec85b22b96cc4baeeba039ef9b59e80957e
     - path: internal/vaapi/testdata/fakedriver/fake_drv_video.c
@@ -812,13 +812,13 @@ verification:
     - path: internal/vaapi/testdata/fakedriver/Dockerfile
       input_hash: 00539e91ff2059d088d8617b140cdc82de8d9f4d71a4a75e65b4103026710477
     - path: fakevaapi_av1_linux_test.go
-      input_hash: c3a25d53b12ebc845dd6d4bb69eefdf0b2c454aa4385a443f34b62a84ec88728
+      input_hash: 4529aa73381dba415f1c4ccdfdfda4332c70e4ae2741416a30ef4a65f07c438a
     - path: fakevaapi_linux_test.go
-      input_hash: 31087555b3eae8253ec037fc355d0a0a8064bb46639a69a576a363ee406a3936
+      input_hash: 560a39d488be7f2c831d1252722b16a9c59fcfeb3df8ee7c3f64be86770ac3c1
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
     - path: scripts/vaapi_fake_driver_test.sh
-      input_hash: f4b9146a70e765956175211d78f5826f3139ee88cdc4cd06996e0bce3100c781
+      input_hash: 3eb864b77883f72f4ea4d8a925fca25d21a28afc6640b921c8b42fb841e89f70
   av1lw-fake-vaapi-av1-short-signaling-test:
     state: passed
     method: integration
@@ -835,13 +835,13 @@ verification:
         with derived references that differ from the encoder's, all buffers equal to ffmpeg's.
     basis:
     - path: internal/av1/header.go
-      input_hash: 3b2cd38f495d0efa24e2aa9a318ab8d47e48954c948fe6905d76122244a51270
+      input_hash: 2dfe35e3740d2f89149f70eab21f145685c3765de656f216a5cf3cb14970ea43
     - path: internal/vaapi/av1dec.go
-      input_hash: a4a75e2dfef3177ff5f9ec3223677a0debe243ac97a10a57c9e63209bc2139f7
+      input_hash: 944057249827b8c2dabbdd7e0354b8ca4fa9d74f5ab59455cf197458449c5a5f
     - path: internal/vaapi/av1fill.go
-      input_hash: ef3d0d5b636493f2545e34356f727927679c6bd8456a3ccbd1f08b75d07fbe6b
+      input_hash: 460524b12d2f616771283beaab8be1152d3311f58a2440f96d9cdbc90e545bff
     - path: fakevaapi_av1_linux_test.go
-      input_hash: c3a25d53b12ebc845dd6d4bb69eefdf0b2c454aa4385a443f34b62a84ec88728
+      input_hash: 4529aa73381dba415f1c4ccdfdfda4332c70e4ae2741416a30ef4a65f07c438a
     - path: internal/vaapi/testdata/fakedriver/fake_drv_video.c
       input_hash: 0eb39e95797adbcc0012abef48e707650422d5a6c2769b25502a1455aa6410f5
   av1lw-fake-vaapi-av1-sequence-test:
@@ -860,11 +860,11 @@ verification:
         stream after Flush.
     basis:
     - path: internal/vaapi/av1dec.go
-      input_hash: a4a75e2dfef3177ff5f9ec3223677a0debe243ac97a10a57c9e63209bc2139f7
+      input_hash: 944057249827b8c2dabbdd7e0354b8ca4fa9d74f5ab59455cf197458449c5a5f
     - path: internal/vaapi/decoder.go
-      input_hash: 91fdeaea4055b334da54bc3e5026b0c7ce60f1d1aaefcdf8fdb9970a9dd2d009
+      input_hash: 809be38dafcc96b85e64f454cba5483fdaa7661c4b76d8687197c4b26fc1d019
     - path: fakevaapi_av1_linux_test.go
-      input_hash: c3a25d53b12ebc845dd6d4bb69eefdf0b2c454aa4385a443f34b62a84ec88728
+      input_hash: 4529aa73381dba415f1c4ccdfdfda4332c70e4ae2741416a30ef4a65f07c438a
   av1lw-av1-layout-test:
     state: passed
     method: unit
@@ -917,7 +917,7 @@ open_questions:
       vaGetImage/vaDeriveImage of a surface that is still a reference, and the surface count (8 slots
       + 6, or 17 + 6 with film grain).
     state: open
-    resolution: Run HWMEDIACODEC_BACKENDS=vaapi go test -count=1 . on AMD (radeonsi) and Intel (iHD) hardware;
+    resolution: Run MEDIACODEC_BACKENDS=vaapi go test -count=1 . on AMD (radeonsi) and Intel (iHD) hardware;
       film grain output cannot be bit-exact with dav1d unless both apply the same grain, so compare a
       film-grain stream by PSNR.
     scope:
@@ -981,7 +981,7 @@ facts:
     package: internal/vaapi (backend.go, display.go, decoder.go, h264fill.go) over internal/vaapi/sys
       (purego bindings, struct layouts checked by layout_test.go against clang offsetof output) and internal/h264
       (SPS/PPS/slice-header parser, POC, frame_num gaps, reference marking, reference list construction).
-    device: opens /dev/dri/renderD128..143 (or HWMEDIACODEC_VAAPI_DEVICE) with syscall.Open, vaGetDisplayDRM,
+    device: opens /dev/dri/renderD128..143 (or MEDIACODEC_VAAPI_DEVICE) with syscall.Open, vaGetDisplayDRM,
       vaInitialize; one VADisplay per decoder; libva info/error callbacks installed so nothing is printed
       to stderr.
     sequence: vaCreateConfig(profile, VLD, RT_FORMAT_YUV420) + vaCreateSurfaces(NV12) + vaCreateContext(VA_PROGRESSIVE)
@@ -1128,7 +1128,7 @@ facts:
   - B-frames in the VA-API encoder (needs reordering, L1 lists and DTS) where VAConfigAttribEncMaxRefFrames
     reports L1 references; async pipelining of uploads and coded-buffer reads.
   - Field (PAFF) pictures if a consumer needs interlaced content.
-  - Run the H.264 and HEVC conformance tests on the author's AMD machine (HWMEDIACODEC_BACKENDS=vaapi
+  - Run the H.264 and HEVC conformance tests on the author's AMD machine (MEDIACODEC_BACKENDS=vaapi
     go test -count=1 -v .) and record vendor string, Mesa version and results here.
   - B-frames in the VA-API encoders; generalised-B for Intel HEVC encoders without P-frames.
   - Main 10 (P010 surfaces) decode once a 10-bit frame format exists in the public API.

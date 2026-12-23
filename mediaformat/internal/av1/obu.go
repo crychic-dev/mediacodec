@@ -2,8 +2,7 @@
 // the OBU framing of a temporal unit (Section 5.3 of the AV1
 // specification), the sequence header (5.5) and the ISOBMFF
 // AV1CodecConfigurationRecord ("av1C"). It is a copy of the matching part
-// of the mediacodec module's internal/av1, so that this module needs no
-// other. It decodes nothing.
+// of internal/av1. It decodes nothing.
 package av1
 
 import (

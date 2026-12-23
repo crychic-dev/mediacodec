@@ -1,9 +1,7 @@
 id: requirement:hwmediacodec
 type: requirement
-title: Go hardware video codec library (hwmediacodec)
-summary: A Go library that drives the operating system's or GPU driver's hardware video decode/encode
-  engines (VideoToolbox, Media Foundation, VA-API/VPL, NVENC/NVDEC, V4L2, ...) through one common Go API
-  on macOS, Linux and Windows, without cgo.
+title: Go media library for Crychic
+summary: Video, audio, container and still-image packages in github.com/crychic-dev/mediacodec.
 lifecycle: accepted
 authority: authored
 aliases:
@@ -20,8 +18,7 @@ scope:
 constraints:
 - One Go API whose behaviour does not depend on the backend; backend-specific details stay behind an internal
   interface.
-- Report "unsupported" explicitly (codec, direction, profile, resolution) instead of silently falling
-  back to software.
+- Try platform hardware, then platform software, then a pure-Go fallback. Expose the chosen backend.
 - The codec layer consumes and produces elementary-stream units (H.264/HEVC NAL units, AV1 OBUs) and raw
   frames; containers are outside the codec layer.
 - Backends are discovered and loaded at runtime (dlopen / LoadLibrary / ioctl); a missing driver or library
@@ -38,16 +35,9 @@ constraints:
   interval, forced keyframe, B-frame on/off, low-latency / realtime mode, and in-band SPS/PPS at every
   keyframe.'
 non_goals:
-- Software codec implementations (no pure-Go H.264/HEVC/AV1 decoder or encoder).
-- Container formats (MP4/MKV/WebM/MPEG-TS/fMP4 demux and mux), HLS playlist generation, and audio codecs;
-  these belong to companion packages or other libraries.
-- 'Nothing on the mobile side any more: iOS runs the VideoToolbox backend and Android the NDK MediaCodec
-  backend (2026-10-12, milestone:ios-videotoolbox and milestone:android-mediacodec); both are unverified
-  on devices and the support tier is still to be set (policy:support-tiers mobile_proposed).'
 - Video filtering and scaling beyond what the backend already returns. Pixel-format conversion is limited
   to what the use cases need (see facts.use_cases).
 - Intel Macs (VideoToolbox backend targets Apple Silicon only).
-- Machines without a GPU (VMs, hosted CI) on Windows and Linux; software MFTs are not a target.
 - Vulkan Video as a backend.
 capabilities:
   api/common-interface:
@@ -55,19 +45,19 @@ capabilities:
     about: capability:hwmediacodec/common-api
     authority: observed
     evidence:
-      path: hwmediacodec.go
+      path: mediacodec.go
       note: Decoder and Encoder with Send/Receive/Flush/Close; options as interfaces shared by both constructors
     basis:
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
   api/probe:
     state: implemented
     about: capability:hwmediacodec/probe
     authority: observed
     evidence:
-      path: hwmediacodec.go
+      path: mediacodec.go
       locator: Probe
     verified_by:
     - probe-test
@@ -79,7 +69,7 @@ capabilities:
       platform: darwin
       gpu: apple-silicon
     evidence:
-      path: hwmediacodec.go
+      path: mediacodec.go
       locator: WithOutputFormat
     verified_by:
     - rgba-decode-test
@@ -93,17 +83,6 @@ capabilities:
     verified_by:
     - bframe-set-test
     - reorder-oracle-test
-  ebitengine/player:
-    state: implemented
-    about: capability:hwmediacodec/ebitenvideo
-    authority: observed
-    scope:
-      platform: darwin
-      gpu: apple-silicon
-    evidence:
-      path: ebitenvideo/player.go
-    verified_by:
-    - ebitenvideo-test
   decode/h264:
     state: partial
     about: capability:hwmediacodec/decode-h264
@@ -138,11 +117,11 @@ capabilities:
     - encode-reference-test
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
   encode/hevc:
     state: partial
     about: capability:hwmediacodec/encode-hevc
@@ -153,11 +132,11 @@ capabilities:
     - encode-reference-test
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
   encode/av1:
     state: unknown
     about: capability:hwmediacodec/encode-av1
@@ -271,13 +250,6 @@ acceptance:
     verified_by:
     - rgba-decode-test
     - rgb-encode-test
-  ebitengine-playback:
-    text: The ebitenvideo module plays an elementary stream in Ebitengine at a given frame rate, in display
-      order, pacing against the game clock, without the core module depending on Ebitengine.
-    scope:
-      milestone: display-order-rgba
-    verified_by:
-    - ebitenvideo-test
   unsupported-is-explicit:
     text: Requesting an unsupported codec or direction returns a typed ErrUnsupported carrying backend
       name and reason; no panic and no silent software fallback.
@@ -350,15 +322,15 @@ verification:
       note: go test -count=1 -v . on 2026-10-09; videotoolbox h264/hevc decode and encode hardware=true
     basis:
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
   decode-reference-test:
     state: passed
     method: integration
@@ -374,19 +346,19 @@ verification:
       note: 60 frames 320x240, per-frame SHA-256 equal to ffmpeg software decode (nv12)
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   unsupported-test:
     state: passed
     method: unit
@@ -401,9 +373,9 @@ verification:
         direction and reason
     basis:
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   cross-build-check:
     state: passed
     method: static
@@ -419,11 +391,11 @@ verification:
         windows/arm64 on 2026-10-09 (after M2)
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_other.go
-      input_hash: a9f3d6017bf162492a1af1b1bd15a41d5f05a7a79f72cbd03ef045efa0187a65
+      input_hash: 6842d5586d64e225b0066f45b597ab474190859b055777486b926115dc0c7fc4
     - path: backends_darwin.go
-      input_hash: 80dab191e30fd6e1aa284ec444c358278ad2c05488fcb37ec2ef09fb3f67ff98
+      input_hash: 697f6d8126d999d38ff25bb70c0baf99205026cb5e2562e7a0ee2729f7245604
   bframe-set-test:
     state: passed
     method: integration
@@ -439,19 +411,19 @@ verification:
         frame (H.264 bframes 3 and 8, HEVC bframes 3 and 6); before that only the frame set was compared
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   encode-reference-test:
     state: passed
     method: integration
@@ -468,21 +440,21 @@ verification:
         HEVC; every keyframe carries SPS/PPS (+VPS)
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   encoder-controls-test:
     state: passed
     method: integration
@@ -499,21 +471,21 @@ verification:
       note: see milestone:m2-darwin-encode verification entries for the measured values
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   transcode-test:
     state: passed
     method: integration
@@ -529,23 +501,23 @@ verification:
       note: worst luma PSNR 52.8 dB after hardware encode + hardware decode
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
   reorder-oracle-test:
     state: passed
     method: integration
@@ -559,11 +531,11 @@ verification:
       note: hardware-free; see milestone:display-order-rgba for the basis and details
     basis:
     - path: internal/reorder/tracker.go
-      input_hash: 589b8100323bc1190823d4a8ceb91b40433d434ad3c47361e28b5668338ded9f
+      input_hash: 8d74b3578bfe11eb9ff08b8bd903efad508fb4d2d1f27e63541690a730d96dac
     - path: internal/reorder/buffer.go
-      input_hash: 3405ee1eb69c97897d0bb585b571c1beceeebae0b8df13669704f0050c723ded
+      input_hash: 2363ff04704b622aa7b035ede91320152b71e146e5a38776f4410bca3e5252e8
     - path: internal/reorder/reorder_test.go
-      input_hash: e61040ed106d8733be86adaba1930ae4c63f2dbe5276b0fb63a64dd2d750a5d5
+      input_hash: 87ae43ea0d97506acfab680e5839e0d7883f7d1017e39917bdc3264d81f9063b
   rgba-decode-test:
     state: passed
     method: integration
@@ -578,9 +550,9 @@ verification:
       locator: TestDecodeRGBA
     basis:
     - path: internal/videotoolbox/pixels.go
-      input_hash: 2fb383995cede9f6a88822ed2b9cdd066b29ce18fd1fa2840892eba4f00707d8
+      input_hash: 5da82dc68e7979dc235ba5aceee0c7b5812f26976e78a33dd884e37d69d0812e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
   rgb-encode-test:
     state: passed
     method: integration
@@ -595,26 +567,9 @@ verification:
       locator: TestEncodeRGBAInput
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
-  ebitenvideo-test:
-    state: passed
-    method: integration
-    authority: observed
-    scope:
-      milestone: display-order-rgba
-      platform: darwin
-      gpu: apple-silicon
-    test: TestPlayerPlaysAndLoops, TestSourceDeliversDisplayOrderRGBA, timeline unit tests
-    evidence:
-      path: ebitenvideo/player_darwin_test.go
-      locator: TestPlayerPlaysAndLoops
-    basis:
-    - path: ebitenvideo/player.go
-      input_hash: 1f8cf7225d9b76074818ba006676a36e6b3c369d8ed9aafbc17f770af842930f
-    - path: ebitenvideo/player_darwin_test.go
-      input_hash: c467c919dfa9a83af2a6f6a260a1a58d39ac8dda9abf8baf4e9b05ff68901f2c
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
   av1lw-hardware-av1-decode:
     state: not_run
     method: integration
@@ -629,7 +584,7 @@ verification:
       path: decode_av1_test.go
       note: Needs a GPU with an AV1 decoder - Linux with VA-API (AMD RX 6000+, Intel Tiger Lake+), NVDEC
         (RTX 30+) or Intel VPL, or Windows with the AV1 Video Extension. Run go test -count=1 . per backend
-        (HWMEDIACODEC_BACKENDS=vaapi|vpl|nvidia on Linux). Nothing in this slice has run on a GPU.
+        (MEDIACODEC_BACKENDS=vaapi|vpl|nvidia on Linux). Nothing in this slice has run on a GPU.
   av1lw-build-check:
     state: passed
     method: static
@@ -646,7 +601,7 @@ verification:
         test binaries ok (linux/amd64).
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
 open_questions:
   m1-target:
     text: Which platform, direction and codec form the first usable slice?
@@ -707,7 +662,7 @@ open_questions:
       VA-API is the next VA-API step. NVIDIA NVDEC/NVENC followed on 2026-10-09 through the driver's own
       parser, so no Go DPB was needed for it (milestone:linux-nvidia-h264-hevc), and Intel VPL the same
       day through the runtime's parser (milestone:linux-intel-vpl); with nvidia, vpl and vaapi registered
-      in that order, HWMEDIACODEC_BACKENDS selects among them.
+      in that order, MEDIACODEC_BACKENDS selects among them.
   hls-packaging:
     text: HLS needs MPEG-TS or fMP4 segments and playlists. Companion package in this module, a separate
       module, or leave to existing Go libraries?
@@ -900,7 +855,7 @@ facts:
     - B-frames in the VA-API encoders; generalised-B for Intel HEVC encoders without P-frames.
     - Frame-rate detection from the VUI so that playback.NewStream can default fps (the H.264 and HEVC
       VUI parsers exist).
-    - A way to prefer one backend over another per call (today HWMEDIACODEC_BACKENDS).
+    - A way to prefer one backend over another per call (today MEDIACODEC_BACKENDS).
     m3_result:
       started: '2026-10-09'
       outcome: Windows backend for H.264 and HEVC, decoding through Media Foundation synchronous decoder
@@ -996,7 +951,7 @@ facts:
       VA-API, Intel VPL and Media Foundation output NV12 only and the VA-API, Intel VPL and Media Foundation
       encoders take NV12 only; there the public API converts in Go (internal/pixconv, see milestone:encoder-rgb-conversion
       and milestone:decoder-rgb-conversion), so RGBA/BGRA work in both directions on every backend.
-    ebitengine/player: separate module ebitenvideo; verified headless on darwin/apple-silicon.
+
     encode/h264: implemented on darwin/apple-silicon (VBR/CBR/quality, GOP, forced keyframes, B-frames,
       low latency, profiles; verified against ffmpeg/ffprobe), on linux via VA-API (code complete 2026-10-09,
       I/P only, header writer verified against ffmpeg, hardware verification pending) and on linux via
@@ -1108,33 +1063,7 @@ relations:
 - relation: delivered_milestone
   to: milestone:mediacontainer-mp4
 - relation: delivered_milestone
-  to: milestone:examples-mp4-tools
-- relation: delivered_milestone
-  to: milestone:examples-screencast-hls
-- relation: delivered_milestone
-  to: milestone:examples-fireworks
-- relation: delivered_milestone
-  to: milestone:examples-texture
-- relation: delivered_milestone
-  to: milestone:examples-webrtc
-- relation: delivered_milestone
-  to: milestone:examples-heif-avif
-- relation: delivered_milestone
-  to: milestone:examples-player-assets
-- relation: delivered_milestone
-  to: milestone:mediacontainer-hls
-- relation: delivered_milestone
-  to: milestone:net-webrtc
-- relation: delivered_milestone
-  to: milestone:capture-package
-- relation: delivered_milestone
-  to: milestone:playback
-- relation: delivered_milestone
-  to: milestone:ebitenvideo-seek
-- relation: delivered_milestone
   to: milestone:image-heif
-- relation: delivered_milestone
-  to: milestone:imgconv-fallback
 - relation: has_component
   to: component:core-api
 - relation: has_component
@@ -1146,19 +1075,9 @@ relations:
 - relation: has_component
   to: component:mediacontainer
 - relation: has_component
-  to: component:net-hls
-- relation: has_component
-  to: component:net-webrtc
-- relation: has_component
-  to: component:capture
-- relation: has_component
-  to: component:playback
-- relation: has_component
   to: component:image
 - relation: has_component
   to: component:audio
-- relation: has_component
-  to: component:examples
 history:
   cleanup-2026-10-16:
     summary: 'With the feature set complete the author asked for the leftovers of incremental development
@@ -1205,7 +1124,7 @@ history:
   linux-intel-implemented-2026-10-09:
     summary: 'Linux Intel slice (requested by the author) implemented: internal/vpl drives the Intel VPL
       dispatcher via purego with a session bound to the VA display, H.264 and HEVC both ways in NV12,
-      display order from the runtime; HWMEDIACODEC_BACKENDS added to choose among the backends; layouts,
+      display order from the runtime; MEDIACODEC_BACKENDS added to choose among the backends; layouts,
       symbol binding and the dispatcher filter verified without a GPU, hardware conformance pending.'
   linux-vaapi-hevc-implemented-2026-10-09:
     summary: 'Linux AMD slice (requested by the author as "Linux AMD support" after H.264 had shipped)

@@ -44,10 +44,6 @@ relations:
   to: policy:support-tiers
 - relation: superseded_by
   to: backend:webcodecs
-- relation: superseded_by
-  to: component:examples
-- relation: superseded_by
-  to: component:playback
 history:
   zero-copy-removed-2026-10-13:
     summary: After asking how the other backends manage frame memory (CPU copies in a per-decoder pool,
@@ -87,7 +83,7 @@ history:
       browser's software decoder on js and show a fatal error in the page (examples/internal/fatal). The
       Safari run showed full-range frames, an H.264 encoder that only works in realtime mode and full-range
       NV12 input, each handled in the backend. The diagnostic tests that logged what a browser does (TestSupportMatrix,
-      TestEncoderBehaviour, TestDecoderBehaviour behind HWMEDIACODEC_TEST_DIAGNOSE=1) were removed on
+      TestEncoderBehaviour, TestDecoderBehaviour behind MEDIACODEC_TEST_DIAGNOSE=1) were removed on
       2026-10-16, their findings being in the backend and the README's browser notes.
   firefox-run-2026-10-13:
     summary: The author ran the script with Firefox, which hung; a Firefox started by its binary path

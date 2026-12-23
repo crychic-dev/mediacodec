@@ -305,21 +305,21 @@ verification:
         Chrome (VideoToolbox).'
     basis:
     - path: internal/webcodecs/backend.go
-      input_hash: 6feb6ba3c1457cdae0c39515951676e77e5a7f811a0a6dea80c66922ea8cbfcb
+      input_hash: e695b0de4588849f6942efc71cc7fe145655a91d4d4107a01be438d2ab8497a7
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: internal/webcodecs/jsutil.go
-      input_hash: 1936032ef5664f279d336f3fbfa7cad15023da56cb1b8c9386938b837d340a56
+      input_hash: a2093a33def5d181abed075fda580396586b4bff4900f787eb29d879c444adb6
     - path: internal/webcodecs/names.go
-      input_hash: 3bba1226957da6fae8c3cac815b0fa5f9bd57a33cc166bcbeccdae0ee108cae4
+      input_hash: 9ed4b306b85c536ffa0b69b2b09e4c0af91cc237d7dd41fb22572cd9bad3c120
     - path: internal/webcodecs/pixels.go
-      input_hash: 457d67cf825b8ad325cdb25e11089a7f610bcd1d8d704b44c0d051c49b95cb8f
+      input_hash: 2b7645483930542826a203a7911e50f344295c2784f202a0ba94c87c54cc221f
     - path: internal/webcodecs/paramsets.go
-      input_hash: d8506ecd9936ba091c45acb16c3695ca93abed8ca62fe476f1caa76b8a667b07
+      input_hash: 062b8af19a79cc032b3ba8b52243951ebbf0a89031fd0fb032a78f76c0c2340b
     - path: backends_js.go
-      input_hash: 88895814cb9e08abd68acd7212d2f22a51e293d5924f43639b201019fa8d0623
+      input_hash: 94f97d4d6d262689df8f0ed57c97f03ec3e0847490b20ad1fb5d7c62b5de3b29
   chrome-software:
     state: passed
     method: integration
@@ -335,11 +335,11 @@ verification:
         and the next stream decoded bit-exactly
     basis:
     - path: internal/webcodecs/browser_js_test.go
-      input_hash: 3e6ecabbaa47eb94a42186e662f64fb02b79808e5b744a077b2dd85c64dc620f
+      input_hash: 14862d22e2ba894766a60ef275f94d9cd864f4ef47025389959dd3047ca7b5f3
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
   unit-tests:
     state: passed
     method: unit
@@ -352,25 +352,25 @@ verification:
         packed RGB rows, frame validation, avcC/hvcC records built by mp4ff
     basis:
     - path: internal/webcodecs/names_test.go
-      input_hash: e61ba0517b019aa42a8521488cedd659aa2f0bd4fa4f4f1727507c648099a240
+      input_hash: 23e8e629bf441531d735c32e9ca0d872802eb2343c6a1143e1b221d50a191631
     - path: internal/webcodecs/pixels_test.go
-      input_hash: 8427cb6817ebcb7bc866910bcb431530966ba5e453301bd0b0b7e401d6e46f8d
+      input_hash: a3adbf964d3f92781ad48990c2f461528589f21d753ac24e87d72dd8d72e376d
     - path: internal/webcodecs/paramsets_test.go
-      input_hash: 2e56b1d8988f7dbdbe423bfe344374d02923f347e9b9f543bce1f213814395be
+      input_hash: d3657b0741e1e08f47895313925864ccce21e703ce8434db7c4d7a9b64cd22e8
     - path: internal/webcodecs/names.go
-      input_hash: 3bba1226957da6fae8c3cac815b0fa5f9bd57a33cc166bcbeccdae0ee108cae4
+      input_hash: 9ed4b306b85c536ffa0b69b2b09e4c0af91cc237d7dd41fb22572cd9bad3c120
     - path: internal/webcodecs/pixels.go
-      input_hash: 457d67cf825b8ad325cdb25e11089a7f610bcd1d8d704b44c0d051c49b95cb8f
+      input_hash: 2b7645483930542826a203a7911e50f344295c2784f202a0ba94c87c54cc221f
     - path: internal/webcodecs/paramsets.go
-      input_hash: d8506ecd9936ba091c45acb16c3695ca93abed8ca62fe476f1caa76b8a667b07
+      input_hash: 062b8af19a79cc032b3ba8b52243951ebbf0a89031fd0fb032a78f76c0c2340b
   firefox-macos:
     state: failed
     method: integration
     authority: observed
     scope:
       platform: js
-    test: HWMEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
-      -v . ./internal/webcodecs (Firefox 146.0.1, Apple M3; headless, and with HWMEDIACODEC_BROWSER_HEADED=1
+    test: MEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
+      -v . ./internal/webcodecs (Firefox 146.0.1, Apple M3; headless, and with MEDIACODEC_BROWSER_HEADED=1
       for the decode, RGBA, quality and low-latency tests - same results)
     evidence:
       path: internal/webcodecs/decoder.go
@@ -383,18 +383,18 @@ verification:
         (same size for quality 0.5 and 0.9).'
     basis:
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: internal/browserexec/main.go
-      input_hash: 2eeb924113cac90fc6be0ecedf328151903082ac585a9e961b0a9e6b2bd2a2d3
+      input_hash: a0975126d0ef7084142a4299be009cfdd49b6c6632826fb760577fe385b7f64d
   safari-macos:
     state: failed
     method: integration
     authority: observed
     scope:
       platform: js
-    test: HWMEDIACODEC_BROWSER=open HWMEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -p 1
+    test: MEDIACODEC_BROWSER=open MEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -p 1
       -v . ./internal/webcodecs (Safari 27.0.1 on the M3, the author's running Safari, window in view)
     evidence:
       path: internal/webcodecs/encoder.go
@@ -406,11 +406,11 @@ verification:
         for 1 Mbit/s). Skip - AV1 (Probe did not list it in this run), WithQuality (ErrUnsupported).'
     basis:
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: internal/webcodecs/pixels.go
-      input_hash: 457d67cf825b8ad325cdb25e11089a7f610bcd1d8d704b44c0d051c49b95cb8f
+      input_hash: 2b7645483930542826a203a7911e50f344295c2784f202a0ba94c87c54cc221f
   native-frames:
     state: passed
     method: integration
@@ -426,13 +426,13 @@ verification:
         left open by Close when the caller holds it; HEVC skips in Firefox
     basis:
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/browser_js_test.go
-      input_hash: 3e6ecabbaa47eb94a42186e662f64fb02b79808e5b744a077b2dd85c64dc620f
+      input_hash: 14862d22e2ba894766a60ef275f94d9cd864f4ef47025389959dd3047ca7b5f3
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: native_test.go
-      input_hash: a4cd0b7206d94e0cd85670e7ebeee6fec40e04950848c743afa5a31b9ec78bf1
+      input_hash: 902cae1801dd2facbbcaacb47eb3a48d77c43d6ddffc59c8adbbc8a290f43af2
   other-browsers:
     state: not_run
     method: integration
@@ -458,11 +458,11 @@ verification:
         pion (net/webrtc) has another API there, which predates this slice
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_js.go
-      input_hash: 88895814cb9e08abd68acd7212d2f22a51e293d5924f43639b201019fa8d0623
+      input_hash: 94f97d4d6d262689df8f0ed57c97f03ec3e0847490b20ad1fb5d7c62b5de3b29
     - path: backends_other.go
-      input_hash: a9f3d6017bf162492a1af1b1bd15a41d5f05a7a79f72cbd03ef045efa0187a65
+      input_hash: 6842d5586d64e225b0066f45b597ab474190859b055777486b926115dc0c7fc4
   browser-node-run:
     state: passed
     method: integration
@@ -478,9 +478,9 @@ verification:
         pure-Go tests pass
     basis:
     - path: internal/testutil/host_js.go
-      input_hash: 7892f751afebd135eb7578ce74ac9c88e18de40a039fead55710d52bbb769dae
+      input_hash: 6c759813d55c027996587145676280ab6ccfe2c0ad1531fc74ef4690f10623a3
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
   browser-chrome-conformance:
     state: passed
     method: integration
@@ -498,27 +498,27 @@ verification:
         encode about 50 dB luma PSNR.'
     basis:
     - path: scripts/browser_test.sh
-      input_hash: 17f7452fb1f461a2afd52f4795c0798201bfe8f29516ed9d1da2ef816a9fc92b
+      input_hash: 548797c7fe9c4fbe89fad7971045789ce882a6d0301f78a001463cf31c9f3ef5
     - path: internal/browserexec/main.go
-      input_hash: 2eeb924113cac90fc6be0ecedf328151903082ac585a9e961b0a9e6b2bd2a2d3
+      input_hash: a0975126d0ef7084142a4299be009cfdd49b6c6632826fb760577fe385b7f64d
     - path: internal/testutil/host.go
       input_hash: 27be1d9f3c40f579bcf45ac6b6338a7118deb7bccbfe6322ac7d5e07d61a1a5f
     - path: internal/testutil/host_js.go
-      input_hash: 7892f751afebd135eb7578ce74ac9c88e18de40a039fead55710d52bbb769dae
+      input_hash: 6c759813d55c027996587145676280ab6ccfe2c0ad1531fc74ef4690f10623a3
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: internal/webcodecs/backend.go
-      input_hash: 6feb6ba3c1457cdae0c39515951676e77e5a7f811a0a6dea80c66922ea8cbfcb
+      input_hash: e695b0de4588849f6942efc71cc7fe145655a91d4d4107a01be438d2ab8497a7
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: convert_test.go
-      input_hash: 1cbdacb5dce4728d89c164033f37ae13b131e7efdbcfb5d1c5240d12a59ac19b
+      input_hash: 4966392cccd32873baf485b633524ad0953e4e06dc1d7f2735c821c63b92c225
   browser-chrome-software:
     state: passed
     method: integration
@@ -533,11 +533,11 @@ verification:
         after "EncodingError - Error during flush" reported as ErrInvalidData
     basis:
     - path: internal/webcodecs/browser_js_test.go
-      input_hash: 3e6ecabbaa47eb94a42186e662f64fb02b79808e5b744a077b2dd85c64dc620f
+      input_hash: 14862d22e2ba894766a60ef275f94d9cd864f4ef47025389959dd3047ca7b5f3
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/pixels.go
-      input_hash: 457d67cf825b8ad325cdb25e11089a7f610bcd1d8d704b44c0d051c49b95cb8f
+      input_hash: 2b7645483930542826a203a7911e50f344295c2784f202a0ba94c87c54cc221f
   browser-chrome-no-acceleration:
     state: passed
     method: integration
@@ -545,14 +545,14 @@ verification:
     scope:
       milestone: browser-webcodecs
       platform: js
-    test: HWMEDIACODEC_BROWSER_ARGS="--disable-accelerated-video-decode --disable-accelerated-video-encode"
+    test: MEDIACODEC_BROWSER_ARGS="--disable-accelerated-video-decode --disable-accelerated-video-encode"
       scripts/browser_test.sh -v -run 'TestProbe|TestDecodeMatchesReference/h264-bf0' .
     evidence:
       path: internal/webcodecs/backend.go
       note: 2026-10-12 - Probe lists nothing and the hardware test skips with "no hardware h264 decode"
     basis:
     - path: internal/webcodecs/backend.go
-      input_hash: 6feb6ba3c1457cdae0c39515951676e77e5a7f811a0a6dea80c66922ea8cbfcb
+      input_hash: e695b0de4588849f6942efc71cc7fe145655a91d4d4107a01be438d2ab8497a7
   browser-firefox-macos:
     state: failed
     method: integration
@@ -560,7 +560,7 @@ verification:
     scope:
       milestone: browser-webcodecs
       platform: js
-    test: HWMEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
+    test: MEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
       -v . ./internal/webcodecs (Firefox 146.0.1 on the M3, started by the author and then by the agent)
     evidence:
       path: internal/browserexec/main.go
@@ -571,13 +571,13 @@ verification:
         the encoder confirming configure and falling back from realtime.'
     basis:
     - path: internal/browserexec/main.go
-      input_hash: 2eeb924113cac90fc6be0ecedf328151903082ac585a9e961b0a9e6b2bd2a2d3
+      input_hash: a0975126d0ef7084142a4299be009cfdd49b6c6632826fb760577fe385b7f64d
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
   browser-safari-macos:
     state: failed
     method: integration
@@ -585,7 +585,7 @@ verification:
     scope:
       milestone: browser-webcodecs
       platform: js
-    test: HWMEDIACODEC_BROWSER=open HWMEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -p 1
+    test: MEDIACODEC_BROWSER=open MEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -p 1
       -v . ./internal/webcodecs (Safari 27.0.1 on the M3; the author said Safari was running)
     evidence:
       path: internal/webcodecs/encoder.go
@@ -596,11 +596,11 @@ verification:
         was in the background.'
     basis:
     - path: internal/webcodecs/encoder.go
-      input_hash: b779d403be0a46cf21718957c6dbb323a71908e2cfcda20689992c440ee67460
+      input_hash: eb388b7761af9a784d7c01b3b9c2c2fd195336fd174d10670115932bf35e2f37
     - path: internal/webcodecs/decoder.go
-      input_hash: 4e0651535eae2da4405076280eafdf21ef2def1c2df5947f4357be6cbace3738
+      input_hash: 99b9a13b75333886d82263a3e780e05ad56fa6a94a069f5b9dadd3267bc2649e
     - path: internal/webcodecs/pixels.go
-      input_hash: 457d67cf825b8ad325cdb25e11089a7f610bcd1d8d704b44c0d051c49b95cb8f
+      input_hash: 2b7645483930542826a203a7911e50f344295c2784f202a0ba94c87c54cc221f
   browser-other-browsers:
     state: not_run
     method: integration
@@ -630,7 +630,7 @@ verification:
     - path: internal/testutil/host_native.go
       input_hash: 746a3197c12e1bf137a92e48734b62d85460eb89ae5667e23005e56eb942ce9b
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   audiowc-chrome-audio-run:
     state: passed
     method: integration
@@ -647,19 +647,19 @@ verification:
         962; skips - aac_vbr_64000 and aac_cbr_64000 (encoder fails, reported unsupported)'
     basis:
     - path: audiocodec/internal/webcodecs/audio.go
-      input_hash: 4ed4e7d38ac199f479655b29c78441ac4ba099398718811b91b387d12d0a418b
+      input_hash: 2ccbd1ec03762b1a0245101621092ffc1a693fab3c62fee1124f2f5fd8ae84b2
     - path: audiocodec/internal/webcodecs/audiodecoder.go
-      input_hash: 805100b787634c61766416c386c88fe3a59212ec685f51d8d7b4159ebd5d747c
+      input_hash: 0184b4316e2d3c33f26cf7ec64486927969ee166b99e1728017cbc8c709f8770
     - path: audiocodec/internal/webcodecs/audioencoder.go
-      input_hash: 569e8b9c368a9ba44227b583cd48c5b5bb16f3c31da203f70467cd39a3005a38
+      input_hash: 0bcb3fac087ff07291f37de15697423624b16137d8779921f0db687c0a1cd197
     - path: audiocodec/audiocodec_test.go
-      input_hash: ddb02d19b73df22abe8da3712cc079215fcddfa5b274cfb3e5b7218094f10d14
+      input_hash: 6048a00a3bfe7163326149d754acb295d41b4e839ecf69b1db2a9fb44d9e77fb
     - path: internal/containertest/audio_mp4_test.go
-      input_hash: 7e01b530dc7a9a557e1225c507444647389788f4f7b2e9dae91cc904776eea16
+      input_hash: 979ee54eea2f5c777ae69ec8aa7301c96e8c4f9dd3df4c067d62e0d36c50ddcf
     - path: internal/testutil/audio.go
-      input_hash: baa6dc8d92fd85a5fdbda40d94c2238f3c681c3a776d012affc1e48794523219
+      input_hash: e093409ad906db07d82baf9b1d0fa0ba381e308c3142ff75d8a6659626d65a4b
     - path: backends_js.go
-      input_hash: 88895814cb9e08abd68acd7212d2f22a51e293d5924f43639b201019fa8d0623
+      input_hash: 94f97d4d6d262689df8f0ed57c97f03ec3e0847490b20ad1fb5d7c62b5de3b29
   audiowc-safari-audio-run:
     state: passed
     method: integration
@@ -667,7 +667,7 @@ verification:
     scope:
       milestone: audio-webcodecs
       platform: js
-    test: HWMEDIACODEC_BROWSER=open HWMEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -run
+    test: MEDIACODEC_BROWSER=open MEDIACODEC_BROWSER_ARGS="-a Safari" scripts/browser_test.sh -run
       'TestAudio|TestProbeAudio' -v .
     evidence:
       path: audiocodec/internal/webcodecs/audioencoder.go
@@ -677,15 +677,15 @@ verification:
         HE-AAC 32.8 dB at shift 0, surround order correct after the permutation'
     basis:
     - path: audiocodec/internal/webcodecs/audio.go
-      input_hash: 4ed4e7d38ac199f479655b29c78441ac4ba099398718811b91b387d12d0a418b
+      input_hash: 2ccbd1ec03762b1a0245101621092ffc1a693fab3c62fee1124f2f5fd8ae84b2
     - path: audiocodec/internal/webcodecs/audiodecoder.go
-      input_hash: 805100b787634c61766416c386c88fe3a59212ec685f51d8d7b4159ebd5d747c
+      input_hash: 0184b4316e2d3c33f26cf7ec64486927969ee166b99e1728017cbc8c709f8770
     - path: audiocodec/internal/webcodecs/audioencoder.go
-      input_hash: 569e8b9c368a9ba44227b583cd48c5b5bb16f3c31da203f70467cd39a3005a38
+      input_hash: 0bcb3fac087ff07291f37de15697423624b16137d8779921f0db687c0a1cd197
     - path: mediaformat/aac/esds.go
       input_hash: bba3b2eed6d3f685f3cb58b93ffdcdc42e68f6d87f2db57f4ec6698402e9084f
     - path: exact_js_test.go
-      input_hash: 61618c0d7d59204a7845cb2ef3d5d7c4b51fb29c1f6dff1f5fd8783669beca35
+      input_hash: 607dd08cfe0fecf8c8370b483ffd21f034e63a8f72d244ee53bccee4abf24824
   audiowc-firefox-audio-run:
     state: passed
     method: integration
@@ -693,7 +693,7 @@ verification:
     scope:
       milestone: audio-webcodecs
       platform: js
-    test: HWMEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
+    test: MEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
       -run 'TestAudio|TestProbeAudio' -v .
     evidence:
       path: audiocodec/internal/webcodecs/audiodecoder.go
@@ -702,11 +702,11 @@ verification:
         ffmpeg; skipped - every test that opens an AAC encoder, HE-AAC, HE-AAC v2 and 4.0 AAC'
     basis:
     - path: audiocodec/internal/webcodecs/audiodecoder.go
-      input_hash: 805100b787634c61766416c386c88fe3a59212ec685f51d8d7b4159ebd5d747c
+      input_hash: 0184b4316e2d3c33f26cf7ec64486927969ee166b99e1728017cbc8c709f8770
     - path: audiocodec/internal/webcodecs/audioencoder.go
-      input_hash: 569e8b9c368a9ba44227b583cd48c5b5bb16f3c31da203f70467cd39a3005a38
+      input_hash: 0bcb3fac087ff07291f37de15697423624b16137d8779921f0db687c0a1cd197
     - path: audiocodec/audiocodec_test.go
-      input_hash: ddb02d19b73df22abe8da3712cc079215fcddfa5b274cfb3e5b7218094f10d14
+      input_hash: 6048a00a3bfe7163326149d754acb295d41b4e839ecf69b1db2a9fb44d9e77fb
   audiowc-chrome-full-run:
     state: passed
     method: integration
@@ -721,11 +721,11 @@ verification:
         s
     basis:
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/browserexec/main.go
-      input_hash: 2eeb924113cac90fc6be0ecedf328151903082ac585a9e961b0a9e6b2bd2a2d3
+      input_hash: a0975126d0ef7084142a4299be009cfdd49b6c6632826fb760577fe385b7f64d
     - path: internal/webcodecs/jsutil.go
-      input_hash: 1936032ef5664f279d336f3fbfa7cad15023da56cb1b8c9386938b837d340a56
+      input_hash: a2093a33def5d181abed075fda580396586b4bff4900f787eb29d879c444adb6
   audiowc-native-suites:
     state: passed
     method: integration
@@ -741,11 +741,11 @@ verification:
         of net/webrtc and examples/webrtc fail in pion as they did before the change
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: audiocodec/internal/audiotoolbox/decoder.go
-      input_hash: 9c382fd057fbb43a3e2abd978ff0bbaffce9349c65df38e5f0cff0b88cbebabe
+      input_hash: 6cb4acb666a47cce0640849ac7271181a679ffaea1e0818514eed97a5a9143a3
     - path: audiocodec/internal/audiotoolbox/encoder.go
-      input_hash: cd27b8ef9ffba72538f234b08eba6363f33b927d1821f8fc9fd4e8746be0975a
+      input_hash: 7cda84bef21095e87aa05c2855f6490051cf5e127660a4c94f3f0ab9c6aa3669
   audiowc-chrome-elsewhere:
     state: not_run
     method: manual
@@ -977,8 +977,8 @@ facts:
         host_access: 'endpoints behind a random path token on 127.0.0.1: exec (ffmpeg, ffprobe, x265,
           aomenc only, working directory inside the wrapper''s temporary directory), lookpath, mktemp,
           file (paths below that directory only)'
-        browsers: Chrome, Chromium or Edge found in the usual places; HWMEDIACODEC_BROWSER names another
-          (Firefox gets Firefox flags, anything else just the URL); HWMEDIACODEC_BROWSER_HEADED, _ARGS,
+        browsers: Chrome, Chromium or Edge found in the usual places; MEDIACODEC_BROWSER names another
+          (Firefox gets Firefox flags, anything else just the URL); MEDIACODEC_BROWSER_HEADED, _ARGS,
           _LOG
         lifetime: the wrapper stops the browser on exit and on SIGINT/SIGTERM/SIGQUIT (go test's timeout)
       findings_2026-10-12:
@@ -1048,7 +1048,7 @@ history:
       browser's software decoder on js and show a fatal error in the page (examples/internal/fatal). The
       Safari run showed full-range frames, an H.264 encoder that only works in realtime mode and full-range
       NV12 input, each handled in the backend. The diagnostic tests that logged what a browser does (TestSupportMatrix,
-      TestEncoderBehaviour, TestDecoderBehaviour behind HWMEDIACODEC_TEST_DIAGNOSE=1) were removed on
+      TestEncoderBehaviour, TestDecoderBehaviour behind MEDIACODEC_TEST_DIAGNOSE=1) were removed on
       2026-10-16, their findings being in the backend and the README's browser notes.
   browser-firefox-run-2026-10-13:
     summary: The author ran the script with Firefox, which hung; a Firefox started by its binary path

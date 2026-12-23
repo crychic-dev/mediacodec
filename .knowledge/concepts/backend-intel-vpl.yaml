@@ -185,7 +185,7 @@ acceptance:
     verified_by:
     - vpl-hardware-encode
   vpl-backend-selection:
-    text: HWMEDIACODEC_BACKENDS restricts and orders the backends Probe, NewDecoder and NewEncoder consult,
+    text: MEDIACODEC_BACKENDS restricts and orders the backends Probe, NewDecoder and NewEncoder consult,
       so the VA-API and VPL backends can each be exercised on the same Intel GPU.
     scope:
       milestone: linux-intel-vpl
@@ -239,7 +239,7 @@ verification:
     - path: internal/vpl/sys/sys_linux_test.go
       input_hash: 5ea74658f7bbf3ac6e91e051170528db1e1bd3a6c60cdb827537ebd1172c9565
     - path: internal/vpl/session.go
-      input_hash: d6e50f0014462b0169fc9488279f7f4dbf36de88a2c87ff10fe6a2cb9868bb9e
+      input_hash: 748bd88fc2f776fe21ba1f40511369a0429db2c4a9e1bd9a64586f065cafc3c8
   hardware-decode:
     state: not_run
     method: integration
@@ -247,18 +247,18 @@ verification:
     scope:
       platform: linux
       gpu: intel
-    test: HWMEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Decode|Flush|Invalid|Probe' . on an Intel
+    test: MEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Decode|Flush|Invalid|Probe' . on an Intel
       Linux machine
     evidence:
       path: decode_test.go
       note: Needs an Intel GPU with libvpl2, a GPU runtime, the iHD driver and ffmpeg; not yet run.
     basis:
     - path: internal/vpl/decoder.go
-      input_hash: 2763179b8adc0bf4cc1e796331a036daa324e6fbf7c36e5fbe0b3733c6f83a05
+      input_hash: 2fbb6503a6addf4c509eb45803142806226bf5da9f7ee6a6fa0a0d721cac5988
     - path: internal/vpl/session.go
-      input_hash: d6e50f0014462b0169fc9488279f7f4dbf36de88a2c87ff10fe6a2cb9868bb9e
+      input_hash: 748bd88fc2f776fe21ba1f40511369a0429db2c4a9e1bd9a64586f065cafc3c8
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
   hardware-encode:
     state: not_run
     method: integration
@@ -266,17 +266,17 @@ verification:
     scope:
       platform: linux
       gpu: intel
-    test: HWMEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Encode|Transcode' . on an Intel Linux machine
+    test: MEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Encode|Transcode' . on an Intel Linux machine
     evidence:
       path: encode_test.go
       note: Needs an Intel GPU with libvpl2, a GPU runtime, the iHD driver and ffmpeg; not yet run.
     basis:
     - path: internal/vpl/encoder.go
-      input_hash: 497984afbef9bc595ba39ffefe6a1345d95db72a09c598c0f60618b38bc9e0dd
+      input_hash: d38c7cee52ebe4c446f82c8169de1230d38656cb54a34620894772bd0f376832
     - path: internal/vpl/encparam.go
-      input_hash: f569cb7a7bc117241ddb9a12e43cf81486934207c9b14799a1ba7977cd2c89b3
+      input_hash: 6d7c6d7b2e452497ffe6a4a27f82c7704fb4d2bf86fa38549502c8923dbdeb3b
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
   vpl-layout-test:
     state: passed
     method: unit
@@ -319,15 +319,15 @@ verification:
     - path: internal/vpl/sys/sys_linux_test.go
       input_hash: 5ea74658f7bbf3ac6e91e051170528db1e1bd3a6c60cdb827537ebd1172c9565
     - path: internal/vpl/session.go
-      input_hash: d6e50f0014462b0169fc9488279f7f4dbf36de88a2c87ff10fe6a2cb9868bb9e
+      input_hash: 748bd88fc2f776fe21ba1f40511369a0429db2c4a9e1bd9a64586f065cafc3c8
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
     - path: internal/vpl/backend_linux_test.go
-      input_hash: d2655bf320771c414545f58d46aa5c952f3289a0c52358d5bfdc2894cdfd2f6e
+      input_hash: c80e5193861f7703d41f58e574c65a328c76730efe593cbebe54d6fbb6437dc0
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
   vpl-host-unit-tests:
     state: passed
     method: unit
@@ -344,17 +344,17 @@ verification:
       note: hardware-free; run on the author's M3 and as linux/amd64 binaries in the container (2026-10-09)
     basis:
     - path: internal/vpl/encparam.go
-      input_hash: f569cb7a7bc117241ddb9a12e43cf81486934207c9b14799a1ba7977cd2c89b3
+      input_hash: 6d7c6d7b2e452497ffe6a4a27f82c7704fb4d2bf86fa38549502c8923dbdeb3b
     - path: internal/vpl/pixels.go
-      input_hash: 2608790206cbeae5fb7f099df41646ae2e1b10c597f9687864f121f6d7f4dd84
+      input_hash: 7484ed5cc6d66a05aecf0ea0b3c5f43a38d1e04e37df7d16efe8b4786e1c046b
     - path: internal/vpl/paramsets.go
-      input_hash: f1756aac84fd2c21c69b5a19fd3160ae7ee549b6abec48917e43bba4fe986f3b
+      input_hash: cd9190890fe1f9d6e34b7b9ef13409ad09d68aa67e8bb607f93fab6d2049f8ea
     - path: internal/vpl/vpl_test.go
-      input_hash: 554ae3f7864aa47df984359e44514093a5ef9b7a3e663696a978d4a43c49ec5d
+      input_hash: 403cd56cdaeb6a96213ef851dfbfdd093cc35c16be1b33abbec66c42fa7bc08c
     - path: backends_test.go
-      input_hash: a7f05f083a75b16213466291210ab3c6a6837e540e0cd66d2ee332aea2a41e0d
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 6ac23c0eea1262aecc1d1d6d990cc921cff15e8a325e29785d8fabded19e842a
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   vpl-hardware-decode:
     state: not_run
     method: integration
@@ -363,7 +363,7 @@ verification:
       milestone: linux-intel-vpl
       platform: linux
       gpu: intel
-    test: HWMEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Decode|Flush|Invalid|Probe' . on Linux with
+    test: MEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Decode|Flush|Invalid|Probe' . on Linux with
       an Intel GPU, libvpl2, the GPU runtime, the iHD VA driver and ffmpeg with libx264/libx265
     evidence:
       path: decode_test.go
@@ -378,17 +378,17 @@ verification:
         Flush.'
     basis:
     - path: internal/vpl/decoder.go
-      input_hash: 2763179b8adc0bf4cc1e796331a036daa324e6fbf7c36e5fbe0b3733c6f83a05
+      input_hash: 2fbb6503a6addf4c509eb45803142806226bf5da9f7ee6a6fa0a0d721cac5988
     - path: internal/vpl/session.go
-      input_hash: d6e50f0014462b0169fc9488279f7f4dbf36de88a2c87ff10fe6a2cb9868bb9e
+      input_hash: 748bd88fc2f776fe21ba1f40511369a0429db2c4a9e1bd9a64586f065cafc3c8
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
     - path: internal/vpl/pixels.go
-      input_hash: 2608790206cbeae5fb7f099df41646ae2e1b10c597f9687864f121f6d7f4dd84
+      input_hash: 7484ed5cc6d66a05aecf0ea0b3c5f43a38d1e04e37df7d16efe8b4786e1c046b
     - path: internal/vpl/paramsets.go
-      input_hash: f1756aac84fd2c21c69b5a19fd3160ae7ee549b6abec48917e43bba4fe986f3b
+      input_hash: cd9190890fe1f9d6e34b7b9ef13409ad09d68aa67e8bb607f93fab6d2049f8ea
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
   vpl-hardware-encode:
     state: not_run
     method: integration
@@ -397,7 +397,7 @@ verification:
       milestone: linux-intel-vpl
       platform: linux
       gpu: intel
-    test: HWMEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Encode|Transcode' . on the same machine
+    test: MEDIACODEC_BACKENDS=vpl go test -count=1 -v -run 'Encode|Transcode' . on the same machine
     evidence:
       path: encode_test.go
       note: 'Not yet run. Points to watch: MFXVideoENCODE_Init with mfxExtCodingOption (AUDelimiter off),
@@ -410,15 +410,15 @@ verification:
         flag although the stream is in display order; the CBR/VBR thresholds came from VideoToolbox.'
     basis:
     - path: internal/vpl/encoder.go
-      input_hash: 497984afbef9bc595ba39ffefe6a1345d95db72a09c598c0f60618b38bc9e0dd
+      input_hash: d38c7cee52ebe4c446f82c8169de1230d38656cb54a34620894772bd0f376832
     - path: internal/vpl/encparam.go
-      input_hash: f569cb7a7bc117241ddb9a12e43cf81486934207c9b14799a1ba7977cd2c89b3
+      input_hash: 6d7c6d7b2e452497ffe6a4a27f82c7704fb4d2bf86fa38549502c8923dbdeb3b
     - path: internal/vpl/session.go
-      input_hash: d6e50f0014462b0169fc9488279f7f4dbf36de88a2c87ff10fe6a2cb9868bb9e
+      input_hash: 748bd88fc2f776fe21ba1f40511369a0429db2c4a9e1bd9a64586f065cafc3c8
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
   vpl-cross-build-check:
     state: passed
     method: static
@@ -434,9 +434,9 @@ verification:
         GOARCH=amd64
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
   vpl-host-suite:
     state: passed
     method: integration
@@ -451,18 +451,18 @@ verification:
       path: probe_test.go
     basis:
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
 open_questions:
   av1lw-vpl-hidden-frames:
     text: The VPL decoder is assumed to return MFX_ERR_MORE_DATA after a hidden frame with the rest of
       the temporal unit unread, which the loop answers by calling again (ffmpeg's qsvdec re-submits the
       remainder the same way). Not observed.
     state: open
-    resolution: Run TestDecodeAV1MatchesReference with HWMEDIACODEC_BACKENDS=vpl on Tiger Lake or newer.
+    resolution: Run TestDecodeAV1MatchesReference with MEDIACODEC_BACKENDS=vpl on Tiger Lake or newer.
     scope:
       platform:
       - linux
@@ -511,7 +511,7 @@ facts:
       MFXSetConfigFilterProperty, MFXCreateSession), so both libmfx-gen and the legacy libmfxhw64 runtime
       are driven the same way.
     session: first /dev/dri/renderD128..143 whose sysfs PCI vendor is 0x8086 (or whose VA vendor string
-      names Intel when sysfs is unreadable; HWMEDIACODEC_VPL_DEVICE overrides); open, vaGetDisplayDRM,
+      names Intel when sysfs is unreadable; MEDIACODEC_VPL_DEVICE overrides); open, vaGetDisplayDRM,
       vaInitialize with libva messages silenced; MFXLoad, one config with mfxImplDescription.Impl = MFX_IMPL_TYPE_HARDWARE
       (the mfxVariant passed by value as two uint64 words), MFXCreateSession(index 0), MFXVideoCORE_SetHandle(MFX_HANDLE_VA_DISPLAY)
       tolerating MFX_ERR_UNDEFINED_BEHAVIOR; one session, loader, display and file descriptor per decoder
@@ -576,7 +576,7 @@ facts:
         no build constraint), a purego loader for libvpl.so.2 with 24 entry points (sys_linux.go), layout/constant
         tests and a dispatcher test that runs without a GPU.
       - internal/vpl/session.go - Intel render node selection (sysfs PCI vendor 0x8086, else the VA vendor
-        string; HWMEDIACODEC_VPL_DEVICE overrides), vaGetDisplayDRM/vaInitialize through internal/vaapi/sys,
+        string; MEDIACODEC_VPL_DEVICE overrides), vaGetDisplayDRM/vaInitialize through internal/vaapi/sys,
         MFXLoad + MFXCreateConfig + MFXSetConfigFilterProperty(Impl = hardware) + MFXCreateSession, MFXVideoCORE_SetHandle(VA
         display), bounded SyncOperation and busy waits.
       - internal/vpl/decoder.go - keyframe gate with a parameter-set cache in Go; DecodeHeader on the
@@ -591,7 +591,7 @@ facts:
         for the real GopRefDist, buffer size and the SPS/PPS/VPS; one EncodeFrameAsync + SyncOperation
         per frame; forced IDR through mfxEncodeCtrl; DTS from the input PTS queue; drain with a NULL surface
         at Flush, Close + Init before the next frame.
-      - Root wiring (vpl registered between nvidia and vaapi), HWMEDIACODEC_BACKENDS backend selection,
+      - Root wiring (vpl registered between nvidia and vaapi), MEDIACODEC_BACKENDS backend selection,
         probe and decode-order test adjustments, README status row and Linux notes.
       oracle_recipes:
         layout: docker build --platform linux/amd64 with apt-get install libvpl-dev gcc; a C program including
@@ -616,7 +616,7 @@ facts:
         mapping to Send/Receive; throughput is bounded by per-picture latency.
       - Surface and bitstream structures keep buffer addresses as uintptr and live on the Go heap, so
         the garbage collector never scans memory the runtime's threads write to.
-      - A HWMEDIACODEC_BACKENDS environment variable instead of a public option - two backends now cover
+      - A MEDIACODEC_BACKENDS environment variable instead of a public option - two backends now cover
         the same Intel GPU and the conformance suite has to run against each without an API change.
       review_2026-10-09:
         method: An independent read of internal/vpl against the doc comments of the VPL headers, with
@@ -649,7 +649,7 @@ facts:
   - MFXVideoDECODE_Query and MFXVideoENCODE_Query select the codec by the output structure's CodecId (runtime
     behaviour recalled from the Media SDK sources, not stated in the headers).
   next_candidates:
-  - Run the decode and encode conformance tests on an Intel Linux machine (HWMEDIACODEC_BACKENDS=vpl and
+  - Run the decode and encode conformance tests on an Intel Linux machine (MEDIACODEC_BACKENDS=vpl and
     =vaapi); record GPU generation, runtime version and fps here and flip the verification states.
   - RGBA/BGRA through MFXVideoVPP (NV12 to RGB4 after decode, RGB4 to NV12 before encode) instead of the
     Go conversion of internal/pixconv.

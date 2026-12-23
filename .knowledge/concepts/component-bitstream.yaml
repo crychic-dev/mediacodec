@@ -145,15 +145,15 @@ verification:
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: internal/av1/av1c.go
       input_hash: 96215a74c080ea940227e097b9cf631a4928ee5a5e009c309f2ca206d486e940
     - path: internal/av1/oracle_test.go
-      input_hash: 30eeb48147f100c85849d14960483c19f18acd15ae92c775638cfd14294cd52e
+      input_hash: a0e5afe942d6e7d6a63e124ffd3ac969ba5fd5342ff396cc68a867f92af68354
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
   av1mac-av1-parser-unit-test:
@@ -176,13 +176,13 @@ verification:
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: internal/av1/av1c.go
       input_hash: 96215a74c080ea940227e097b9cf631a4928ee5a5e009c309f2ca206d486e940
     - path: internal/av1/av1_test.go
-      input_hash: 0a533ca225e43b89af7e6be7bb177a89776b397f4b72e2bb9aff65affc5a1e62
+      input_hash: e05bcbcc6164d27752e0c453c01a2b13616085d855786024f199ad24f3db0d68
   vah264-parser-oracle-test:
     state: passed
     method: integration
@@ -201,15 +201,15 @@ verification:
     - path: internal/h264/paramsets.go
       input_hash: 5f8e4b4a29d9a71ecd0eaa2ecb9c726638facabcd08887048eb6a0df2e92f833
     - path: internal/h264/pps.go
-      input_hash: 4c89a922a6d0362b138f99210dcab5649445d3c69e21277bc6d33c223693def7
+      input_hash: c5158c48ab953af6bb470f684359bb00cbaad9b9365af29cf629d82e3a1cedb5
     - path: internal/h264/scaling.go
-      input_hash: 47109749b1821b017309c38ac118700aad2128eb27303514209f4604b1592049
+      input_hash: 52ee81d0300a8e8c62069ef8b37f14fda5ff55eaf5b79b3715a9806814b2f568
     - path: internal/h264/slice.go
-      input_hash: 777b54db25ed26486cb0c5210aeae684cb99141bce2dcb1891d082488bcba043
+      input_hash: 8d4d926e8cd846e2b4ca5d5148fa69ac59a98c3dea97b4025927c6592e772ea1
     - path: internal/h264/sps.go
-      input_hash: d26ccdd3456c981a69670049ced1a0707bb9435b1fd57dda69502f69b6634a70
+      input_hash: 68c3861d3e6104faf41ce96a84c9f143d2b626574a81383d5bc3341462d54f5f
     - path: internal/h264/oracle_test.go
-      input_hash: b15d7e0dbc6084b5501f36c8aad11a77e499707a4017b54cef759eda5447257b
+      input_hash: da825b17589a8a1799b1c918b28892ca5a99c5329e7c3b2b304be5097b62dcc4
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
     - path: internal/bitstream/reader.go
@@ -232,15 +232,15 @@ verification:
     - path: internal/h264/paramsets.go
       input_hash: 5f8e4b4a29d9a71ecd0eaa2ecb9c726638facabcd08887048eb6a0df2e92f833
     - path: internal/h264/pps.go
-      input_hash: 4c89a922a6d0362b138f99210dcab5649445d3c69e21277bc6d33c223693def7
+      input_hash: c5158c48ab953af6bb470f684359bb00cbaad9b9365af29cf629d82e3a1cedb5
     - path: internal/h264/scaling.go
-      input_hash: 47109749b1821b017309c38ac118700aad2128eb27303514209f4604b1592049
+      input_hash: 52ee81d0300a8e8c62069ef8b37f14fda5ff55eaf5b79b3715a9806814b2f568
     - path: internal/h264/slice.go
-      input_hash: 777b54db25ed26486cb0c5210aeae684cb99141bce2dcb1891d082488bcba043
+      input_hash: 8d4d926e8cd846e2b4ca5d5148fa69ac59a98c3dea97b4025927c6592e772ea1
     - path: internal/h264/sps.go
-      input_hash: d26ccdd3456c981a69670049ced1a0707bb9435b1fd57dda69502f69b6634a70
+      input_hash: 68c3861d3e6104faf41ce96a84c9f143d2b626574a81383d5bc3341462d54f5f
     - path: internal/h264/dpb_oracle_test.go
-      input_hash: 1711b159e0482b47d0333b23f976d074f169e1b1b4899bb217b07263d932831d
+      input_hash: e7e8929ee68ddf28430122edcdecc0e2406bfc257e0e59a2c9d591664deb9481
     - path: internal/h264/dpb_test.go
       input_hash: 2fe46e0ef974c7e9111e4b385fa14bbb87f2ff68fa2d9fa7a81419ada85feec9
     - path: internal/testutil/h264.go
@@ -263,9 +263,9 @@ verification:
     - path: internal/bitstream/writer_test.go
       input_hash: 38116848b88923c5b42b57e6438b97ee44c83d6888662880395c71b2abdd2796
     - path: internal/h264/write.go
-      input_hash: 23a5282c8f497fd47e493e98794e2c7592d981cf5839bb4b7ca266224ccd71b4
+      input_hash: 79e5ae168f6f2540f398aef41fc63ec89027dad3906cea0c9be140f9b0968ea6
     - path: internal/h264/write_test.go
-      input_hash: efaabf8e339640a78dae47df08065879944baad0a221c3c89d784ccab15fecb0
+      input_hash: 4ae1c5399ff60f8196a64268d2742c662d5f80fc5914517b3ffab6049d534504
     - path: internal/vaapi/sys/types_enc.go
       input_hash: ce900535f2463ba7ea70d7e8c39298e9437bfe1baaf366e10a9a4e968684778f
     - path: internal/vaapi/sys/layout_enc_test.go
@@ -289,15 +289,15 @@ verification:
     - path: internal/hevc/hevc.go
       input_hash: 7c1f005b61842209709be7b3e2894a44e93a8aa9c10e47013d391e072f7cddf6
     - path: internal/hevc/reader.go
-      input_hash: 0b790732874b06c399f20771d303a331f53a89a0d48e98f84b2006038963b126
+      input_hash: a52e3413d1686a6b040faf619ea7f931ee15627d8a33be67656063e4e2c614c0
     - path: internal/hevc/ptl.go
-      input_hash: c88323861562f881f87435672b240993510bb7a7625ead06ad73a382c13edb10
+      input_hash: 0bf322a78b84d57e148379e01ef1073b3460f60880e0613b4b8ef76b4c7b738f
     - path: internal/hevc/scaling.go
       input_hash: 7abf7dc550be4d8e218c88d3e17960df717ec46fe4c95dfe6e9b9824ecef7f2b
     - path: internal/hevc/rps.go
-      input_hash: 3ee4ab2fe14bd6349211998461d72b7d18ca9bb58b17270bd89224d21812a46f
+      input_hash: c6b5166997d284f3e385ec37eefd1d59320dc497e23516870569ae512b066807
     - path: internal/hevc/sps.go
-      input_hash: 132904b3cf2e97f875e8e6599cf71c2f4dd8a7092dca3e2f9ba4cd0a63b924a2
+      input_hash: e0911e0ccdb6b28d265d6fb4054d509415cb8a42695d999ce60a383518b3f90e
     - path: internal/hevc/pps.go
       input_hash: 1c3e21cc8c7c1ae01f8963fd4324502808cccd15fc2f98869b9bdace18a8a3a5
     - path: internal/hevc/slice.go
@@ -305,9 +305,9 @@ verification:
     - path: internal/hevc/paramsets.go
       input_hash: 960c560c9686df382fdf1b439059cfe96a87aaff1b4c0b2ea9fa743e388c4626
     - path: internal/hevc/oracle_test.go
-      input_hash: 1db6310188836ea047067df706499af28e220177752048b742683d1a31a20bb2
+      input_hash: 2fc8b7fb9de3189960e42b1011793c5ba910e79b9b49330648a5b52a772f67bc
     - path: internal/hevc/rps_test.go
-      input_hash: fcf489eb61c72a9b05295d4226eed72b0623e749d299fdea7896d6e9b3e7d35c
+      input_hash: b09785cb3e7a4770bac23ff9cc746eaaddec22a3ab68c05590819ba84f19058a
     - path: internal/testutil/hevc.go
       input_hash: 606b62fb132261f7a7c82df03efaee6bb7f17570d4b8644ecfcd03a6246b14af
   vahevc-hevc-dpb-oracle:
@@ -328,13 +328,13 @@ verification:
     - path: internal/hevc/dpb.go
       input_hash: 71ccc5e889291ebe46d5b832db7a0e03eacc38bddc58338c0bc9a8b1a4334982
     - path: internal/hevc/rps.go
-      input_hash: 3ee4ab2fe14bd6349211998461d72b7d18ca9bb58b17270bd89224d21812a46f
+      input_hash: c6b5166997d284f3e385ec37eefd1d59320dc497e23516870569ae512b066807
     - path: internal/hevc/slice.go
       input_hash: ef0d58146d5cbc2ccf570df90b8fa6264755182b281542d07b7030357cf5de27
     - path: internal/hevc/dpb_oracle_test.go
-      input_hash: bfe79762b2099fa0bba7a978f034183692c4487f213b75e1c035afef489e50ab
+      input_hash: 30912b26666d6f7d7ecaed3bce164563c7f581e8fe27fd0089b9b6ebcbdb9f77
     - path: internal/hevc/dpb_test.go
-      input_hash: d527c6acd42e9e9b8477f841916514ffb0f170534cc4caed3e23d06e1dc7f389
+      input_hash: aa303a5ffaa149ed111576602b27175977970d870941117afae62d80e7ef96be
     - path: internal/testutil/hevc.go
       input_hash: 606b62fb132261f7a7c82df03efaee6bb7f17570d4b8644ecfcd03a6246b14af
   vahevc-hevc-writer-test:
@@ -350,13 +350,13 @@ verification:
       path: internal/hevc/write_test.go
     basis:
     - path: internal/hevc/write.go
-      input_hash: 346027af5b6f5cdacc4e746789f74d9e7b7bb960846483e92dc447a22dabe34d
+      input_hash: 9b74965eb3df6a338c2b74e89953fb7afd415befcef8edf9035386d31b9a80f0
     - path: internal/hevc/write_test.go
-      input_hash: 4062095a0cba7a0f4b5cde2e3706471de6b00db71c9398f911108564f10ba653
+      input_hash: 54f7a230a63104214898ea0ee85054624ded9c61bbbd2d6c0e785262d242a90b
     - path: internal/hevc/ptl.go
-      input_hash: c88323861562f881f87435672b240993510bb7a7625ead06ad73a382c13edb10
+      input_hash: 0bf322a78b84d57e148379e01ef1073b3460f60880e0613b4b8ef76b4c7b738f
     - path: internal/hevc/rps.go
-      input_hash: 3ee4ab2fe14bd6349211998461d72b7d18ca9bb58b17270bd89224d21812a46f
+      input_hash: c6b5166997d284f3e385ec37eefd1d59320dc497e23516870569ae512b066807
   av1lw-frame-header-trace-test:
     state: passed
     method: integration
@@ -374,17 +374,17 @@ verification:
         any stream - is_translation, film_grain_params_ref_idx, buffer_removal_time, last_frame_idx.
     basis:
     - path: internal/av1/header.go
-      input_hash: 3b2cd38f495d0efa24e2aa9a318ab8d47e48954c948fe6905d76122244a51270
+      input_hash: 2dfe35e3740d2f89149f70eab21f145685c3765de656f216a5cf3cb14970ea43
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/header_oracle_test.go
-      input_hash: 7fcfe54cd02053cae7e2596b0f29d17cd8b4dd02c3e6c397c04ef16ec7874cd6
+      input_hash: f1f13ecc78f61180147c21ec992e78dd471cc1c17b7df2e5880707191aa84243
     - path: internal/av1/oracle_test.go
-      input_hash: 30eeb48147f100c85849d14960483c19f18acd15ae92c775638cfd14294cd52e
+      input_hash: a0e5afe942d6e7d6a63e124ffd3ac969ba5fd5342ff396cc68a867f92af68354
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
     - path: internal/vaapi/testdata/fakedriver/Dockerfile

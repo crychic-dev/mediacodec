@@ -106,7 +106,7 @@ behind it. Back to the [README](README.md).
   and returns length-prefixed NAL units with an `avcC` / `hvcC` record gets
   them converted (that path has unit tests but no browser that takes it
   was run).
-- **Frames that stay on the GPU.** `WithOutputFormat(hwmediacodec.Native)`
+- **Frames that stay on the GPU.** `WithOutputFormat(mediacodec.Native)`
   returns the decoder's own pictures instead of pixels: the frame has no
   `Planes`, and `Frame.Native()` is the WebCodecs `VideoFrame` (a
   `syscall/js` value) that WebGL (`texImage2D`), WebGPU and canvases take
@@ -196,7 +196,7 @@ these ways:
   `copyTo`).
 - It suspends the timers of a tab that is not visible, and with them
   every timeout of the Go program: run the tests with the Safari window
-  in view (`HWMEDIACODEC_BROWSER=open HWMEDIACODEC_BROWSER_ARGS="-a
+  in view (`MEDIACODEC_BROWSER=open MEDIACODEC_BROWSER_ARGS="-a
   Safari"`).
 
 ## Audio

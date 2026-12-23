@@ -15,7 +15,7 @@ differs there. Back to the [README](README.md).
 | AAC | ✅ | ✅ |
 | Opus | ✅ | ✅ |
 
-Verified on an Apple M3: `hwmediacodec check` passes every check (AV1
+Verified on an Apple M3: `mediacodec check` passes every check (AV1
 encode is reported as unsupported), the conformance tests are bit-exact
 with ffmpeg, and the audio codecs are compared with ffmpeg in both
 directions.

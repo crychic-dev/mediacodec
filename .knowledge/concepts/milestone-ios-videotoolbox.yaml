@@ -48,8 +48,6 @@ relations:
   to: backend:videotoolbox
 - relation: superseded_by
   to: component:core-api
-- relation: superseded_by
-  to: component:examples
 history:
   planned-2026-10-11:
     summary: Assessment for the author - iPhone needs the optional keys, background recovery and a cgo-enabled

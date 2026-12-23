@@ -40,8 +40,6 @@ relations:
   to: component:core-api
 - relation: superseded_by
   to: component:display-order
-- relation: superseded_by
-  to: component:playback
 history:
   accepted-2026-10-09:
     summary: Author asked for display-order decoding (reorder buffer) and RGBA/BGRA for Ebitengine, proposing

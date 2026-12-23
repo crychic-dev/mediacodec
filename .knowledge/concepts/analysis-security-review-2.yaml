@@ -90,13 +90,13 @@ verification:
     - path: internal/h264/dpb.go
       input_hash: 824035313eaa9a6ae7af7feb7090d70d898556293763c07ce4c226cc89171e51
     - path: internal/h264/sps.go
-      input_hash: d26ccdd3456c981a69670049ced1a0707bb9435b1fd57dda69502f69b6634a70
+      input_hash: 68c3861d3e6104faf41ce96a84c9f143d2b626574a81383d5bc3341462d54f5f
     - path: internal/hevc/slice.go
       input_hash: ef0d58146d5cbc2ccf570df90b8fa6264755182b281542d07b7030357cf5de27
     - path: internal/hevc/pps.go
       input_hash: 1c3e21cc8c7c1ae01f8963fd4324502808cccd15fc2f98869b9bdace18a8a3a5
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
   webrtc-tests:
     state: passed
     method: integration
@@ -109,11 +109,6 @@ verification:
       path: net/webrtc/safety_test.go
       locator: TestBroadcasterMergesKeyframeRequests
       note: run 2026-10-16 with -race, loopback pion viewer
-    basis:
-    - path: net/webrtc/broadcaster.go
-      input_hash: b54036bd907333f78417b30bf414cb25c328c03b0ad2f6673ba911a58abd0a2d
-    - path: net/hls/playlist.go
-      input_hash: 9eb99947398445520d45923bf8a1addfddaba31739a738617017a0bca53fc3f5
   image-tests:
     state: passed
     method: integration
@@ -128,11 +123,11 @@ verification:
       note: run 2026-10-16 on an Apple M3 with the VideoToolbox HEVC decoder
     basis:
     - path: internal/imageitem/decode.go
-      input_hash: 460b507d6a016f62c80610cf2f3ef32a7631e33c3d16680d2696046b70122b4a
+      input_hash: dba5c1b17be693618e1ca3afcebabd8c47729def1471297cf81558b35656fc2a
     - path: image/heif/heif.go
-      input_hash: ffe04df8c4a6be24654d862fb46cd5a15aff83dbee401f50abc3036d166d938b
+      input_hash: 381f0abe6976d7c6601a0e95e5172eeb5d8f5585a9e25a5e52c1c053fd10db1c
     - path: image/avif/avif.go
-      input_hash: 78a4fce2526aec9642306fba75bfe32758b6b995c423bb2950ec5feb8cce828e
+      input_hash: 44d1f8c7dad989765227e9e03666202d32023ba20481d15ebbed363eb217e2fc
   audio-queue-tests:
     state: passed
     method: integration
@@ -146,9 +141,9 @@ verification:
       note: run 2026-10-16 on macOS (AudioToolbox AAC) and in Chrome through scripts/browser_test.sh (Opus)
     basis:
     - path: audiocodec/internal/audiotoolbox/encoder.go
-      input_hash: cd27b8ef9ffba72538f234b08eba6363f33b927d1821f8fc9fd4e8746be0975a
+      input_hash: 7cda84bef21095e87aa05c2855f6490051cf5e127660a4c94f3f0ab9c6aa3669
     - path: audiocodec/internal/webcodecs/audioencoder.go
-      input_hash: 569e8b9c368a9ba44227b583cd48c5b5bb16f3c31da203f70467cd39a3005a38
+      input_hash: 0bcb3fac087ff07291f37de15697423624b16137d8779921f0db687c0a1cd197
     - path: audiocodec/internal/codec/audio.go
       input_hash: 0b2cee4e39e9e0365df41f04c08ae628d6202e058e2f3905591cd92c434fdb0e
   static-analysis:
@@ -166,7 +161,7 @@ verification:
         test-only browserexec server and the test helpers.
     basis:
     - path: go.mod
-      input_hash: bdbe13e8bf712de4db460dcfe01d5c6adcac72ef2581c37f947ce22332bd877b
+      input_hash: 3e309031ca52f9256d5c1fea12cd44f0fbef8bd18e17c0b8e53d3ee5589c99fe
 facts:
   api:
     webrtc: 'Broadcaster.MaxViewers (32), AcceptContext(ctx, offer), ErrTooManyViewers, ErrBadOffer'

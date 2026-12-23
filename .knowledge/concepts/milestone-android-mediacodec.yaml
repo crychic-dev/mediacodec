@@ -3,7 +3,7 @@ type: milestone
 title: Android through the NDK MediaCodec backend
 summary: 'Superseded on 2026-10-16: its constraints, acceptance, verification, open questions and facts
   now live in backend:mediacodec (keys prefixed android-). Original summary: Second half of the mobile
-  request (2026-10-12, "Androidの方の実装もお願いします", Android 14 as the minimum): a new backend internal/mediacodec
+  request (2026-10-12, "Androidの方の実装もお願いします", Android 14 as the minimum): a new backend internal/amediacodec
   on the NDK MediaCodec C API (libmediandk.so) through purego. H.264, HEVC and AV1 decoding and H.264
   and HEVC encoding, synchronous dequeue/queue without callbacks, byte-buffer output whose layout is read
   from the output format (MediaImage2 "image-data" or colour format 19/21 with stride and slice height)

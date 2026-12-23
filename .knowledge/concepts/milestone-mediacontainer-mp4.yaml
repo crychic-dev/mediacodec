@@ -5,7 +5,7 @@ summary: 'Superseded on 2026-10-16: its constraints, acceptance, verification, o
   now live in component:mediacontainer (keys prefixed mp4-). Original summary: The MP4 glue of the samples
   (examples/container: demuxer handing out Annex-B access units, progressive muxer fed with encoder packets,
   passthrough tracks, PacketSource for ebitenvideo, VideoFile sink, CMAF/fMP4 Segmenter) moved to the
-  core module as github.com/shibukawa/hwmediacodec/mediacontainer/mp4, package mp4. The core module now
+  core module as github.com/crychic-dev/mediacodec/mediacontainer/mp4, package mp4. The core module now
   requires github.com/Eyevinn/mp4ff; the author decided that this dependency is acceptable. The code is
   unchanged apart from the package name, the mp4ff import alias and the error prefix.'
 lifecycle: superseded
@@ -26,10 +26,6 @@ non_goals:
 relations:
 - relation: implements_part_of
   to: requirement:hwmediacodec
-- relation: follows
-  to: milestone:capture-package
-- relation: follows
-  to: milestone:examples-mp4-tools
 - relation: superseded_by
   to: component:mediacontainer
 history:

@@ -21,8 +21,6 @@ non_goals:
 relations:
 - relation: implements_part_of
   to: requirement:hwmediacodec
-- relation: follows
-  to: milestone:mediacontainer-hls
 - relation: superseded_by
   to: component:core-api
 history:

@@ -1,7 +1,7 @@
 id: component:core-api
 type: component
 title: 'Core API of the root package: packets, frames, pipelines, package layout'
-summary: 'The root package github.com/shibukawa/hwmediacodec: Probe, NewDecoder/NewEncoder and the audio
+summary: 'The root package github.com/crychic-dev/mediacodec: Probe, NewDecoder/NewEncoder and the audio
   constructors, Packet and Frame, the Send/Receive/Flush contract with ErrAgain, the PacketReader/PacketWriter/FrameReader/FrameWriter
   interfaces with DecodeReader, EncodeWriter and CopyFrames, HasHardware, and the layout of the core module
   (encoding/, mediacontainer/, image/, net/, capture, playback) with ebitenvideo, net/webrtc and examples
@@ -117,15 +117,15 @@ verification:
         end of the stream, which TestDecodeReaderReset caught
     basis:
     - path: pipeline.go
-      input_hash: 2001ad3a3086381e661c69205dfeaf6db3aaedd4f68b46d39f3f1d1b6373934d
+      input_hash: 1131c32a726e70b863af795e840723e9483d5bc5b54836c6294f85b6e89ca2c4
     - path: packetio.go
-      input_hash: 5e89676c5726bf40ef8246eaafa37cdcc410caae6971999a07e5def37f3a1b35
+      input_hash: 69607f83f233ca0cd3d671a79d7a27763101ddbc36aa2ff43f1901706518751a
     - path: pipeline_test.go
-      input_hash: 8a3fa62b3c6c49ffef2f4986ff0d05354a5893f89156a451aaee5ba8db9cff7b
+      input_hash: 1b7ffa4946d938c6a5c284a9c8b6784b50023af80d84e09c8e76c5de8d20f7fc
     - path: packetio_test.go
-      input_hash: 0c33dad52282038e274dd56af9d4fcd7f43e4eb5a6aea38afbee513436c43e57
+      input_hash: 1a757b7e95e75814e77c6ed3b037e7c87240c1cbd0acfe7fc9dd5afb19b870ba
     - path: internal/codec/image.go
-      input_hash: 92474845987ac123a9b4ecb0353cd5a1eae669299491c1b8ee91de25f80072ef
+      input_hash: c3af0ef13e7a40d8fdad476c628e98ee648f954d1064a403dfc105fd397ce495
     - path: internal/codec/image_test.go
       input_hash: 6afe0a42bf1c643c5e9d03dd5c1d74f9bf443bfaf70894e0dc51929016285472
     - path: mediaformat/annexb/lengthprefixed_test.go
@@ -143,13 +143,6 @@ verification:
       path: examples/convert/main.go
       locator: run
       note: Apple M3, macOS 27; run 2026-10-10
-    basis:
-    - path: examples/convert/main.go
-      input_hash: 1196059f547906d88e31b2cff374029e2458dc7f6d6c4fe413e4c8ed0334e115
-    - path: examples/thumbnails/main.go
-      input_hash: 296592fb79b3624ba2ae51c89a06da45a70164f4798eb8d420b363b59918faf4
-    - path: capture/recorder.go
-      input_hash: 2345544933a0179cb86f35b12f218f7be2565cc3e11f80d2fb9e52a6a6401037
   pipe-cli-run:
     state: passed
     method: manual
@@ -165,9 +158,6 @@ verification:
       locator: transcode
       note: 2026-10-10 - the decoded NV12 has the MD5 of ffmpeg's decode; transcode gave 45 HEVC frames,
         encode 45 H.264 frames
-    basis:
-    - path: cmd/hwmediacodec/main.go
-      input_hash: 35dda2e6bbafbe6e801aa682871a36d551df181d272154c7ac90656c5e26fc12
   layout-layout-test-run:
     state: passed
     method: integration
@@ -183,9 +173,9 @@ verification:
       note: Apple M3, macOS 27; run 2026-10-10
     basis:
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
     - path: mediaformat/ivf/ivf.go
-      input_hash: d36202342917da0d13a7115bfd60a350fc4401dbd2c62424a41cc72078ec71c7
+      input_hash: 52bbb3286fc308eda7ef5cbb6e032acd360df68f874dcd7bf16eb39fa96cc4e6
 facts:
   api:
     encoder: NewEncoder(ctx, codec, width, height, opts...) -> Encoder{Send(ctx, *Frame) error; Receive(ctx)
@@ -229,7 +219,7 @@ facts:
   milestone_notes:
     layout:
       layout:
-        root: github.com/shibukawa/hwmediacodec - Probe, NewDecoder, NewEncoder
+        root: github.com/crychic-dev/mediacodec - Probe, NewDecoder, NewEncoder
         encoding: encoding/annexb
         mediacontainer: mediacontainer/mp4, mediacontainer/ivf
         image: image/heif, image/avif

@@ -1,6 +1,6 @@
 # mediaformat
 
-`github.com/shibukawa/hwmediacodec/mediaformat` splits and assembles media
+`github.com/crychic-dev/mediacodec/mediaformat` splits and assembles media
 files: it turns the samples of a container into packets with their timing
 and track description (codec name, rate, channel count, configuration
 bytes), and packets back into a file. It is pure Go and depends on nothing
@@ -35,7 +35,7 @@ m.Close()
 ```
 
 The codecs live elsewhere and use these types directly:
-[`hwmediacodec`](..) (hardware video) takes `mediaformat.Packet` as its
+[`mediacodec`](..) (hardware video) takes `mediaformat.Packet` as its
 `Packet`, and [`audiocodec`](../audiocodec) (AAC and Opus with the
 operating system's codecs) has a `Packet` and a `Format` with the same
 fields, so `audiocodec.Packet(p)` and `mediaformat.AudioFormat(enc.Format())`

@@ -6,7 +6,7 @@ summary: 'Superseded on 2026-10-16: its constraints, acceptance and verification
   and absent otherwise: internal/libopus (Opus decode and encode), internal/libavcodec (AAC decode, FFmpeg
   4 to 8) and internal/fdkaac (AAC encode, and decode without libavcodec). Nothing is bundled. This answers
   the question decision:audio-codecs had deferred (which library, opt-in or not): both libraries, used
-  when present, with HWMEDIACODEC_AUDIO_BACKENDS to restrict and reorder. Verified in containers of five
+  when present, with MEDIACODEC_AUDIO_BACKENDS to restrict and reorder. Verified in containers of five
   distributions on arm64 and amd64; the choice of libraries was made by the implementer and reported
   to the author as reversible.'
 lifecycle: superseded
@@ -18,7 +18,7 @@ aliases:
 - libfdk-aac
 - fdk-aac-free
 - libavcodec AAC
-- HWMEDIACODEC_AUDIO_BACKENDS
+- MEDIACODEC_AUDIO_BACKENDS
 - SBR decoder delay 962
 scope:
   platform: linux

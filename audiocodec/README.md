@@ -1,6 +1,6 @@
 # audiocodec
 
-`github.com/shibukawa/hwmediacodec/audiocodec` decodes and encodes AAC and
+`github.com/crychic-dev/mediacodec/audiocodec` decodes and encodes AAC and
 Opus: packets in, interleaved PCM (16-bit or float) out, and back. It
 uses the codecs the platform already has and bundles none, loading them
 at run time without cgo (purego, `golang.org/x/sys` on Windows):
@@ -13,7 +13,7 @@ at run time without cgo (purego, `golang.org/x/sys` on Windows):
 | Windows | Media Foundation | ✅ | ✅ | ⚠️ | |
 | Browser (`GOOS=js`) | WebCodecs | ✅ | ✅ (not Firefox) | ✅ | ✅ |
 
-It depends on no other module of the repository: the stream description
+It does not import the video or container packages: the stream description
 (`Format`) and the packets (`Packet`) are its own, with the fields of
 `mediaformat.AudioFormat` and `mediaformat.Packet`, so a conversion takes
 them from a container and back:

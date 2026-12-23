@@ -2,7 +2,7 @@
 // codec names, packets, the description of an audio stream and the
 // interfaces packet sources and sinks implement.
 //
-// The module splits and assembles media files and nothing else. It needs
+// The package splits and assembles media files and nothing else. It needs
 // no codec and no native library: the subpackages read and write
 // MP4/M4A (mp4), WebM/Matroska (webm), Ogg Opus (ogg), ADTS (adts) and
 // IVF (ivf), convert H.264/HEVC between Annex-B and MP4 framing (annexb)

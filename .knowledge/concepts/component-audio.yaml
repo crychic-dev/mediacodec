@@ -1,8 +1,8 @@
 id: component:audio
 type: component
 title: 'Audio: the audiocodec module (AAC/Opus API, AudioToolbox, Linux library, Media Foundation, MediaCodec and WebCodecs audio backends) and audio tracks in mediaformat'
-summary: Since 2026-11-30 (decision:module-split) the audio API is the separate module github.com/shibukawa/hwmediacodec/audiocodec
-  (NewDecoder, NewEncoder, Format, Frame, Packet; AUDIOCODEC_BACKENDS) and the container side is mediaformat;
+summary: Since 2026-11-30 (decision:module-split) the audio API is the separate module github.com/crychic-dev/mediacodec/audiocodec
+  (NewDecoder, NewEncoder, Format, Frame, Packet; MEDIACODEC_AUDIO_BACKENDS) and the container side is mediaformat;
   the history below names the earlier root-package API, which was NewAudioDecoder and NewAudioEncoder with AudioFormat and AudioFrame in the root package; AAC-LC/HE-AAC
   and Opus through AudioToolbox's AudioConverter on darwin and iOS, through WebCodecs in the browser (see
   backend:webcodecs), through MediaCodec on Android (backend:mediacodec, audiomc-), Media Foundation
@@ -29,7 +29,7 @@ constraints:
   codecs. The constraint below describes the earlier design.'
 - AAC and Opus are values of the one Codec type (Codec.IsAudio tells them apart) so that Packet, PacketReader,
   Capability and UnsupportedError serve audio unchanged; NewDecoder and NewEncoder answer ErrUnsupported
-  for them and name the audio constructor. Probe appends the audio capabilities with Hardware false; HWMEDIACODEC_BACKENDS
+  for them and name the audio constructor. Probe appends the audio capabilities with Hardware false; MEDIACODEC_BACKENDS
   filters the video backends only.
 - 'AudioFormat is the hub type: {Codec, SampleRate, Channels, Config, FrameSamples, Delay}. Config is
   the AudioSpecificConfig for AAC and the OpusHead for Opus. Containers report it, AudioEncoder.Format
@@ -113,7 +113,7 @@ constraints:
   (audioutil.Frames.Skip) so that HE-AAC lies where AudioToolbox puts it; the tail comes from aacDecoder_DecodeFrame
   with AACDEC_FLUSH for the FDK library and is silence for libavcodec, whose decoder has nothing to
   drain.'
-- 'HWMEDIACODEC_AUDIO_BACKENDS is a list like HWMEDIACODEC_BACKENDS (selectBackends became generic).
+- 'MEDIACODEC_AUDIO_BACKENDS is a list like MEDIACODEC_BACKENDS (selectBackends became generic).
   When no backend takes a request the error reported is the first one from a backend that implements
   the codec (codec.NotImplemented marks the others), so a refused bitrate is explained by the encoder
   and not by the last backend in the list.'
@@ -296,21 +296,21 @@ verification:
         Opus CBR 64000/160000'
     basis:
     - path: audiocodec/audiocodec_test.go
-      input_hash: ddb02d19b73df22abe8da3712cc079215fcddfa5b274cfb3e5b7218094f10d14
+      input_hash: 6048a00a3bfe7163326149d754acb295d41b4e839ecf69b1db2a9fb44d9e77fb
     - path: audiocodec/audiocodec.go
-      input_hash: f8850525f106a2ba9eec498a463e60dbc2d08a5c1c75a5859605b90b027db119
+      input_hash: eaf7fc78f420970dfef0256dd3af9ae19f19acc94443991b2e2528970b63e2b2
     - path: audiocodec/internal/codec/audio.go
       input_hash: 0b2cee4e39e9e0365df41f04c08ae628d6202e058e2f3905591cd92c434fdb0e
     - path: audiocodec/internal/audiotoolbox/decoder.go
-      input_hash: 9c382fd057fbb43a3e2abd978ff0bbaffce9349c65df38e5f0cff0b88cbebabe
+      input_hash: 6cb4acb666a47cce0640849ac7271181a679ffaea1e0818514eed97a5a9143a3
     - path: audiocodec/internal/audiotoolbox/encoder.go
-      input_hash: cd27b8ef9ffba72538f234b08eba6363f33b927d1821f8fc9fd4e8746be0975a
+      input_hash: 7cda84bef21095e87aa05c2855f6490051cf5e127660a4c94f3f0ab9c6aa3669
     - path: audiocodec/internal/audiotoolbox/converter.go
-      input_hash: 3d3c13ebf30dfad15357626741bc812e00b5302c46d44b79dbb6ab8a5787b13e
+      input_hash: 9041044158cb6da31c35dd42f875e3c6c199c8b1a92781b809878f01e1f89f1f
     - path: audiocodec/internal/audiotoolbox/sys/sys.go
       input_hash: 57abcf75926bd4f69aeb42020ccceed1483fcd6a86f0a0ebcb5563bc2ad8a112
     - path: mediaformat/adts/adts.go
-      input_hash: e1256ea82890c8474f07920b574f071f1977ac5033fe03ba5c8035a86dbbb2d2
+      input_hash: 7fb262b79fcbad75a87c7c67ccced0d4d7ffe9cd164c4bb0bcd0adb4c6b12182
   audioat-mp4-audio-tests:
     state: passed
     method: integration
@@ -331,19 +331,19 @@ verification:
         duration and ffmpeg plays up to 192 padding samples)'
     basis:
     - path: internal/containertest/mp4_audio_test.go
-      input_hash: 1d4c7dfdecfe1e5e8f7249c39671a14e2f0a636cb7e9d87345c7ead9f224b15e
+      input_hash: 36843b40d3748e55d2a45a3fdb19b293fd60d983fe51128f6f67301a5e5bba1b
     - path: internal/containertest/audio_mp4_test.go
-      input_hash: 7e01b530dc7a9a557e1225c507444647389788f4f7b2e9dae91cc904776eea16
+      input_hash: 979ee54eea2f5c777ae69ec8aa7301c96e8c4f9dd3df4c067d62e0d36c50ddcf
     - path: mediaformat/mp4/audio.go
-      input_hash: a5c7c9e6eff695e7cfc160f5af79cbcc2ef6914a67e0b2c6b7753a5564164739
+      input_hash: 6c4101c96d0d88c0e763539073ad2f9873947bb2db2e4a524894d454e41acede
     - path: mediaformat/mp4/mux.go
-      input_hash: 13cbb77d7e28366f3d43003196923418594d816ace7d8b741244b29848fcb6b9
+      input_hash: aaf82bed3c32295edf07487ab9e7faa60609b64219107ff94139e4eefd179027
     - path: mediaformat/mp4/demux.go
-      input_hash: 3fa3db9a8aff78f12d11e5bfaea77cd6bb773197d4254aafdaed2e9c84416e6d
+      input_hash: 0ede063abdf92ffd02abcc8352bcacb482d2c07b52cf80dad557656df249b7d1
     - path: audiocodec/internal/audiotoolbox/decoder.go
-      input_hash: 9c382fd057fbb43a3e2abd978ff0bbaffce9349c65df38e5f0cff0b88cbebabe
+      input_hash: 6cb4acb666a47cce0640849ac7271181a679ffaea1e0818514eed97a5a9143a3
     - path: audiocodec/internal/audiotoolbox/encoder.go
-      input_hash: cd27b8ef9ffba72538f234b08eba6363f33b927d1821f8fc9fd4e8746be0975a
+      input_hash: 7cda84bef21095e87aa05c2855f6490051cf5e127660a4c94f3f0ab9c6aa3669
   audioat-header-unit-tests:
     state: passed
     method: unit
@@ -370,11 +370,11 @@ verification:
     - path: audiocodec/internal/codec/audio_test.go
       input_hash: 2f640c48f7c1b430e9c2769d3c37901b50b8518a57868e2e7d0a03d66e32c4e7
     - path: mediaformat/adts/adts_test.go
-      input_hash: ce7dfd812764543fa116e7c65998e78ea8ae16b3228b0fcfb0508ae37a32f0ba
+      input_hash: b8f309f97d0fcb183c57d83f89aded17606cbb0e42fa59c11a24a5fcd165289b
     - path: audiocodec/internal/audiotoolbox/cookie.go
       input_hash: 35e6eda5432d110d9d99543b0956491ea7bfbad7f7e59772b7ceca3dc2418abd
     - path: audiocodec/internal/audiotoolbox/cookie_test.go
-      input_hash: 2f0abbda03f214a2e5058d66d0220ebfccd262ff10da2329cb93f71e098a4b1a
+      input_hash: d29793a435fb9df02163e9573d62655a458ddf586c40112f686647745845ecdf
   audioat-simulator-test-run:
     state: passed
     method: manual
@@ -391,9 +391,9 @@ verification:
         cannot run there
     basis:
     - path: audiocodec/audiocodec_test.go
-      input_hash: ddb02d19b73df22abe8da3712cc079215fcddfa5b274cfb3e5b7218094f10d14
+      input_hash: 6048a00a3bfe7163326149d754acb295d41b4e839ecf69b1db2a9fb44d9e77fb
     - path: audiocodec/internal/audiotoolbox/backend.go
-      input_hash: b2a99a6b5a4924a7868c5e10e11e12f52988d65ddf5cb20db8674c914db4c497
+      input_hash: 6894b9375d1a685a46b321444fd0494f75caa72e7fb9954062b8364321a7baf9
     - path: audiocodec/internal/audiotoolbox/sys/sys.go
       input_hash: 57abcf75926bd4f69aeb42020ccceed1483fcd6a86f0a0ebcb5563bc2ad8a112
   audioat-iphone-audio-run:
@@ -422,12 +422,12 @@ verification:
         device and both Simulator architectures; Android NDK build skipped (no NDK on the Mac), its type
         check passes
     basis:
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: backends_darwin.go
-      input_hash: 80dab191e30fd6e1aa284ec444c358278ad2c05488fcb37ec2ef09fb3f67ff98
+      input_hash: 697f6d8126d999d38ff25bb70c0baf99205026cb5e2562e7a0ee2729f7245604
   audiolx-container-run:
     state: passed
     method: integration
@@ -446,27 +446,27 @@ verification:
         the bounded encoder pump and the packet size checks, all 15 runs passing'
     basis:
     - path: audiocodec/internal/libopus/backend.go
-      input_hash: 44319c5c5511fa771371896f7d8548412ffb419c49ad6ebe2dbe1c138a664af2
+      input_hash: a4c0994eb768683dcc8b477dbd5ce2f79cd0e9c6640594c363111bf70c4adedc
     - path: audiocodec/internal/libopus/sys.go
       input_hash: fc94d18da5073d268c7f98e6d2ed6b794ed0aa68fda901b2cde8f8b006e5ad67
     - path: audiocodec/internal/libavcodec/backend.go
-      input_hash: 60a615c8bf9ec500d7004ef8097a1ace949a9f5815f23c1e024d2764e47fc9f7
+      input_hash: 44c6ccda3abd77beaf304829b16e397fb3bde9f569d90a4b17b39eb740c09de2
     - path: audiocodec/internal/libavcodec/sys.go
       input_hash: 4927125eed3ba3c12c60bc40e38202097eb2b3bf9454d15d0ff8f0db2d078bb3
     - path: audiocodec/internal/fdkaac/backend.go
-      input_hash: f6d75a521d8ba8b1b1e537da5aeab914aad83a0f24088915d8e3d69564be8d61
+      input_hash: e1206ef45704742fb77a10ed1c9a885d16c9b41d76f7b1432aaa2f2707c079d6
     - path: audiocodec/internal/fdkaac/sys.go
       input_hash: d6fc14b9149e492ca8513fb39b4704484c7f32a32a5184107d8aea803e29462e
     - path: audiocodec/internal/audioutil/frames.go
-      input_hash: d43676390c3c189016affa903063c99694761ca078fb59f459db076ca0412aec
+      input_hash: 6190f1ca199bb4eef907e6a1b87046680bd9bc7da5f1fcdd05f19e44dcad5f61
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: audiocodec/audiocodec.go
-      input_hash: f8850525f106a2ba9eec498a463e60dbc2d08a5c1c75a5859605b90b027db119
+      input_hash: eaf7fc78f420970dfef0256dd3af9ae19f19acc94443991b2e2528970b63e2b2
     - path: internal/containertest/audio_mp4_test.go
-      input_hash: 7e01b530dc7a9a557e1225c507444647389788f4f7b2e9dae91cc904776eea16
+      input_hash: 979ee54eea2f5c777ae69ec8aa7301c96e8c4f9dd3df4c067d62e0d36c50ddcf
     - path: scripts/linux_audio_test.sh
-      input_hash: 2eadb2fcaa2360f0d99e177a6505cc15a9612ec988a4f59fa70e209232e5e7fc
+      input_hash: b7a9df5cd4fff8741e3d2f7e893608ec43176da6d29b344ca6f989c36c0c5fe5
   audiolx-amd64-run:
     state: passed
     method: integration
@@ -499,7 +499,7 @@ verification:
         / "libopus is not installed", the tests pass or skip'
     basis:
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: audiocodec/internal/codec/audio.go
       input_hash: 0b2cee4e39e9e0365df41f04c08ae628d6202e058e2f3905591cd92c434fdb0e
   audiolx-long-frame-run:
@@ -514,17 +514,17 @@ verification:
       note: '2026-10-16 on an Apple M3 through Docker (arm64): Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, each with all backends, libopus+fdk-aac and libopus+libavcodec; every audio test of the script passed as well'
     basis:
     - path: audiocodec/internal/libopus/backend.go
-      input_hash: 44319c5c5511fa771371896f7d8548412ffb419c49ad6ebe2dbe1c138a664af2
+      input_hash: a4c0994eb768683dcc8b477dbd5ce2f79cd0e9c6640594c363111bf70c4adedc
     - path: audiocodec/internal/fdkaac/backend.go
-      input_hash: f6d75a521d8ba8b1b1e537da5aeab914aad83a0f24088915d8e3d69564be8d61
+      input_hash: e1206ef45704742fb77a10ed1c9a885d16c9b41d76f7b1432aaa2f2707c079d6
     - path: audiocodec/internal/libopus/longframe_test.go
-      input_hash: c37b5f86f512c188e412cee70056a34915df4c5f7415e774d56bdaf4224168d9
+      input_hash: 49c829c4aeb55c9161be3172f0eaf5da75d76fcb14ff6de7c01e983e80054864
     - path: audiocodec/internal/fdkaac/longframe_test.go
-      input_hash: 5eb4355efa6ccb2398449a80162bf52f87c05a19607acb0de886c69c0eb30b45
+      input_hash: 62c97d33864acca4ff4290fd672d88a9465c4fce1aff46968e429e39268ad200
     - path: audiocodec/internal/testutil/longframe.go
-      input_hash: 521805ec04a3841c0886c6bfbe61b6e382073b53e4fc9674c557fcda676a10fd
+      input_hash: 40f2e1cc8213e94c0a4791071b8964580cdf38ffb4b5891936c861065ac3bae6
     - path: scripts/linux_audio_test.sh
-      input_hash: 2eadb2fcaa2360f0d99e177a6505cc15a9612ec988a4f59fa70e209232e5e7fc
+      input_hash: b7a9df5cd4fff8741e3d2f7e893608ec43176da6d29b344ca6f989c36c0c5fe5
 open_questions:
   audio-encoder-queue-bound:
     text: The encoders re-applied on 2026-10-16 (libopus, libfdk-aac, MediaCodec, Media Foundation) check

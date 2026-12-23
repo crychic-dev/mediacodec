@@ -24,7 +24,7 @@ Windows is out of scope; the backends build only for `windows/amd64` and
 
 - **GeForce RTX 2060 Max-Q** (NVDEC / NVENC, in an ASUS ROG Zephyrus G14
   GA401IV next to AMD Radeon integrated graphics; 2026-10-30 and 31,
-  [#33](https://github.com/shibukawa/hwmediacodec/issues/33), [#35](https://github.com/shibukawa/hwmediacodec/issues/35)) with `hwmediacodec check`: `Probe` lists
+  [#33](https://github.com/shibukawa/hwmediacodec/issues/33), [#35](https://github.com/shibukawa/hwmediacodec/issues/35)) with `mediacodec check`: `Probe` lists
   hardware H.264 (up to 4096x4096) and HEVC (up to 8192x8192) decode and
   encode; the 720x1280 clip decodes in display order (216 to 428 fps for
   H.264 and 367 to 785 fps for HEVC across the runs) and plays back with
@@ -37,7 +37,7 @@ Windows is out of scope; the backends build only for `windows/amd64` and
 - **Intel integrated graphics** (Media Foundation): the player and texture
   samples decode the bundled HEVC clip and play its AAC sound, the webrtc
   sample encodes H.264 through the Quick Sync encoder MFT, and
-  `hwmediacodec check` decodes H.264 and AV1 (256 and 355 fps at 720x1280)
+  `mediacodec check` decodes H.264 and AV1 (256 and 355 fps at 720x1280)
   and round-trips H.264 (37.0 dB luma PSNR) and AAC. HEVC encode on Intel
   has not been run.
 - **AMD Radeon integrated graphics** (Ryzen 4000, the same G14,
@@ -48,7 +48,7 @@ Windows is out of scope; the backends build only for `windows/amd64` and
   decode failure (`0xC00D36E6`) that the first of those workarounds fixes. That GPU has no
   AV1 decoder.
 - **Audio**: AAC decode of the clip's track with the player sample and
-  `hwmediacodec check`, and the AAC encode round trip (2.01 s back at the
+  `mediacodec check`, and the AAC encode round trip (2.01 s back at the
   input level). On the G14 `Probe` lists a Media Foundation Opus decoder,
   but the check does not decode Opus, so it stays unverified.
 - Not run yet: discrete AMD GPUs, Media Foundation on an NVIDIA GPU (on a
@@ -71,10 +71,10 @@ when the NVIDIA backend reports `ErrUnsupported`.
   NVENC API 11.1. `Probe` reports no `nvidia` capability, rather than an
   error, when a DLL or a GPU is missing.
 - On a laptop with an integrated GPU next to an NVIDIA one, the NVIDIA GPU is
-  used whenever its driver is present. `HWMEDIACODEC_NVIDIA_DEVICE` picks the
+  used whenever its driver is present. `MEDIACODEC_NVIDIA_DEVICE` picks the
   CUDA device ordinal on machines with several NVIDIA GPUs; there is no
   switch yet to prefer Media Foundation over an installed NVIDIA driver
-  other than `HWMEDIACODEC_BACKENDS`.
+  other than `MEDIACODEC_BACKENDS`.
 - Windows on ARM has no NVIDIA driver libraries, so `windows/arm64` uses
   Media Foundation only.
 - Encoding uses NVENC's synchronous mode (no completion events), as on Linux.
@@ -126,8 +126,8 @@ and an encoder MFT that ignores them leaves the stream untagged.
   So on a laptop with an NVIDIA GPU, Media Foundation may run on the other
   GPU while the NVIDIA backend runs on the NVIDIA one. `Capability.Device`
   names the adapter and the transform (for example
-  `AMD Radeon(TM) Graphics (AMDh264Encoder)`); `hwmediacodec probe` and
-  `hwmediacodec check` print it.
+  `AMD Radeon(TM) Graphics (AMDh264Encoder)`); `mediacodec probe` and
+  `mediacodec check` print it.
 - Decoded textures are copied to CPU memory through a staging texture; the
   visible picture is cropped from the padded coded size using
   `MF_MT_MINIMUM_DISPLAY_APERTURE`.

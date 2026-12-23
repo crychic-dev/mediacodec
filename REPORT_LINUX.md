@@ -47,12 +47,12 @@ loaded through purego; `CGO_ENABLED=0 go build` works. Back to the
   libavcodec and libfdk-aac, and AAC decoding and encoding pass
   ([#39](https://github.com/shibukawa/hwmediacodec/issues/39)).
 
-`HWMEDIACODEC_BACKENDS=vaapi` bypasses Intel VPL to exercise the VA-API
-backend on the same GPU, and `HWMEDIACODEC_BACKENDS=vpl,nvidia` prefers the
+`MEDIACODEC_BACKENDS=vaapi` bypasses Intel VPL to exercise the VA-API
+backend on the same GPU, and `MEDIACODEC_BACKENDS=vpl,nvidia` prefers the
 integrated Intel GPU on a machine that also has an NVIDIA card (see
 [Environment variables](GUIDE.md#environment-variables)).
 
-`hwmediacodec check` opens an X11 window (XWayland on a Wayland desktop);
+`mediacodec check` opens an X11 window (XWayland on a Wayland desktop);
 the command sets `EGL_PLATFORM=x11` for itself, because Mesa's EGL
 otherwise follows the `EGL_PLATFORM=wayland` many Wayland sessions set,
 takes the X11 display for a Wayland one and crashes as the window opens.
@@ -60,7 +60,7 @@ takes the X11 display for a Wayland one and crashes as the window opens.
 ## VA-API
 
 The VA-API backend opens the first DRM render node (`/dev/dri/renderD128`
-and up) that libva can initialise. Set `HWMEDIACODEC_VAAPI_DEVICE` to a
+and up) that libva can initialise. Set `MEDIACODEC_VAAPI_DEVICE` to a
 render node path to pick a GPU on multi-GPU machines. The user needs read
 and write access to the node (usually the `render` or `video` group), and
 `libva2`, `libva-drm2` and the GPU's VA driver (`mesa-va-drivers` for AMD,
@@ -183,7 +183,7 @@ packages are `libvpl2` and `libmfx-gen1.2`.
   in-band VPS/SPS/PPS, placed by `WithKeyframeInterval` and
   `Frame.ForceKeyframe` only. VPL's AV1 encoder is not wired up.
 - The backend opens the first render node that belongs to an Intel device;
-  set `HWMEDIACODEC_VPL_DEVICE` to a render node path to choose one. It is
+  set `MEDIACODEC_VPL_DEVICE` to a render node path to choose one. It is
   registered before VA-API, so on an Intel GPU with a VPL runtime it serves
   the requests, and VA-API takes over when the runtime is missing or
   rejects a configuration.
@@ -210,11 +210,11 @@ The NVIDIA backend (`internal/nvidia`) loads `libcuda.so.1`,
   when the GPU has them), VBR/CBR, constant QP for `WithQuality`,
   low-latency tuning and profiles. Encoding uses NVENC's synchronous mode
   (no completion events). NVENC's AV1 encoder is not wired up.
-- Set `HWMEDIACODEC_NVIDIA_DEVICE` to a CUDA device ordinal to pick a GPU.
+- Set `MEDIACODEC_NVIDIA_DEVICE` to a CUDA device ordinal to pick a GPU.
 - It was written on a Mac: struct layouts are verified against the SDK
   headers with clang and every symbol binds against driver 535 in a
   container, but no NVIDIA hardware run has happened on Linux yet; the
-  same code passes `hwmediacodec check` on Windows (see the
+  same code passes `mediacodec check` on Windows (see the
   [Windows report](REPORT_WINDOWS.md#nvdec--nvenc)).
 
 ## Audio
@@ -247,8 +247,8 @@ what is there under the names below):
 - libfdk-aac has one rate control worth the name here, which holds the
   bitrate on average; `VBR` and `CBR` both select it. Its delay (2048
   samples) is measured on the first encoder.
-- `AUDIOCODEC_BACKENDS` restricts and orders the audio backends of
-  `audiocodec`: `AUDIOCODEC_BACKENDS=libopus,fdk-aac` decodes AAC with the FDK
+- `MEDIACODEC_AUDIO_BACKENDS` restricts and orders the audio backends of
+  `audiocodec`: `MEDIACODEC_AUDIO_BACKENDS=libopus,fdk-aac` decodes AAC with the FDK
   library.
 - See [AAC and licences](GUIDE.md#aac-and-licences) for why the AAC
   backends only use libraries that are already installed.

@@ -32,8 +32,6 @@ relations:
   to: backend:intel-vpl
 - relation: depends_on
   to: milestone:display-order-rgba
-- relation: follows
-  to: milestone:examples-webrtc
 - relation: followed_by
   to: milestone:decoder-rgb-conversion
 - relation: superseded_by

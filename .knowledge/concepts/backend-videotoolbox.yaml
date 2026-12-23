@@ -68,16 +68,16 @@ capabilities:
     basis: &id001
     - &id002
       path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - &id003
       path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - &id004
       path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
     - &id005
-      path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   decode/hevc:
     state: implemented
     about: capability:hwmediacodec/decode-hevc
@@ -109,23 +109,23 @@ capabilities:
     - av1-reference
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: internal/av1/av1c.go
       input_hash: 96215a74c080ea940227e097b9cf631a4928ee5a5e009c309f2ca206d486e940
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   encode/h264:
     state: implemented
     about: capability:hwmediacodec/encode-h264
@@ -141,15 +141,15 @@ capabilities:
     - h264-encode-reference
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   encode/hevc:
     state: implemented
     about: capability:hwmediacodec/encode-hevc
@@ -165,15 +165,15 @@ capabilities:
     - hevc-encode-reference
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   encode/av1:
     state: absent
     about: capability:hwmediacodec/encode-av1
@@ -499,13 +499,13 @@ verification:
     - *id005
     - &id006
       path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - &id007
       path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - &id008
       path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   hevc-reference:
     state: passed
     method: integration
@@ -533,21 +533,21 @@ verification:
       note: ffmpeg-decodable, ~50 dB luma PSNR, keyframes carry parameter sets
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   hevc-encode-reference:
     state: passed
     method: integration
@@ -559,21 +559,21 @@ verification:
       note: ffmpeg-decodable, ~50 dB luma PSNR, keyframes carry parameter sets
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   av1-reference:
     state: passed
     method: integration
@@ -590,23 +590,23 @@ verification:
         show_existing_frame units; 10-bit input converted by VideoToolbox within 53.5 dB of ffmpeg
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
   m1-decode-reference-test:
     state: passed
     method: integration
@@ -621,19 +621,19 @@ verification:
       locator: TestDecodeMatchesReference/h264-bf0
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m1-probe-test:
     state: passed
     method: integration
@@ -648,11 +648,11 @@ verification:
       locator: TestProbe
     basis:
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m1-sps-change-test:
     state: passed
     method: integration
@@ -669,19 +669,19 @@ verification:
         reference
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m1-cross-build-check:
     state: passed
     method: static
@@ -695,7 +695,7 @@ verification:
       path: scripts/crossbuild.sh
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
   m1-hevc-reference-test:
     state: passed
     method: integration
@@ -711,19 +711,19 @@ verification:
       note: bonus beyond the M1 scope; libx265 source, bit-exact
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m1-flush-seek-test:
     state: passed
     method: integration
@@ -738,19 +738,19 @@ verification:
       locator: TestFlushResumesAtKeyframe
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m1-race-check:
     state: passed
     method: unit
@@ -761,7 +761,7 @@ verification:
       note: callback/decoder mutex split (mu vs outMu) is race-free under the detector
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     scope:
       platform: darwin
       gpu: apple-silicon
@@ -779,19 +779,19 @@ verification:
       locator: TestDecodeMatchesReference
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: mediaformat/annexb/annexb.go
-      input_hash: b32345bb292d2572a7a2fc64023ef3a308c6c2ce39f579949b0430cb8ffb87f4
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: d35fbf882413fc7e9f2ca6886bc0f5fa7410d9dd303cf3b027cc24aec05d3d31
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-encode-reference-test:
     state: passed
     method: integration
@@ -808,21 +808,21 @@ verification:
         flags equal ffprobe; no B-frames
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-keyframe-interval-test:
     state: passed
     method: integration
@@ -838,21 +838,21 @@ verification:
       note: 'interval 10 over 45 frames: keyframes at 0,10,20,30,40 and no others'
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-force-keyframe-test:
     state: passed
     method: integration
@@ -868,21 +868,21 @@ verification:
       note: forced at frames 7 and 13; neighbours are not keyframes
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-bframes-test:
     state: passed
     method: integration
@@ -899,21 +899,21 @@ verification:
         49.8 dB'
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-bitrate-test:
     state: passed
     method: integration
@@ -929,21 +929,21 @@ verification:
       note: '90 frames 320x240: VBR 400k -> 410 kbit/s, VBR 2M -> 1369 kbit/s, CBR 1M -> 951 kbit/s'
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-quality-test:
     state: passed
     method: integration
@@ -959,21 +959,21 @@ verification:
       note: quality 0.5 -> 33 KB / 39.8 dB; quality 0.9 -> 132 KB / 60.6 dB
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-low-latency-test:
     state: passed
     method: integration
@@ -990,21 +990,21 @@ verification:
         dB
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-profile-test:
     state: passed
     method: integration
@@ -1020,21 +1020,21 @@ verification:
       note: ffprobe reports Baseline/Main/High (H.264) and Main (HEVC); HEVC+Baseline -> ErrUnsupported
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-transcode-test:
     state: passed
     method: integration
@@ -1050,23 +1050,23 @@ verification:
       note: 'encode 1.5 Mbit/s then VideoToolbox decode: worst luma PSNR 52.8 dB'
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
   m2-flush-reuse-test:
     state: passed
     method: integration
@@ -1083,21 +1083,21 @@ verification:
         sets
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-invalid-input-test:
     state: passed
     method: integration
@@ -1113,21 +1113,21 @@ verification:
       note: wrong size and short planes -> ErrInvalidData; Send/Receive after Close -> ErrClosed
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   m2-probe-test:
     state: passed
     method: integration
@@ -1143,9 +1143,9 @@ verification:
       note: videotoolbox h264/hevc decode and encode hardware=true on 2026-10-09
     basis:
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
   m2-option-validation-test:
     state: passed
     method: unit
@@ -1160,9 +1160,9 @@ verification:
       locator: TestEncoderOptionValidation
     basis:
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
   m2-cross-build-check:
     state: passed
     method: static
@@ -1178,11 +1178,11 @@ verification:
       note: all six targets ok on 2026-10-09
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: backends_other.go
-      input_hash: a9f3d6017bf162492a1af1b1bd15a41d5f05a7a79f72cbd03ef045efa0187a65
+      input_hash: 6842d5586d64e225b0066f45b597ab474190859b055777486b926115dc0c7fc4
     - path: backends_darwin.go
-      input_hash: 80dab191e30fd6e1aa284ec444c358278ad2c05488fcb37ec2ef09fb3f67ff98
+      input_hash: 697f6d8126d999d38ff25bb70c0baf99205026cb5e2562e7a0ee2729f7245604
   m2-nocgo-test-run:
     state: passed
     method: integration
@@ -1198,7 +1198,7 @@ verification:
         and under -race
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
   dor-rgba-decode-test:
     state: passed
     method: integration
@@ -1216,17 +1216,17 @@ verification:
         channels 4 dB; alpha 255; RGBA == mirror(BGRA)
     basis:
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/pixels.go
-      input_hash: 2fb383995cede9f6a88822ed2b9cdd066b29ce18fd1fa2840892eba4f00707d8
+      input_hash: 5da82dc68e7979dc235ba5aceee0c7b5812f26976e78a33dd884e37d69d0812e
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/codec/codec.go
-      input_hash: 063903cdbe9b537184d8ee4622b12c050d3b8d92dd41a2087b719c3b95f4f127
+      input_hash: 51c5b0163e7585ec8ed2ce44a18d1f744e4c2c41d7922619248b57f3a6deb877
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   dor-rgb-encode-test:
     state: passed
     method: integration
@@ -1243,15 +1243,15 @@ verification:
         dB when decoded with BT.601)
     basis:
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/pixels.go
-      input_hash: 2fb383995cede9f6a88822ed2b9cdd066b29ce18fd1fa2840892eba4f00707d8
+      input_hash: 5da82dc68e7979dc235ba5aceee0c7b5812f26976e78a33dd884e37d69d0812e
     - path: internal/videotoolbox/sys/sys_encode.go
       input_hash: 270d42e62cef389d09631c2d0e792eaef4a4b74d9dae648a2b404f44756cec21
     - path: encode_test.go
-      input_hash: 01f571c9d6eb114aa3c31b3b947f45095157f8ea0aff4a3e1d3599cf412c59c5
+      input_hash: 207a64a9a13593f9b508895458c58cf179fe94705fbce29e8ec0513588d2e0d3
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   av1mac-av1-reference-test:
     state: passed
     method: integration
@@ -1269,31 +1269,31 @@ verification:
         frame i has PTS 3000*i
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/av1/obu.go
       input_hash: 05da18c78fbaa3245f45381fc708ae0702bf68e7cd1a8addf5251105ffada08c
     - path: internal/av1/seqhdr.go
-      input_hash: f79788913292e63abbbbd75bee4779cf243daaf9fa0a775e78df2a1f6682844d
+      input_hash: 72e34715be29ccc36794755530e2a61e58c7e8cc0f77454b1a661210398715c5
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: internal/av1/av1c.go
       input_hash: 96215a74c080ea940227e097b9cf631a4928ee5a5e009c309f2ca206d486e940
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
     - path: internal/testutil/ffmpeg.go
-      input_hash: 8e92f1f999ce429861223f0bd9f26b8531b08eb7305707a5cf818229b12456a3
+      input_hash: 40ada095d8823e2099096b26a1512593287e2c1d07328355abe9292c0a1d8b04
   av1mac-av1-no-td-test:
     state: passed
     method: integration
@@ -1309,11 +1309,11 @@ verification:
       note: 2026-10-09; 30 frames 160x120, identical checksums with the temporal delimiters stripped
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/av1/frame.go
       input_hash: faaa1d5f15122eb07bf60b40b921dbbf8f08a67b6f7a9a4769a96e4752c0968e
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
   av1mac-av1-rgba-test:
     state: passed
     method: integration
@@ -1330,11 +1330,11 @@ verification:
         as H.264 and HEVC), alpha 255, RGBA == mirror(BGRA)
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/videotoolbox/pixels.go
-      input_hash: 2fb383995cede9f6a88822ed2b9cdd066b29ce18fd1fa2840892eba4f00707d8
+      input_hash: 5da82dc68e7979dc235ba5aceee0c7b5812f26976e78a33dd884e37d69d0812e
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
   av1mac-av1-sequence-change-test:
     state: passed
     method: integration
@@ -1350,11 +1350,11 @@ verification:
       note: 2026-10-09; 30 frames 320x240 followed by 30 frames 160x120 in one IVF file written with ivf.Writer
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: mediaformat/ivf/ivf.go
-      input_hash: d36202342917da0d13a7115bfd60a350fc4401dbd2c62424a41cc72078ec71c7
+      input_hash: 52bbb3286fc308eda7ef5cbb6e032acd360df68f874dcd7bf16eb39fa96cc4e6
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
   av1mac-av1-flush-resume-test:
     state: passed
     method: integration
@@ -1371,13 +1371,13 @@ verification:
         one frame; garbage and empty packets are ErrInvalidData
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: decode_test.go
-      input_hash: d8b7629751493bd6d1c58280a67176ce8b4b237535b5e2d86915974015fccfef
+      input_hash: f101a7fbf4d84378c04b82472770db47044d50e2707a133e0482b0a74d0d3ddf
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
   av1mac-av1-decode-order-noop-test:
     state: passed
     method: integration
@@ -1392,12 +1392,12 @@ verification:
       locator: TestDecodeAV1DecodeOrderOption
       note: 2026-10-09; WithDecodeOrder yields ffmpeg's display-order frames unchanged
     basis:
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
   av1mac-av1-ten-bit-test:
     state: passed
     method: integration
@@ -1414,11 +1414,11 @@ verification:
         bit-exact, worst PSNR 53.50 dB against ffmpeg's 10-to-8-bit conversion) and to BGRA
     basis:
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
     - path: decode_av1_test.go
-      input_hash: c78ac29f04be5582f53c27718e16ef3690e91902fc91d98ee3c56c0e23444374
+      input_hash: 0b0de062bbd67f8980d51dc0d9d98893c1fdecee79d97f8af5beff82c120201a
     - path: internal/testutil/av1.go
-      input_hash: 7568828bfed61716f781ad570b3e04e46055d011a3bd548ceafe93540d672d37
+      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
   av1mac-probe-test:
     state: passed
     method: integration
@@ -1434,9 +1434,9 @@ verification:
       note: 2026-10-09; Probe lists videotoolbox av1 decode hardware=true on the M3
     basis:
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
     - path: probe_test.go
-      input_hash: 97eba95a7c75ab44f16cee131f76ae75af2042599c6d537e3dafa679d8bef757
+      input_hash: b12c7f1405329d675a1cc81c06b48cdc66e1321dd7577a733cd65ea95ade9e63
   av1mac-build-check:
     state: passed
     method: static
@@ -1452,9 +1452,9 @@ verification:
       note: 2026-10-09; every package ok with cgo on and off, six targets ok
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
     - path: go.mod
-      input_hash: bdbe13e8bf712de4db460dcfe01d5c6adcac72ef2581c37f947ce22332bd877b
+      input_hash: 3e309031ca52f9256d5c1fea12cd44f0fbef8bd18e17c0b8e53d3ee5589c99fe
   ios-mobilebuild-script:
     state: passed
     method: static
@@ -1473,7 +1473,7 @@ verification:
         the Mac)
     basis:
     - path: scripts/mobilebuild.sh
-      input_hash: 04eef28d6cf34c3035937461d05619dcbbb92245a47f0320c4c5286e3ca32bb7
+      input_hash: 42ecba6dacabc6c3ded7733b5018363c48404c2860a579cab0fd5f7143a3af9e
     - path: internal/videotoolbox/sys/sys.go
       input_hash: 32f83899926cb0feddef7e27143520b66ed9ea3ff2a055675b4d8bdc22e9b9d7
     - path: internal/videotoolbox/sys/sys_encode.go
@@ -1495,15 +1495,15 @@ verification:
         package only
     basis:
     - path: backends_other.go
-      input_hash: a9f3d6017bf162492a1af1b1bd15a41d5f05a7a79f72cbd03ef045efa0187a65
+      input_hash: 6842d5586d64e225b0066f45b597ab474190859b055777486b926115dc0c7fc4
     - path: backends_linux.go
-      input_hash: 8ee51933dfbc3b3444a766e906229d5dd1798d43f1b811328bfe48d4f79e0730
+      input_hash: 7b7923166729216e889754a88104806a08d3183f85a37cb1d03bfb724969029c
     - path: internal/nvidia/backend.go
-      input_hash: 1fc864fba001e788033cae7a49e6a8ad3bd32b9b782bef8e20fcfe68ee627b92
+      input_hash: fca8e19617e41b4a14efdcc01e39dc3c3eea90301d87979afd04109d730d2430
     - path: internal/vaapi/backend.go
-      input_hash: a7720a20f9bcc4f7bbe9227e07ec5c546d554b2ee24782bde38ea0b05c8e68fd
+      input_hash: 4f60b5336932f43de4588b5c7d93e9af4ae89edb46f99dc96929cd7476d84927
     - path: internal/vpl/backend.go
-      input_hash: 0f1842b97560401b68f9e37abb1651124cc3d8b1ce892e8bb24c4560d761f2b7
+      input_hash: 0ba1bb9113ed77acbf6cb955111ef6273bc7b8ef68ccebfa711b61a6e414a282
   ios-simulator-cli-run:
     state: passed
     method: manual
@@ -1522,14 +1522,12 @@ verification:
         bytes 2 keyframes, ffprobe 10 frames, PSNR y 49.59 dB; encode hevc 10 frames; transcode h264->hevc
         30 frames'
     basis:
-    - path: cmd/hwmediacodec/main.go
-      input_hash: 35dda2e6bbafbe6e801aa682871a36d551df181d272154c7ac90656c5e26fc12
     - path: internal/videotoolbox/backend.go
-      input_hash: d36843553a66cd4b6b0b601062d896acce7927748693069657c59a67c462ca2a
+      input_hash: 5d129d34d26aa00d68f261d275270b72ae7419b31ab6813a7921a7364c485e45
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
   ios-invalidation-tests:
     state: passed
     method: integration
@@ -1545,15 +1543,15 @@ verification:
         keyframe, 40 of 40 encoded and decoded by ffmpeg
     basis:
     - path: internal/videotoolbox/invalidation_test.go
-      input_hash: 85cbe2e1bedeb8feed5fa9cf69aa7fa1948797a4de43f2518468cc914ab22cf3
+      input_hash: bc1ed7576493c05d79fa6da9f84b31f4ed52ff14b6d1894d61c0e5bf088102ef
     - path: internal/videotoolbox/invalidation.go
-      input_hash: 7608aaaf1d3f91ed8db209674ae375c903758196b235c83fed3c9855951d4e7c
+      input_hash: 09ff15aa96d4b2594e528f28f68017901b791ca8f988b06ed806c4011aa2ad1a
     - path: internal/videotoolbox/decoder.go
-      input_hash: 7f5c898e98ffe873c0b3ce141f2dad5196c93504f2a23c348b3f698a566fc8b0
+      input_hash: f6b949541689e2da868dbec894554f66c9c918b0ff277ddf44fa98d56832be80
     - path: internal/videotoolbox/encoder.go
-      input_hash: 9e96eb8072b8a071c0593bf3f58e6cf8f26ed24b3c723d2c560631f386d6c877
+      input_hash: b003a23113afb201ab6c02bad7540373b2b1b458e2968b1a24e554092f155f82
     - path: internal/videotoolbox/av1.go
-      input_hash: f657e1617dc4066a8856f4d17b9c98bbddb3e3996456f54141b3a8ddec808c86
+      input_hash: ed235c86d6f9af1c38cfd915e2031cec0b07cc30bf152b40cf501b1a2246a17a
   ios-mobile-sample-build:
     state: passed
     method: manual
@@ -1565,7 +1563,7 @@ verification:
       - darwin
       gpu: apple-silicon
     test: go run github.com/hajimehoshi/ebiten/v2/cmd/ebitenmobile bind -target ios -iosversion 15.0 -o
-      mobile/ios/Mobile.xcframework github.com/shibukawa/hwmediacodec/examples/mobile; xcodebuild -scheme
+      mobile/ios/Mobile.xcframework github.com/crychic-dev/mediacodec/examples/mobile; xcodebuild -scheme
       HWMediaCodecPlayer -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build; xcrun simctl
       install/launch; go test ./mobile
     evidence:
@@ -1573,19 +1571,6 @@ verification:
       note: 2026-10-12; bind takes about 30 s on an M3 and writes an 89 MB xcframework (ios-arm64 and
         ios-arm64_x86_64-simulator, static archives); the app shows the clip through the software decoder
         in the Simulator
-    basis:
-    - path: examples/mobile/mobile.go
-      input_hash: b0da2591507a21a940833d515aadd056aedd48bd95b6d631e06fa794bb772af0
-    - path: examples/mobile/init_mobile.go
-      input_hash: e9daa7358f78a9f2e735fd33572dcf91041c2e0bc8b7f696650ac6923ee7ee23
-    - path: examples/mobile/mobile_test.go
-      input_hash: a28284f78aa3968772234631e9ef9cb3d52b8043f4435417ad3d1824d556d9d3
-    - path: examples/mobile/ios/HWMediaCodecPlayer/AppDelegate.swift
-      input_hash: bc20de176f93adcfc870f5b6369e4c82b8d52a457018663d84c3b0ca01ceda7d
-    - path: examples/mobile/ios/HWMediaCodecPlayer/Info.plist
-      input_hash: 3e351822d0303f9e8215b579f1afd24f569bbcad28ce090e6378a9eb8f9034f7
-    - path: examples/mobile/ios/HWMediaCodecPlayer.xcodeproj/project.pbxproj
-      input_hash: 7109f4a6de1e4c398946128e43bdf86677f05e9496bb6466096e2b93cb8bb413
   ios-iphone-run:
     state: passed
     method: manual
@@ -1619,9 +1604,9 @@ verification:
       note: 2026-10-12 on an Apple M3, macOS 27, go1.27.0; all workspace modules
     basis:
     - path: scripts/crossbuild.sh
-      input_hash: 17e3eb8367799e71b70486751fde77b39e9f8358f3a3bec6a321cffd4d36c14e
-    - path: hwmediacodec.go
-      input_hash: eee641c7646515e7780b8d7940f727dd8ffcc69ec684edca0e554e72e9355d1b
+      input_hash: 95e153d4ba80829c383e52eb59dbf66fdeee8fc254e02525b56959ccb4daf47c
+    - path: mediacodec.go
+      input_hash: 7c56eb72b0104fe0f6639df6bea0d19fc84eef0579fbeedd5f34e3769f49564e
 open_questions:
   m2-pixel-buffer-copy-cost:
     text: Input frames are copied into a pool CVPixelBuffer (about 3 MB per 1080p frame). Is the copy
@@ -2101,10 +2086,6 @@ relations:
   to: milestone:darwin-av1-decode
 - relation: supersedes
   to: milestone:ios-videotoolbox
-- relation: supersedes
-  to: milestone:examples-screencast-hls
-- relation: supersedes
-  to: milestone:examples-heif-avif
 history:
   decode-implemented-2026-10-09:
     summary: H.264 and HEVC decoding implemented and verified bit-exact against ffmpeg.

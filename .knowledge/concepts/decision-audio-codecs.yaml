@@ -30,7 +30,7 @@ open_questions:
     resolution: 'Answered 2026-10-14 in milestone:audio-linux by the implementer (reported to the author
       as a choice that can be changed): both. libavcodec decodes (58 to 62, through the stable part of
       its ABI only), libfdk-aac encodes and decodes where libavcodec is missing. Neither is opt-in: a
-      library that is installed is used, as on the other platforms the system codec is; HWMEDIACODEC_AUDIO_BACKENDS
+      library that is installed is used, as on the other platforms the system codec is; MEDIACODEC_AUDIO_BACKENDS
       restricts the choice.'
   demux-empty-edit:
     text: The MP4 demuxer ignores an empty edit at the start of a track, so a track that starts later
@@ -88,7 +88,7 @@ facts:
     - Ebitengine's audio context has one sample rate per process, so other rates are resampled in ebitenvideo.
   platform_plan:
     darwin_ios: AudioToolbox AudioConverter (delivered, milestone:audio-audiotoolbox)
-    android: NDK AMediaCodec, reusing internal/mediacodec (delivered, backend:mediacodec keys audiomc-)
+    android: NDK AMediaCodec, reusing internal/amediacodec (delivered, backend:mediacodec keys audiomc-)
     windows: Media Foundation MFTs - AAC decode and LC encode, Opus decode where a decoder is installed
       (written, not run on Windows; backend:media-foundation keys audiomf-)
     linux: libopus for Opus, libavcodec for AAC decode, libfdk-aac for AAC encode, each opened when installed

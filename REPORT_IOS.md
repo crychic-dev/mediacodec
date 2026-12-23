@@ -22,7 +22,7 @@ H.264 and HEVC decode in hardware (525 and 669 fps for the 720x1280 clip),
 the encode round trips at 35.5 dB (H.264) and 36.6 dB (HEVC), AAC and Opus
 round trips, and playback with sound confirmed by eye and ear. AV1 is
 unsupported there (no AV1 decoder before the A17 Pro). Also verified in the
-iOS Simulator with the `hwmediacodec` CLI built for `ios/arm64` (probe,
+iOS Simulator with the `mediacodec` CLI built for `ios/arm64` (probe,
 decoding to NV12 and RGBA in display order, H.264 and HEVC encoding,
 transcoding).
 
@@ -58,4 +58,4 @@ transcoding).
   lists `h264 encode` and `hevc encode` as hardware.
 - **Sample app.** [`examples/mobile`](examples/mobile) is the player as an
   Ebitengine mobile game with an Xcode project, and runs
-  `hwmediacodec check` on the device.
+  `mediacodec check` on the device.
