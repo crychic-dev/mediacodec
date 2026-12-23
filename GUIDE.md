@@ -79,11 +79,23 @@ backend that opens: the platform backends restricted to hardware, the same
 backends with the operating system's software codecs allowed (Media
 Foundation software MFTs, VideoToolbox software, Android `c2.android.*`,
 the browser's software codecs), then the codecs written in Go (`govpx`
-for VP8 and VP9). Any failure to open moves on, except a cancelled
-context; when nothing opens, the `*UnsupportedError` lists every
-attempt's error in `Causes` (`errors.As` reaches them) and matches
-`ErrUnsupported`. A backend that cannot honour a requested control
-declines.
+for VP8 and VP9, `dav1d` for AV1 decoding). Any failure to open moves
+on, except a cancelled context; when nothing opens, the
+`*UnsupportedError` lists every attempt's error in `Causes`
+(`errors.As` reaches them) and matches `ErrUnsupported`. A backend that
+cannot honour a requested control declines.
+
+`dav1d` is dav1d 1.5.5 (C only, 8-bit, one thread) compiled to Go
+assembly by goasm, in `internal/dav1d/cdav1d`. It builds for Linux,
+macOS and Windows (Android and iOS included) on amd64 and arm64 and is
+absent on other architectures and in the browser. It decodes 8-bit 4:2:0
+streams up to 8192x8192 and refuses others with `ErrUnsupported` from
+their sequence header, before dav1d allocates anything. It decodes on the
+goroutine that calls `Send`, one temporal unit at a time, so a
+cancelled context takes effect at the next call. The generated files are
+committed; `scripts/gen-dav1d.sh` regenerates them from the pinned dav1d
+tarball and goasm tree, and its `-check` mode compares them byte for
+byte.
 
 ```go
 b := dec.Backend() // mediacodec.BackendInfo{Name: "vaapi", Hardware: true, Device: "..."}
@@ -585,10 +597,11 @@ rgba, info, err = heif.DecodeWithLimits(file, heif.Limits{MaxTiles: 64}, mediaco
   other's file. A file whose major brand is the generic `mif1` does not
   name its codec: `image.Decode` reports it as `"heif"` and decodes it when
   the package for its pictures is imported.
-- Decoding needs a platform HEVC or AV1 decoder (hardware or the
-  system's software one) and encoding a platform encoder; the error wraps `mediacodec.ErrUnsupported` on a machine
-  without one (no Apple Silicon chip encodes AV1, so `avif.Encode` fails
-  there). The packages have no software codec of their own.
+- Decoding needs an HEVC or AV1 decoder and encoding a platform encoder;
+  the error wraps `mediacodec.ErrUnsupported` on a machine without one (no
+  Apple Silicon chip encodes AV1, so `avif.Encode` fails there). HEIC
+  needs a platform decoder (hardware or the system's software one); AVIF
+  also decodes through the `dav1d` backend on amd64 and arm64.
   `DecodeConfig` and `DecodeInfo` read only the file structure and work
   everywhere. `Decode` and `DecodeConfig` given a reader that can seek
   (an `*os.File`) read the headers and then only the items they need; any
@@ -634,7 +647,8 @@ pictures to the codecs:
   work on even 4:2:0 pictures (VideoToolbox rounds an odd request down to
   320x202 for 321x203).
 - **AVIF**: decoding works wherever `Probe` lists an AV1 decoder (M3 and
-  newer Macs, recent GPUs on Linux and Windows); encoding needs an AV1
+  newer Macs, recent GPUs on Linux and Windows, `dav1d` on amd64 and
+  arm64 everywhere but the browser); encoding needs an AV1
   encoder, which only the VA-API backend drives so far. `avif.Encode`
   through it has not been verified: on an AMD Radeon 890M, `imgconv` fell
   back to its software encoder for a 720x1280 picture.
@@ -757,7 +771,7 @@ corrupted files.
 
 | Variable | Effect |
 | --- | --- |
-| `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card, `govpx` uses the Go VP8/VP9 codec alone. The order applies within each selection pass. Unknown names are ignored |
+| `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card, `govpx` uses the Go VP8/VP9 codec alone, `dav1d` the Go AV1 decoder. The order applies within each selection pass. Unknown names are ignored |
 | `MEDIACODEC_AUDIO_BACKENDS` | The same for the backends of `audiocodec` (on Linux `libopus`, `libavcodec`, `fdk-aac`; everywhere `gopus`): `libopus,fdk-aac` decodes AAC with the FDK library, `gopus` uses the Go Opus codec alone |
 | `MEDIACODEC_IMAGE_BACKENDS` | The same for the backends of `picture` (`imageio`, `wic`, `aimagedecoder`, `glycin`, `webcodecs`, `go`) |
 | `MEDIACODEC_FRAME_BACKENDS` | The same for `videoframe.ExtractFrame`: `avfoundation`, `mediaextractor`, `mediafoundation`, `gstreamer` and `mediacodec` (the Go demuxers with the codec chain); `mediacodec` alone skips the platform's media stack |

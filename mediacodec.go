@@ -44,7 +44,9 @@
 // Windows through every backend (8-bit Main profile; NVIDIA RTX 30 series,
 // Intel Tiger Lake, AMD RX 6000 series and newer; Media Foundation needs the
 // "AV1 Video Extension" package), on Android where the SoC has an AV1
-// decoder, and in a browser that reports a hardware AV1 decoder. A Packet
+// decoder, and in a browser that reports a hardware AV1 decoder. Without
+// one, dav1d, compiled to Go assembly, decodes 8-bit 4:2:0 AV1 on amd64 and
+// arm64 outside the browser, after the platform backends. A Packet
 // is then one temporal unit (an IVF
 // frame or ISOBMFF sample; see package mediaformat/ivf), each yielding one frame in
 // presentation order. AV1 encoding is available through VA-API on Linux

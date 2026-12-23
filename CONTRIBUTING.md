@@ -9,6 +9,8 @@ Tests skip when required hardware or reference tools such as ffmpeg and ffprobe 
 ```sh
 go test ./...
 CGO_ENABLED=0 go test ./...   # exercises the cgo-free callback path
+go vet -asmdecl=false ./...   # asmdecl does not know goasm's calling convention in internal/dav1d/cdav1d
+./scripts/gen-dav1d.sh -check ../goasm   # the generated dav1d is what the pinned goasm and dav1d give (needs LLVM_BIN)
 ./scripts/crossbuild.sh       # CGO_ENABLED=0 builds for every target
 ./scripts/mobilebuild.sh      # cgo builds for ios/arm64 (device, Simulator), the Android backend type-check and, with the NDK, android
 ./scripts/browser_test.sh . ./internal/webcodecs   # browser: the conformance tests in headless Chrome through WebCodecs, against ffmpeg

@@ -45,9 +45,14 @@ VP8 and VP9 decode and encode on every target through the pure-Go
 `govpx` backend (github.com/thesyncim/govpx), verified on Linux amd64
 against ffmpeg's libvpx. The platform backends do not handle them yet.
 
-AV1 decoding needs a GPU with an AV1 decoder (Apple M3, Radeon RX 6000,
-Intel Tiger Lake, GeForce RTX 30 and newer). AV1 encoding is wired up on
-VA-API only; Apple Silicon has no AV1 encoder.
+AV1 decodes in hardware on a GPU with an AV1 decoder (Apple M3, Radeon RX
+6000, Intel Tiger Lake, GeForce RTX 30 and newer). Elsewhere on Linux,
+macOS, Windows, Android and iOS for amd64 and arm64, the `dav1d` backend
+decodes 8-bit 4:2:0 AV1 in software: dav1d 1.5.5 compiled to Go assembly
+with [goasm](https://github.com/crychic-dev/goasm), no cgo and no library
+needed. It is bit-exact with ffmpeg's libdav1d on Linux amd64 and on arm64
+under qemu. AV1 encoding is wired up on VA-API only; Apple Silicon has no
+AV1 encoder.
 
 **Audio** (package [`audiocodec`](audiocodec))
 

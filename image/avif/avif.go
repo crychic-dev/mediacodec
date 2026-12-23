@@ -1,5 +1,5 @@
-// Package avif reads and writes AVIF still images (HEIF with AV1 pictures) with the hardware
-// codecs, in the manner of image/jpeg and image/png: Decode and
+// Package avif reads and writes AVIF still images (HEIF with AV1 pictures) with the codecs
+// of package mediacodec, in the manner of image/jpeg and image/png: Decode and
 // DecodeConfig take an io.Reader, Encode an image.Image, and importing the
 // package registers the format with the image package, so that
 // image.Decode understands AVIF files:
@@ -8,7 +8,8 @@
 //
 //	img, format, err := image.Decode(file) // format is "avif"
 //
-// Decoding needs a hardware AV1 decoder on the machine and fails with an
+// Decoding needs an AV1 decoder (hardware, the platform's software one,
+// or dav1d on amd64 and arm64 outside the browser) and fails with an
 // error that wraps mediacodec.ErrUnsupported without one; encoding needs
 // a hardware AV1 encoder in the same way (no Apple Silicon
 // chip has one). DecodeConfig and DecodeInfo
