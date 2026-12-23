@@ -716,9 +716,9 @@ func TestBackendLists(t *testing.T) {
 	if es := Encoders("image/webp"); len(es) != 0 {
 		t.Errorf("Encoders(image/webp) = %v", es)
 	}
+	t.Logf("decoders: jpeg %v, heic %v, avif %v", Decoders("image/jpeg"), Decoders("image/heic"), Decoders("image/avif"))
 	t.Setenv(backendsEnv, "go")
 	if ds := Decoders("image/jpeg"); len(ds) != 1 || ds[0].Name != gocodec.Name {
 		t.Errorf("with %s=go: %v", backendsEnv, ds)
 	}
-	t.Logf("decoders: jpeg %v, heic %v, avif %v", Decoders("image/jpeg"), Decoders("image/heic"), Decoders("image/avif"))
 }

@@ -1,3 +1,5 @@
+//go:build !(linux && !android)
+
 package picture
 
 import "github.com/crychic-dev/mediacodec/picture/internal/core"
