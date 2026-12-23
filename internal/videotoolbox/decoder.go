@@ -85,6 +85,7 @@ type decoder struct {
 	formatDesc uintptr
 	params     *paramSetStore // H.264 and HEVC parameter sets
 	av1        av1State       // AV1 sequence header
+	vp9        vp9State       // VP9 stream description
 
 	waitKeyframe bool
 	flushed      bool
@@ -121,10 +122,12 @@ func newDecoder(cfg codec.DecoderConfig, vtCodec uint32) *decoder {
 
 // OutputsDisplayOrder implements codec.DisplayOrderer. An AV1 temporal unit
 // carries exactly one shown frame and the units come in presentation
-// order, so VideoToolbox's output is already in display order. H.264 and
-// HEVC frames come out in decode order and are reordered by the public
-// API.
-func (d *decoder) OutputsDisplayOrder() bool { return d.cfg.Codec == codec.AV1 }
+// order, so VideoToolbox's output is already in display order; so is its
+// VP9 output, one frame per packet that shows one. H.264 and HEVC frames
+// come out in decode order and are reordered by the public API.
+func (d *decoder) OutputsDisplayOrder() bool {
+	return d.cfg.Codec == codec.AV1 || d.cfg.Codec == codec.VP9
+}
 
 func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	d.mu.Lock()
@@ -142,8 +145,11 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		return codec.ErrAgain
 	}
 	d.flushed = false
-	if d.cfg.Codec == codec.AV1 {
+	switch d.cfg.Codec {
+	case codec.AV1:
 		return d.sendAV1(p)
+	case codec.VP9:
+		return d.sendVP9(p)
 	}
 	return d.sendAnnexB(p)
 }
