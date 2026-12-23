@@ -1,4 +1,5 @@
-mediacodec
+mediacodec is a fork of hwmediacodec, https://github.com/shibukawa/hwmediacodec,
+licensed under the Apache License, Version 2.0 (see FORK.md).
 
 Parts of package picture are ported from NSGo,
 https://github.com/nsgo-dev/nsgo, Copyright 2026 ONEO <https://oneo.me>,
@@ -7,3 +8,9 @@ licensed under the Apache License, Version 2.0:
 - picture/internal/glycin from internal/platform/linux/glycin.go
 - picture/internal/imageio from internal/platform/apple/image.go
 - picture/internal/wic from internal/platform/windows/wic.go and wic_codecs.go
+
+videoframe ports parts of the video frame extraction of NSGo,
+https://github.com/nsgo-dev/nsgo, at 27c8d44, Copyright 2026 ONEO
+<https://oneo.me>, licensed under the Apache License, Version 2.0: the turning
+and area scaling of the frame (core/videoframe.go). The port takes the
+keyframe at a tenth of the video and also mirrors frames.
