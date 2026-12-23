@@ -1,6 +1,6 @@
 //go:build android || mediacodec_typecheck
 
-package mediacodec
+package amediacodec
 
 import (
 	"math"

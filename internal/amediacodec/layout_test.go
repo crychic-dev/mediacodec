@@ -1,11 +1,11 @@
-package mediacodec
+package amediacodec
 
 import (
 	"bytes"
 	"encoding/binary"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 // mediaImage2 serialises a MediaImage2 for the parser.

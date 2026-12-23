@@ -1,10 +1,10 @@
-package mediacodec
+package amediacodec
 
 import (
 	"strings"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

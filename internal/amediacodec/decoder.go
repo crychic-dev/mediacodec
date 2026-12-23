@@ -1,6 +1,6 @@
 //go:build android || mediacodec_typecheck
 
-package mediacodec
+package amediacodec
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

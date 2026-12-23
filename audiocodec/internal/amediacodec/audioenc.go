@@ -1,6 +1,6 @@
 //go:build android || mediacodec_typecheck
 
-package mediacodec
+package amediacodec
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
 

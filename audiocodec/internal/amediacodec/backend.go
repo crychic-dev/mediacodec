@@ -1,10 +1,10 @@
 //go:build android || mediacodec_typecheck
 
-package mediacodec
+package amediacodec
 
 import (
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec/sys"
 )
 
 // Name is the backend name in Capability.Backend.

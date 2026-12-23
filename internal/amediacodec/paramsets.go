@@ -1,4 +1,4 @@
-package mediacodec
+package amediacodec
 
 import (
 	"sort"

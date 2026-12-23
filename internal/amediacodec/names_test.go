@@ -1,10 +1,10 @@
-package mediacodec
+package amediacodec
 
 import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 func TestIsSoftwareCodec(t *testing.T) {

@@ -1,6 +1,6 @@
 //go:build android
 
-package mediacodec
+package amediacodec
 
 import (
 	"context"

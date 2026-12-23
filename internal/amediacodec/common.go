@@ -1,13 +1,13 @@
 //go:build android || mediacodec_typecheck
 
-package mediacodec
+package amediacodec
 
 import (
 	"context"
 	"time"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 const (

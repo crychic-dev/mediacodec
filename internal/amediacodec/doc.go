@@ -1,4 +1,4 @@
-// Package mediacodec implements the Android backend on top of the NDK
+// Package amediacodec implements the Android backend on top of the NDK
 // MediaCodec C API (libmediandk.so), loaded at run time with purego.
 //
 // MediaCodec is a full codec API: the decoder takes Annex-B access units (or
@@ -20,4 +20,4 @@
 // software codecs, as is any name containing ".sw.". The backend refuses
 // those unless WithSoftwareFallback is given. See REPORT_ANDROID.md for the
 // devices it has run on.
-package mediacodec
+package amediacodec

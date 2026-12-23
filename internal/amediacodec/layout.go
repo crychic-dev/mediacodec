@@ -1,10 +1,10 @@
-package mediacodec
+package amediacodec
 
 import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 // plane describes one plane of a YUV buffer: where it starts in the buffer
