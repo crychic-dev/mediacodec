@@ -1,4 +1,4 @@
-//go:build !(linux && !android) && !(windows && (amd64 || arm64))
+//go:build !(linux && !android) && !(windows && (amd64 || arm64)) && !darwin
 
 package videoframe
 
