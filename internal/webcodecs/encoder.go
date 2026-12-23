@@ -285,6 +285,26 @@ func (e *encoder) open(ctx context.Context) error {
 	return unsupported(e.cfg.Codec, codec.Encode, fmt.Sprintf("the browser's encoder does not work for %s: %v", describe(&e.cfg), last))
 }
 
+// SetBitrate implements codec.Encoder by configuring the running
+// VideoEncoder again with the new bitrate. A reconfiguration keeps the
+// frames the encoder holds (only reset drops them), and the browser goes
+// on with the stream. A session in constant-quality mode has no bitrate to
+// change.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	if e.closed {
+		return codec.ErrClosed
+	}
+	if e.cfg.Quality > 0 || bitsPerSecond <= 0 {
+		return codec.ErrUnsupported
+	}
+	e.config["bitrate"] = bitsPerSecond
+	e.cfg.Bitrate = bitsPerSecond
+	if !e.opened {
+		return nil
+	}
+	return try("VideoEncoder.configure", func() { e.enc.Call("configure", e.config) })
+}
+
 // trial encodes a few frames and flushes: the encoder works when their
 // chunks come back and the flush settles within the limit. The chunks are
 // dropped.
