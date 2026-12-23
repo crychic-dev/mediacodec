@@ -62,6 +62,9 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	unsupported := func(reason string) error {
 		return &codec.UnsupportedError{Backend: Name, Codec: c, Direction: codec.Decode, Reason: reason}
 	}
+	if cfg.LossRecovery {
+		return nil, unsupported("loss recovery is not available")
+	}
 	if _, ok := formatID(c); !ok {
 		return nil, unsupported("only aac and opus decoding are implemented")
 	}

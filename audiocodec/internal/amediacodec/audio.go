@@ -61,6 +61,9 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	if !ok {
 		return nil, unsupported(c, codec.Decode, "only aac and opus decoding are implemented")
 	}
+	if cfg.LossRecovery {
+		return nil, unsupported(c, codec.Decode, "loss recovery is not available")
+	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(c, codec.Decode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
 	}
@@ -347,6 +350,11 @@ func (d *audioDecoder) Flush(ctx context.Context) error {
 	d.frames.End()
 	d.flushed = true
 	return nil
+}
+
+// SendLost implements codec.AudioDecoder: the backend has no loss recovery.
+func (d *audioDecoder) SendLost(context.Context, int64, int, []byte) error {
+	return codec.ErrUnsupported
 }
 
 // Backend implements codec.AudioDecoder.

@@ -115,3 +115,84 @@ func TestOpusControlsValidated(t *testing.T) {
 		}
 	}
 }
+
+// TestOpusLossRecovery drops every fifth packet of a stream with in-band
+// FEC and rebuilds it with SendLost: from the next packet's FEC data and by
+// concealment alone. Both give a frame of the lost length; FEC must come
+// closer to the samples the lost packet decodes to.
+func TestOpusLossRecovery(t *testing.T) {
+	const rate = 48000
+	ctx := t.Context()
+	pcm := testutil.AudioSignal(rate, 1, 2*rate)
+	for _, backend := range opusBackends {
+		t.Run(backend, func(t *testing.T) {
+			enc := openOpusEncoder(t, backend, audiocodec.WithBitrate(24000), audiocodec.WithApplication(audiocodec.ApplicationVoIP),
+				audiocodec.WithSignal(audiocodec.SignalVoice), audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(30))
+			format := enc.Format()
+			packets := encodeAudio(t, enc, pcm, rate, 1, 4800, 0)
+			ref := framesOf(t, decodeAudio(t, newAudioDecoderOrSkip(t, format), packets))
+
+			plain := newAudioDecoderOrSkip(t, format)
+			if err := plain.SendLost(ctx, 0, 960, nil); !errors.Is(err, audiocodec.ErrUnsupported) {
+				t.Errorf("SendLost without WithLossRecovery: %v, want ErrUnsupported", err)
+			}
+			var snr [2]float64
+			for k, useFEC := range []bool{true, false} {
+				dec := newAudioDecoderOrSkip(t, format, audiocodec.WithLossRecovery())
+				if got := dec.Backend().Name; got != backend {
+					t.Fatalf("decoder backend %s, want %s", got, backend)
+				}
+				if err := dec.SendLost(ctx, 0, 100, nil); !errors.Is(err, audiocodec.ErrInvalidData) {
+					t.Errorf("100 lost samples: %v, want ErrInvalidData", err)
+				}
+				var lostRef, lostGot []int16
+				for i, p := range packets {
+					if i < 5 || i%5 != 0 || i+1 == len(packets) {
+						if err := dec.Send(ctx, p); err != nil {
+							t.Fatal(err)
+						}
+						receiveFrame(t, dec)
+						continue
+					}
+					var next []byte
+					if useFEC {
+						next = packets[i+1].Data
+					}
+					if err := dec.SendLost(ctx, p.PTS, 960, next); err != nil {
+						t.Fatalf("SendLost: %v", err)
+					}
+					f := receiveFrame(t, dec)
+					if f.PTS != p.PTS || f.Samples() != 960 {
+						t.Fatalf("lost packet %d: frame of %d samples at %d, want 960 at %d", i, f.Samples(), f.PTS, p.PTS)
+					}
+					lostRef = append(lostRef, ref[i]...)
+					lostGot = append(lostGot, f.Int16s()...)
+				}
+				snr[k] = testutil.AudioSNR(lostRef, lostGot)
+			}
+			t.Logf("lost packets rebuilt from FEC: %.1f dB, concealed: %.1f dB", snr[0], snr[1])
+			if snr[0] < snr[1]+1 {
+				t.Errorf("FEC gives %.1f dB, concealment %.1f dB; want FEC ahead by 1 dB at least", snr[0], snr[1])
+			}
+		})
+	}
+}
+
+// framesOf returns the samples of every frame.
+func framesOf(t *testing.T, frames []*audiocodec.Frame) [][]int16 {
+	out := make([][]int16, len(frames))
+	for i, f := range frames {
+		out[i] = f.Int16s()
+	}
+	return out
+}
+
+// receiveFrame returns the one frame a Send or SendLost made.
+func receiveFrame(t *testing.T, dec audiocodec.Decoder) *audiocodec.Frame {
+	t.Helper()
+	f, err := dec.Receive(t.Context())
+	if err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	return f
+}

@@ -358,6 +358,10 @@ type option struct {
 func (o option) applyDecoder(c *codec.AudioDecoderConfig) { o.dec(c) }
 func (o option) applyEncoder(c *codec.AudioEncoderConfig) { o.enc(c) }
 
+type decoderOption func(*codec.AudioDecoderConfig)
+
+func (f decoderOption) applyDecoder(c *codec.AudioDecoderConfig) { f(c) }
+
 type encoderOption func(*codec.AudioEncoderConfig)
 
 func (f encoderOption) applyEncoder(c *codec.AudioEncoderConfig) { f(c) }
@@ -369,6 +373,13 @@ func WithSampleFormat(f SampleFormat) Option {
 		dec: func(c *codec.AudioDecoderConfig) { c.SampleFormat = f },
 		enc: func(c *codec.AudioEncoderConfig) { c.SampleFormat = f },
 	}
+}
+
+// WithLossRecovery opens a decoder whose SendLost rebuilds the samples of a
+// lost packet, from the in-band FEC data of the next packet (see
+// WithInbandFEC) or by concealment. Backends that cannot do it decline.
+func WithLossRecovery() DecoderOption {
+	return decoderOption(func(c *codec.AudioDecoderConfig) { c.LossRecovery = true })
 }
 
 // WithTimeScale sets the number of PTS units per second of an encoder's

@@ -91,3 +91,22 @@ func TestPlatformBackendsGuardOpusControls(t *testing.T) {
 		}
 	}
 }
+
+// TestPlatformBackendsGuardLossRecovery checks that the platform backends
+// without loss recovery decline WithLossRecovery.
+func TestPlatformBackendsGuardLossRecovery(t *testing.T) {
+	for _, c := range []Codec{AAC, Opus} {
+		cfg := codec.AudioDecoderConfig{Format: Format{Codec: c, SampleRate: 48000, Channels: 2}, SampleFormat: S16, LossRecovery: true}
+		for _, b := range codec.AudioBackends() {
+			if b.Name() == "libopus" && c == Opus {
+				continue
+			}
+			if d, err := b.NewAudioDecoder(t.Context(), cfg); !errors.Is(err, ErrUnsupported) {
+				if d != nil {
+					d.Close()
+				}
+				t.Errorf("%s %s: %v, want ErrUnsupported", b.Name(), c, err)
+			}
+		}
+	}
+}

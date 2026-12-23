@@ -194,6 +194,9 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	if c != codec.AAC && c != codec.Opus {
 		return nil, unsupported(c, codec.Decode, "only aac and opus decoding are implemented")
 	}
+	if cfg.LossRecovery {
+		return nil, unsupported(c, codec.Decode, "loss recovery is not available")
+	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(c, codec.Decode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
 	}

@@ -22,3 +22,21 @@ func CheckPacket(data []byte) error {
 	}
 	return nil
 }
+
+// opusStep is the shortest Opus frame, 2.5 ms at 48 kHz; concealment and
+// FEC decoding produce whole multiples of it.
+const opusStep = 120
+
+// CheckLost refuses the arguments of an Opus decoder's SendLost that the
+// codec cannot serve: a length that is no positive multiple of 2.5 ms or
+// longer than the longest packet, and a next packet that CheckPacket
+// refuses.
+func CheckLost(samples, maxSamples int, next []byte) error {
+	if samples <= 0 || samples%opusStep != 0 || samples > maxSamples {
+		return fmt.Errorf("audiocodec: %d lost samples are not a multiple of %d up to %d: %w", samples, opusStep, maxSamples, codec.ErrInvalidData)
+	}
+	if next != nil {
+		return CheckPacket(next)
+	}
+	return nil
+}

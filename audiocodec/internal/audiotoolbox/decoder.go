@@ -375,6 +375,11 @@ func (d *decoder) Flush(ctx context.Context) error {
 	return err
 }
 
+// SendLost implements codec.AudioDecoder: the backend has no loss recovery.
+func (d *decoder) SendLost(context.Context, int64, int, []byte) error {
+	return codec.ErrUnsupported
+}
+
 // Backend implements codec.AudioDecoder.
 func (d *decoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
 

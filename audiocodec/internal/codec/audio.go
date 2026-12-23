@@ -190,6 +190,15 @@ type AudioDecoder interface {
 	// ErrAgain when no frame is ready and more input is needed, and io.EOF
 	// after Flush once all frames have been returned.
 	Receive(ctx context.Context) (*AudioFrame, error)
+	// SendLost stands in for a packet that did not arrive: the decoder
+	// makes samples samples per channel at its rate, which Receive returns
+	// as one frame with PTS pts. They are rebuilt from the in-band FEC data
+	// of next, the packet that followed the lost one, when it carries any,
+	// and concealed from what came before otherwise; next may be nil. next
+	// itself is not decoded: Send it afterwards. For Opus, samples is a
+	// multiple of 120 (2.5 ms) up to 5760. A decoder opened without
+	// WithLossRecovery reports ErrUnsupported.
+	SendLost(ctx context.Context, pts int64, samples int, next []byte) error
 	// Flush drains the decoder and resets it, which is also what a seek
 	// needs. After Flush the decoder can be reused.
 	Flush(ctx context.Context) error
@@ -253,6 +262,9 @@ type AudioDecoderConfig struct {
 	Format AudioFormat
 	// SampleFormat is the format of the returned frames.
 	SampleFormat SampleFormat
+	// LossRecovery asks for SendLost. A backend that cannot rebuild lost
+	// packets reports ErrUnsupported.
+	LossRecovery bool
 }
 
 // AudioEncoderConfig is the resolved set of audio encoder options handed to

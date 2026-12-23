@@ -90,7 +90,7 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	d := &decoder{format: cfg.SampleFormat, channels: channels}
+	d := &decoder{format: cfg.SampleFormat, channels: channels, lossRecovery: cfg.LossRecovery}
 	if err := d.create(); err != nil {
 		return nil, err
 	}
@@ -98,13 +98,14 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 }
 
 type decoder struct {
-	mu       sync.Mutex
-	format   codec.SampleFormat
-	channels int
-	st       uintptr
-	out      []*codec.AudioFrame
-	flushed  bool
-	closed   bool
+	mu           sync.Mutex
+	format       codec.SampleFormat
+	channels     int
+	lossRecovery bool
+	st           uintptr
+	out          []*codec.AudioFrame
+	flushed      bool
+	closed       bool
 }
 
 func (d *decoder) create() error {
@@ -132,19 +133,33 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if len(d.out) >= maxPending {
 		return codec.ErrAgain
 	}
+	return d.decode(p.Data, opus.MaxPacketSamples, false, p.PTS)
+}
+
+// decode runs opus_decode over data (nil for concealment), with room for
+// frameSize samples, and queues the frame.
+func (d *decoder) decode(data []byte, frameSize int, fec bool, pts int64) error {
 	d.flushed = false
 	unit := d.channels * d.format.BytesPerSample()
-	buf := make([]byte, opus.MaxPacketSamples*unit)
+	buf := make([]byte, frameSize*unit)
+	var in *byte
+	if len(data) > 0 {
+		in = &data[0]
+	}
+	var useFEC int32
+	if fec {
+		useFEC = 1
+	}
 	var n int32
 	if d.format == codec.F32 {
-		n = decodeFloat(d.st, &p.Data[0], int32(len(p.Data)), (*float32)(unsafe.Pointer(&buf[0])), opus.MaxPacketSamples, 0)
+		n = decodeFloat(d.st, in, int32(len(data)), (*float32)(unsafe.Pointer(&buf[0])), int32(frameSize), useFEC)
 	} else {
-		n = decode(d.st, &p.Data[0], int32(len(p.Data)), (*int16)(unsafe.Pointer(&buf[0])), opus.MaxPacketSamples, 0)
+		n = decode(d.st, in, int32(len(data)), (*int16)(unsafe.Pointer(&buf[0])), int32(frameSize), useFEC)
 	}
 	if n < 0 {
 		return fmt.Errorf("%w: %w", backendErr("opus_decode", n), codec.ErrInvalidData)
 	}
-	if n > opus.MaxPacketSamples {
+	if int(n) > frameSize {
 		return backendErr("opus_decode", 0) // more samples than the buffer holds
 	}
 	d.out = append(d.out, &codec.AudioFrame{
@@ -152,9 +167,32 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		Channels:   d.channels,
 		Format:     d.format,
 		Data:       buf[: int(n)*unit : int(n)*unit],
-		PTS:        p.PTS,
+		PTS:        pts,
 	})
 	return nil
+}
+
+// SendLost implements codec.AudioDecoder with libopus's in-band FEC
+// decoding and its packet loss concealment.
+func (d *decoder) SendLost(ctx context.Context, pts int64, samples int, next []byte) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed {
+		return codec.ErrClosed
+	}
+	if !d.lossRecovery {
+		return unsupported(codec.Decode, "the decoder was opened without WithLossRecovery")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := audioutil.CheckLost(samples, opus.MaxPacketSamples, next); err != nil {
+		return err
+	}
+	if len(d.out) >= maxPending {
+		return codec.ErrAgain
+	}
+	return d.decode(next, samples, len(next) > 0, pts)
 }
 
 func (d *decoder) Receive(ctx context.Context) (*codec.AudioFrame, error) {
