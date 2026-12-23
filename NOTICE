@@ -18,3 +18,16 @@ and area scaling of the frame (core/videoframe.go), the GStreamer extractor
 (internal/platform/apple/videoframe.go). The port binds the native APIs on its
 own, takes the keyframe at a tenth of the video, mirrors frames and reports
 the decoder. The Android extractor is not ported.
+
+It includes code of these projects, under their own licenses:
+
+- dav1d 1.5.5 (https://code.videolan.org/videolan/dav1d), Copyright the
+  VideoLAN and dav1d authors, BSD-2-Clause, internal/dav1d/COPYING: the Go
+  assembly in internal/dav1d/cdav1d is generated from its C.
+- musl (https://musl.libc.org), Copyright Rich Felker and others, MIT,
+  internal/dav1d/COPYRIGHT.musl: the string and math functions of goasm's
+  libc, generated into internal/dav1d/cdav1d with dav1d.
+- goasm (github.com/crychic-dev/goasm), Copyright The liustack/sqlite
+  Authors and the crychic-dev contributors, MIT, internal/goasm/LICENSE:
+  internal/goasm/host is a copy of its host runtime, internal/dav1d/csrc
+  is taken from its dav1d example, and it generated internal/dav1d/cdav1d.
