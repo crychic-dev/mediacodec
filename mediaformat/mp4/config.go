@@ -230,69 +230,6 @@ func unescape(b []byte) []byte {
 	return out
 }
 
-// avcConfig is a parsed avcC or hvcC: the parameter sets in the order a
-// decoder wants them and the size of the sample's NAL unit lengths.
-type avcConfig struct {
-	lengthSize int
-	paramSets  [][]byte
-}
-
-func parseAvcC(b []byte) (avcConfig, error) {
-	r := reader{b: b}
-	if r.u8() != 1 {
-		return avcConfig{}, errors.New("avcC: unknown version")
-	}
-	r.skip(3)
-	c := avcConfig{lengthSize: int(r.u8()&3) + 1}
-	nsps := int(r.u8() & 0x1F)
-	for range nsps {
-		c.paramSets = append(c.paramSets, r.take(int(r.u16())))
-	}
-	npps := int(r.u8())
-	for range npps {
-		c.paramSets = append(c.paramSets, r.take(int(r.u16())))
-	}
-	if r.err != nil {
-		return avcConfig{}, fmt.Errorf("avcC: %w", r.err)
-	}
-	if c.lengthSize == 3 {
-		return avcConfig{}, errors.New("avcC: 3-byte NAL unit lengths")
-	}
-	return c, nil
-}
-
-func parseHvcC(b []byte) (avcConfig, error) {
-	r := reader{b: b}
-	if r.u8() != 1 {
-		return avcConfig{}, errors.New("hvcC: unknown version")
-	}
-	r.skip(20)
-	c := avcConfig{lengthSize: int(r.u8()&3) + 1}
-	arrays := int(r.u8())
-	byType := map[uint8][][]byte{}
-	for range arrays {
-		t := r.u8() & 0x3F
-		n := int(r.u16())
-		for range n {
-			nal := r.take(int(r.u16()))
-			if r.err != nil {
-				break
-			}
-			byType[t] = append(byType[t], nal)
-		}
-	}
-	if r.err != nil {
-		return avcConfig{}, fmt.Errorf("hvcC: %w", r.err)
-	}
-	if c.lengthSize == 3 {
-		return avcConfig{}, errors.New("hvcC: 3-byte NAL unit lengths")
-	}
-	for _, t := range []uint8{32, 33, 34} { // VPS, SPS, PPS
-		c.paramSets = append(c.paramSets, byType[t]...)
-	}
-	return c, nil
-}
-
 // buildAvcC encodes an avcC box (with header) for the parameter sets.
 func buildAvcC(sps, pps [][]byte, info spsInfo) ([]byte, error) {
 	if len(sps) == 0 || len(pps) == 0 || len(sps[0]) < 4 || len(sps) > 31 || len(pps) > 255 {

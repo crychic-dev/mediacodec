@@ -522,23 +522,23 @@ func (d *Demuxer) newVideoTrack(t *Track) (*VideoTrack, error) {
 		if b == nil {
 			return nil, errors.New("mp4: avc1 sample entry without avcC")
 		}
-		c, err := parseAvcC(b.payload)
+		c, err := annexb.ParseAVCDecoderConfig(b.payload)
 		if err != nil {
 			return nil, fmt.Errorf("mp4: %w", err)
 		}
 		v.Codec = mediaformat.H264
-		v.nalLength, v.paramSets = c.lengthSize, c.paramSets
+		v.nalLength, v.paramSets = c.LengthSize, c.ParamSets
 	case "hvc1", "hev1":
 		b := e.child("hvcC")
 		if b == nil {
 			return nil, errors.New("mp4: hvc1 sample entry without hvcC")
 		}
-		c, err := parseHvcC(b.payload)
+		c, err := annexb.ParseHEVCDecoderConfig(b.payload)
 		if err != nil {
 			return nil, fmt.Errorf("mp4: %w", err)
 		}
 		v.Codec = mediaformat.HEVC
-		v.nalLength, v.paramSets = c.lengthSize, c.paramSets
+		v.nalLength, v.paramSets = c.LengthSize, c.ParamSets
 	case "av01":
 		v.Codec = mediaformat.AV1
 	default:
