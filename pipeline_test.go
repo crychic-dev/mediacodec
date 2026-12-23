@@ -242,6 +242,7 @@ func (e *fakeEncoder) Flush(context.Context) error {
 }
 
 func (e *fakeEncoder) Close() error                    { return nil }
+func (e *fakeEncoder) SetBitrate(int) error            { return mediacodec.ErrUnsupported }
 func (e *fakeEncoder) Backend() mediacodec.BackendInfo { return mediacodec.BackendInfo{Name: "fake"} }
 
 func TestEncodeWriter(t *testing.T) {

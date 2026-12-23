@@ -362,6 +362,14 @@ type Encoder interface {
 	Flush(ctx context.Context) error
 	// Close releases backend resources. Packets already returned stay valid.
 	Close() error
+	// SetBitrate changes the target bitrate, in bits per second, of the
+	// frames sent from now on; an encoder opened for constant quality
+	// switches to the bitrate. Where the backend cannot change the target
+	// of a running session, a new session on the same backend takes over
+	// at the next frame, which is coded as a keyframe; the running one
+	// keeps encoding until then and stays when the new one fails to open.
+	// (A backend encoder reports ErrUnsupported for that case.)
+	SetBitrate(bitsPerSecond int) error
 	// Backend reports the backend that encodes.
 	Backend() BackendInfo
 }

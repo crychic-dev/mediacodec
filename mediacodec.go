@@ -420,7 +420,14 @@ func newEncoder(ctx context.Context, c candidates, cfg codec.EncoderConfig) (Enc
 	return openFirst(ctx, c.chain(cfg.HardwareOnly), cfg.Codec, Encode, func(a attempt) (Encoder, error) {
 		cfg := cfg
 		cfg.AllowSoftware = a.allowSoftware
-		return openEncoder(ctx, a.backend, cfg)
+		e, err := openEncoder(ctx, a.backend, cfg)
+		if err != nil {
+			return nil, err
+		}
+		reopen := func(cfg codec.EncoderConfig) (codec.Encoder, error) {
+			return openEncoder(context.Background(), a.backend, cfg)
+		}
+		return &rateEncoder{inner: e, cfg: cfg, open: reopen}, nil
 	})
 }
 

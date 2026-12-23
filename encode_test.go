@@ -536,6 +536,38 @@ func TestEncodeBitrateControl(t *testing.T) {
 	}
 }
 
+// TestEncodeSetBitrate changes the target halfway through a stream: the
+// frames after the change come out larger, the first of them as a
+// keyframe, on the same backend.
+func TestEncodeSetBitrate(t *testing.T) {
+	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 120)
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(300_000))
+	backend := enc.Backend()
+	half := len(src) / 2
+	first := encodeAll(t, enc, src[:half], encodeWidth, encodeHeight)
+	if err := enc.SetBitrate(3_000_000); err != nil {
+		t.Fatalf("SetBitrate: %v", err)
+	}
+	second := encodeAll(t, enc, src[half:], encodeWidth, encodeHeight)
+	if got := enc.Backend(); got.Name != backend.Name {
+		t.Errorf("backend changed from %+v to %+v", backend, got)
+	}
+	if len(second) == 0 || !second[0].Keyframe {
+		t.Fatal("the first packet after SetBitrate is not a keyframe")
+	}
+	size := func(pkts []mediacodec.Packet) (n int) {
+		for _, p := range pkts[1:] { // the first is a keyframe in both halves
+			n += len(p.Data)
+		}
+		return n
+	}
+	t.Logf("%s: %d bytes at 300 kbit/s, %d bytes at 3 Mbit/s", backend.Name, size(first), size(second))
+	if size(second) < 2*size(first) {
+		t.Errorf("3 Mbit/s half (%d bytes) is not at least twice the 300 kbit/s half (%d bytes)", size(second), size(first))
+	}
+	checkParameterSets(t, mediacodec.H264, second)
+}
+
 func TestEncodeQuality(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 30)
 	size := func(q float64) int {

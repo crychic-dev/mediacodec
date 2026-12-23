@@ -43,6 +43,9 @@ func (e *Encoder) Unwrap() codec.Encoder { return e.inner }
 // Backend implements codec.Encoder for the encoder underneath.
 func (e *Encoder) Backend() codec.BackendInfo { return e.inner.Backend() }
 
+// SetBitrate implements codec.Encoder for the encoder underneath.
+func (e *Encoder) SetBitrate(bitsPerSecond int) error { return e.inner.SetBitrate(bitsPerSecond) }
+
 // Send implements codec.Encoder.
 func (e *Encoder) Send(ctx context.Context, f *codec.Frame) error {
 	if e.closed {

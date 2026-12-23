@@ -21,6 +21,10 @@ func (d *decoder) Backend() codec.BackendInfo {
 	return codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(d.name), Device: d.name}
 }
 
+// SetBitrate implements codec.Encoder. The backend cannot change the
+// target of a running session; mediacodec opens a new one instead.
+func (e *encoder) SetBitrate(int) error { return codec.ErrUnsupported }
+
 // Backend implements codec.Encoder.
 func (e *encoder) Backend() codec.BackendInfo {
 	return codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(e.name), Device: e.name}

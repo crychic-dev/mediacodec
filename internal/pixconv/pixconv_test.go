@@ -162,6 +162,7 @@ func (r *recorder) Receive(context.Context) (codec.Packet, error) {
 }
 func (r *recorder) Flush(context.Context) error { return nil }
 func (r *recorder) Close() error                { r.closed++; return nil }
+func (r *recorder) SetBitrate(int) error        { return codec.ErrUnsupported }
 func (r *recorder) Backend() codec.BackendInfo  { return codec.BackendInfo{Name: "recorder"} }
 
 func TestEncoderConvertsFrames(t *testing.T) {

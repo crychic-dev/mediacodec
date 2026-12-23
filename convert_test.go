@@ -64,6 +64,14 @@ func (b *fakeBackend) NewEncoder(_ context.Context, cfg codec.EncoderConfig) (co
 	return nil, &UnsupportedError{Backend: b.Name(), Codec: cfg.Codec, Direction: Encode, Reason: "input format " + cfg.InputFormat.String()}
 }
 
+// session returns the encoder behind the SetBitrate layer.
+func session(e Encoder) Encoder {
+	if r, ok := e.(*rateEncoder); ok {
+		return r.Unwrap()
+	}
+	return e
+}
+
 // platformOnly makes the candidates of a selection that has no Go backend.
 func platformOnly(bs ...codec.Backend) candidates { return candidates{platform: bs} }
 
@@ -82,7 +90,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			conv, ok := enc.(*pixconv.Encoder)
+			conv, ok := session(enc).(*pixconv.Encoder)
 			if !ok || conv.Unwrap() != codec.Encoder(b.opened) {
 				t.Fatalf("%s: got %T, want the conversion in front of the backend encoder", format, enc)
 			}
@@ -101,7 +109,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if enc != Encoder(b.opened) || len(b.asked) != 1 || b.asked[0].BT709 {
+		if session(enc) != Encoder(b.opened) || len(b.asked) != 1 || b.asked[0].BT709 {
 			t.Errorf("got %T after %d requests, want the backend encoder as is", enc, len(b.asked))
 		}
 	})
@@ -114,7 +122,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if enc != Encoder(b.opened) || len(b.asked) != 1 || b.asked[0].BT709 {
+		if session(enc) != Encoder(b.opened) || len(b.asked) != 1 || b.asked[0].BT709 {
 			t.Errorf("got %T after %d requests, want the backend encoder as is", enc, len(b.asked))
 		}
 	})
@@ -126,7 +134,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if conv, ok := enc.(*pixconv.Encoder); !ok || conv.Unwrap() != codec.Encoder(first.opened) || len(second.asked) != 0 {
+		if conv, ok := session(enc).(*pixconv.Encoder); !ok || conv.Unwrap() != codec.Encoder(first.opened) || len(second.asked) != 0 {
 			t.Errorf("got %T, second backend asked %d times; want the first backend with the conversion", enc, len(second.asked))
 		}
 	})
@@ -138,7 +146,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if conv, ok := enc.(*pixconv.Encoder); !ok || conv.Unwrap() != codec.Encoder(second.opened) {
+		if conv, ok := session(enc).(*pixconv.Encoder); !ok || conv.Unwrap() != codec.Encoder(second.opened) {
 			t.Errorf("got %T, want the second backend with the conversion", enc)
 		}
 	})
@@ -159,7 +167,7 @@ func TestNewEncoderConvertsRGB(t *testing.T) {
 		first := &fakeBackend{namedBackend: "broken", failure: boom}
 		second := &fakeBackend{namedBackend: "nv12only", accepts: []PixelFormat{NV12}}
 		enc, err := newEncoder(ctx, platformOnly(first, second), cfg)
-		if conv, ok := enc.(*pixconv.Encoder); err != nil || !ok || conv.Unwrap() != codec.Encoder(second.opened) {
+		if conv, ok := session(enc).(*pixconv.Encoder); err != nil || !ok || conv.Unwrap() != codec.Encoder(second.opened) {
 			t.Errorf("got %T, %v; want the second backend after the first one's failure", enc, err)
 		}
 		_, err = newEncoder(ctx, platformOnly(first), cfg)
@@ -316,7 +324,7 @@ func TestSelectionChain(t *testing.T) {
 	platform := &fakeBackend{namedBackend: "absent"}
 	pure := &fakeBackend{namedBackend: "go", accepts: []PixelFormat{NV12}}
 	enc, err := newEncoder(ctx, candidates{platform: []codec.Backend{platform}, pureGo: []codec.Backend{pure}}, cfg)
-	if err != nil || enc != codec.Encoder(pure.opened) {
+	if err != nil || session(enc) != codec.Encoder(pure.opened) {
 		t.Fatalf("got %T, %v; want the Go backend's encoder", enc, err)
 	}
 	if len(platform.asked) != 2 || platform.asked[0].AllowSoftware || !platform.asked[1].AllowSoftware {
