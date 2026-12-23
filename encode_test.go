@@ -536,36 +536,77 @@ func TestEncodeBitrateControl(t *testing.T) {
 	}
 }
 
-// TestEncodeSetBitrate changes the target halfway through a stream: the
-// frames after the change come out larger, the first of them as a
-// keyframe, on the same backend.
+// TestEncodeSetBitrate changes the target in the middle of a stream: the
+// running session takes it at the next frame without a keyframe, and the
+// frames after the change come out larger. A second change to a target
+// beyond the level the stream declared may start a new sequence (vaapi
+// writes the level itself); the stream still decodes in ffmpeg.
 func TestEncodeSetBitrate(t *testing.T) {
-	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 120)
-	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(300_000))
-	backend := enc.Backend()
-	half := len(src) / 2
-	first := encodeAll(t, enc, src[:half], encodeWidth, encodeHeight)
-	if err := enc.SetBitrate(3_000_000); err != nil {
-		t.Fatalf("SetBitrate: %v", err)
-	}
-	second := encodeAll(t, enc, src[half:], encodeWidth, encodeHeight)
-	if got := enc.Backend(); got.Name != backend.Name {
-		t.Errorf("backend changed from %+v to %+v", backend, got)
-	}
-	if len(second) == 0 || !second[0].Keyframe {
-		t.Fatal("the first packet after SetBitrate is not a keyframe")
-	}
-	size := func(pkts []mediacodec.Packet) (n int) {
-		for _, p := range pkts[1:] { // the first is a keyframe in both halves
-			n += len(p.Data)
+	const frames, change, beyondLevel = 120, 30, 90
+	ctx := context.Background()
+	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, frames)
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(300_000), mediacodec.WithRateControl(mediacodec.CBR), mediacodec.WithKeyframeInterval(frames))
+	session := mediacodec.Session(enc)
+	var pkts []mediacodec.Packet
+	drain := func() {
+		for {
+			p, err := enc.Receive(ctx)
+			if errors.Is(err, mediacodec.ErrAgain) || err == io.EOF {
+				return
+			}
+			if err != nil {
+				t.Fatalf("Receive: %v", err)
+			}
+			pkts = append(pkts, p)
 		}
-		return n
 	}
-	t.Logf("%s: %d bytes at 300 kbit/s, %d bytes at 3 Mbit/s", backend.Name, size(first), size(second))
-	if size(second) < 2*size(first) {
-		t.Errorf("3 Mbit/s half (%d bytes) is not at least twice the 300 kbit/s half (%d bytes)", size(second), size(first))
+	for i, raw := range src {
+		target := map[int]int{change: 900_000, beyondLevel: 20_000_000}[i]
+		if target > 0 {
+			if err := enc.SetBitrate(target); err != nil {
+				t.Fatalf("SetBitrate(%d): %v", target, err)
+			}
+		}
+		if err := enc.Send(ctx, testutil.NV12Frame(raw, encodeWidth, encodeHeight, int64(i)*testPTSStep)); err != nil {
+			t.Fatalf("Send frame %d: %v", i, err)
+		}
+		drain()
 	}
-	checkParameterSets(t, mediacodec.H264, second)
+	if err := enc.Flush(ctx); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	drain()
+	backend := enc.Backend()
+	if mediacodec.Session(enc) != session {
+		t.Errorf("%s opened a new session instead of changing the target of the running one", backend.Name)
+	}
+	if len(pkts) != frames {
+		t.Fatalf("got %d packets for %d frames", len(pkts), frames)
+	}
+	var before, after, nBefore, nAfter int
+	for i, p := range pkts {
+		if wantKey := i == 0; p.Keyframe != wantKey && i != beyondLevel {
+			t.Errorf("packet %d: Keyframe %v, want %v", i, p.Keyframe, wantKey)
+		}
+		switch {
+		case p.Keyframe || i >= beyondLevel:
+		case i < change:
+			before, nBefore = before+len(p.Data), nBefore+1
+		default:
+			after, nAfter = after+len(p.Data), nAfter+1
+		}
+	}
+	before, after = before/nBefore, after/nAfter
+	t.Logf("%s: %d bytes per inter frame at 300 kbit/s, %d at 900 kbit/s", backend.Name, before, after)
+	if after < 2*before {
+		t.Errorf("inter frames at 900 kbit/s (%d bytes) are not at least twice those at 300 kbit/s (%d bytes)", after, before)
+	}
+	t.Logf("keyframe after the change beyond the level: %v", pkts[beyondLevel].Keyframe)
+	checkParameterSets(t, mediacodec.H264, pkts)
+	path := writeStream(t, "set_bitrate.h264", pkts)
+	if ref := testutil.ReferenceNV12Frames(t, path, mediacodec.H264, encodeWidth, encodeHeight); len(ref) != frames {
+		t.Errorf("ffmpeg decoded %d frames, want %d", len(ref), frames)
+	}
 }
 
 func TestEncodeQuality(t *testing.T) {

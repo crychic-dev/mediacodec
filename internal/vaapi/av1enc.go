@@ -213,6 +213,8 @@ func (e *encoder) encodeAV1Picture(surface uint32, key bool) ([]byte, error) {
 		if err := e.newBuffer(sys.EncSequenceParameterBufferType, int(unsafe.Sizeof(a.seqParam)), unsafe.Pointer(&a.seqParam)); err != nil {
 			return nil, err
 		}
+	}
+	if key || e.rcChanged {
 		if err := e.addRateControlBuffers(); err != nil {
 			return nil, err
 		}

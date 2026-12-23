@@ -3,6 +3,7 @@
 package vaapi
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -80,6 +81,9 @@ type encoder struct {
 	forceNext      bool
 	flushed        bool
 	closed         bool
+	// rcChanged makes the next picture carry the rate control parameters,
+	// which otherwise go with key frames only.
+	rcChanged bool
 
 	pending []codec.Packet
 	bufIDs  []uint32
@@ -251,22 +255,69 @@ func newEncoder(cfg codec.EncoderConfig, dpy *display) (*encoder, error) {
 		}
 	}
 
-	switch {
-	case e.hevc != nil:
-		e.buildHEVCParameterSets()
-	case e.av1 != nil:
-		if err := e.buildAV1Stream(); err != nil {
-			return nil, err
-		}
-	default:
-		e.buildParameterSets()
+	if err := e.buildHeaders(); err != nil {
+		return nil, err
 	}
-
 	if err := e.createContext(); err != nil {
 		e.teardown()
 		return nil, err
 	}
 	return e, nil
+}
+
+// buildHeaders derives the parameter sets (AV1: the sequence header) from
+// the configuration and the rate control target.
+func (e *encoder) buildHeaders() error {
+	switch {
+	case e.hevc != nil:
+		e.buildHEVCParameterSets()
+	case e.av1 != nil:
+		return e.buildAV1Stream()
+	default:
+		e.buildParameterSets()
+	}
+	return nil
+}
+
+// headers returns what buildHeaders wrote.
+func (e *encoder) headers() []byte {
+	if e.av1 != nil {
+		return e.av1.seqOBU
+	}
+	return e.paramSets
+}
+
+// SetBitrate implements codec.Encoder. The next picture carries the new
+// rate control parameters. A target the declared level does not allow
+// starts a new sequence there, with headers for a higher level. A session
+// in constant-quantiser mode has no bitrate to change.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	if e.rcMode == sys.RCCQP {
+		return codec.ErrUnsupported
+	}
+	if bitsPerSecond <= 0 || bitsPerSecond > math.MaxInt32 {
+		return fmt.Errorf("vaapi: bitrate %d is out of range", bitsPerSecond)
+	}
+	old := bytes.Clone(e.headers())
+	if e.rcMode == sys.RCCBR {
+		e.peakBits, e.targetPct = uint32(bitsPerSecond), 100
+	} else {
+		e.peakBits, e.targetPct = uint32(min(2*bitsPerSecond, math.MaxInt32)), 50
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	e.rcChanged = true
+	if err := e.buildHeaders(); err != nil {
+		return err
+	}
+	if !bytes.Equal(old, e.headers()) {
+		e.forceNext = true
+	}
+	return nil
 }
 
 // buildParameterSets derives the SPS and PPS the stream will carry.
@@ -516,6 +567,7 @@ func (e *encoder) Send(ctx context.Context, f *codec.Frame) error {
 	e.inputIdx ^= 1
 	e.reconIdx ^= 1
 	e.forceNext = false
+	e.rcChanged = false
 	e.flushed = false
 
 	var pkt codec.Packet
@@ -686,6 +738,8 @@ func (e *encoder) encodePicture(surface uint32, idr bool) ([]byte, error) {
 				return nil, err
 			}
 		}
+	}
+	if idr || e.rcChanged {
 		if err := e.addRateControlBuffers(); err != nil {
 			return nil, err
 		}
