@@ -8,8 +8,7 @@ import (
 )
 
 // VideoFile is an MP4 file with a single video track fed with encoder
-// packets. It is a mediaformat.PacketWriteCloser, so a capture.Recorder
-// or an EncodeWriter can write straight
+// packets. It is a mediaformat.PacketWriteCloser, so an EncodeWriter can write straight
 // into it.
 type VideoFile struct {
 	m  *Muxer
@@ -17,8 +16,7 @@ type VideoFile struct {
 }
 
 // CreateVideoFile creates the file at path with one H.264 or HEVC track.
-// The time scale is the unit of Packet.PTS and Packet.DTS
-// (capture.TimeScale for a Recorder).
+// The time scale is the unit of Packet.PTS and Packet.DTS.
 func CreateVideoFile(path string, c mediaformat.Codec, timeScale uint32) (*VideoFile, error) {
 	m, err := Create(path)
 	if err != nil {
@@ -40,7 +38,7 @@ func (f *VideoFile) Close() error { return f.m.Close() }
 
 // AVFile is an MP4 file with one H.264 or HEVC track and one AAC or Opus
 // track, both fed with encoder packets. The packets of the two tracks may
-// come from different goroutines (a capture.Recorder for the pictures, an
+// come from different goroutines (a video encoder for the pictures, an
 // AudioEncoder drained from a microphone callback for the sound): writes
 // are serialised, and the samples are interleaved in the order they
 // arrive.
@@ -62,8 +60,7 @@ type AVFile struct {
 }
 
 // CreateAVFile creates the file at path with a video track of codec c
-// whose packets count in videoTimeScale (capture.TimeScale for a
-// Recorder), and an audio track for the packets of an encoder with the
+// whose packets count in videoTimeScale, and an audio track for the packets of an encoder with the
 // given format (an encoder's format, such as audiocodec.Encoder.Format) counting in audioTimeScale (the
 // sample rate for an encoder opened without WithTimeScale).
 func CreateAVFile(path string, c mediaformat.Codec, videoTimeScale uint32, audio mediaformat.AudioFormat, audioTimeScale uint32) (*AVFile, error) {
@@ -101,7 +98,7 @@ func (f *AVFile) WriteAudioPacket(p mediaformat.Packet) error {
 }
 
 // Video returns the video track as a PacketWriteCloser, for a writer that
-// owns its sink (capture.New closes it when the recording ends). Closing
+// owns its sink. Closing
 // it ends the track; the file is finished once both tracks are closed, or
 // by AVFile.Close. Every call returns the same writer.
 func (f *AVFile) Video() mediaformat.PacketWriteCloser { return &f.video }

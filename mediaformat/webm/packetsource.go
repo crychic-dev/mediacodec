@@ -11,8 +11,7 @@ import (
 )
 
 // PacketSource reads the AV1 track as a stream of packets: a
-// mediaformat.PacketSeeker, which is what hwmediacodec.DecodeReader, the
-// playback package and ebitenvideo.NewPlayerFromSource consume. Seeking
+// mediaformat.PacketSeeker, usable with hwmediacodec.DecodeReader. Seeking
 // goes through the keyframes of the index.
 type PacketSource struct {
 	v    *VideoTrack
@@ -57,7 +56,7 @@ func (s *PacketSource) Length() time.Duration { return s.v.Length() }
 var _ mediaformat.PacketSeeker = (*PacketSource)(nil)
 
 // AudioPacketSource reads the Opus track as a stream of packets: a
-// mediaformat.PacketSeeker and a playback.AudioSource. The packets' PTS
+// mediaformat.PacketSeeker. The packets' PTS
 // is in samples at 48 kHz with the codec delay taken off, so the
 // presentation starts at 0 and the samples decoded before it are the ones
 // to drop (see AudioTrack.Packet).

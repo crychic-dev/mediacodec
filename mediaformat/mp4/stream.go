@@ -6,8 +6,7 @@ import (
 )
 
 // elementaryStream serves the access units of a video track as one
-// Annex-B byte stream. It rewinds on Seek(0, io.SeekStart), which is all
-// ebitenvideo needs to loop, and rejects other seeks.
+// Annex-B byte stream. It rewinds on Seek(0, io.SeekStart), and rejects other seeks.
 type elementaryStream struct {
 	v    *VideoTrack
 	next int
@@ -16,9 +15,7 @@ type elementaryStream struct {
 
 // ElementaryStream returns the track as an Annex-B elementary stream (or
 // the sequence of temporal units for AV1), in decode order with the
-// parameter sets in front of every keyframe. It is what
-// ebitenvideo.NewPlayer and annexb.NewReader consume; pass FrameRate() as
-// the player's frame rate.
+// parameter sets in front of every keyframe. Use annexb.NewReader to read it.
 func (v *VideoTrack) ElementaryStream() io.ReadSeeker {
 	return &elementaryStream{v: v}
 }

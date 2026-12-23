@@ -8,25 +8,19 @@ import (
 	"time"
 
 	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/capture"
 	"github.com/shibukawa/hwmediacodec/internal/mediatest"
 	"github.com/shibukawa/hwmediacodec/internal/testutil"
 	"github.com/shibukawa/hwmediacodec/mediaformat"
 	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
 )
 
-// TestAVFileRecordsCaptureAndSound records what a camera app does: a
-// capture.Recorder writes the pictures into AVFile.Video from its own
-// goroutine while an AAC encoder writes the sound into AVFile.Audio from
-// another. ffprobe must see one H.264 and one AAC stream, both starting at
-// 0 and lasting 2 s, and the demuxer must read both tracks back.
-func TestAVFileRecordsCaptureAndSound(t *testing.T) {
+func TestAVFileRecordsVideoAndSound(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
 	mediatest.RequireHardware(t, mediaformat.H264, hwmediacodec.Encode)
 	const sampleRate, channels = 48000, 2
 	enc := audioEncoderOrSkip(t, mediaformat.AAC, sampleRate, channels)
 	out := filepath.Join(t.TempDir(), "rec.mp4")
-	f, err := mp4.CreateAVFile(out, mediaformat.H264, capture.TimeScale, mediaformat.AudioFormat(enc.Format()), sampleRate)
+	f, err := mp4.CreateAVFile(out, mediaformat.H264, videoTimeScale, mediaformat.AudioFormat(enc.Format()), sampleRate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,10 +28,6 @@ func TestAVFileRecordsCaptureAndSound(t *testing.T) {
 		t.Error("Video and Audio must return the same writer on every call")
 	}
 	const w, h, fps, frames = 320, 240, 30, 60
-	rec, err := capture.New(w, h, f.Video(), capture.Options{FPS: fps, Bitrate: 2_000_000, Queue: 64})
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	// The sound: 2 s in 10 ms buffers, like a microphone callback, on
 	// the same clock as the pictures (both count from 0).
@@ -48,14 +38,9 @@ func TestAVFileRecordsCaptureAndSound(t *testing.T) {
 		defer wg.Done()
 		mediatest.EncodeAudio(t, enc, pcm, sampleRate/100, 0, f.Audio())
 	}()
-	screen := newFakeScreen(w, h)
-	start := time.Now()
-	for i := range frames {
-		screen.advance()
-		rec.CaptureAt(screen, start.Add(time.Duration(i)*time.Second/fps))
-	}
+	encodeVideo(t, f.Video(), w, h, fps, frames)
 	wg.Wait()
-	if err := rec.Close(); err != nil { // closes the video track
+	if err := f.Video().Close(); err != nil { // closes the video track
 		t.Fatal(err)
 	}
 	if err := f.Audio().Close(); err != nil { // and this, the file

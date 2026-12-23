@@ -8,17 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/capture"
 	"github.com/shibukawa/hwmediacodec/internal/mediatest"
 	"github.com/shibukawa/hwmediacodec/mediaformat"
 	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
 )
 
-// fakeScreen stands in for *ebiten.Image: a gradient that slides every
-// frame.
 type fakeScreen struct {
 	img *image.RGBA
 	n   int
@@ -45,9 +41,6 @@ func (f *fakeScreen) advance() {
 	}
 }
 
-func (f *fakeScreen) Bounds() image.Rectangle { return f.img.Rect }
-func (f *fakeScreen) ReadPixels(p []byte)     { copy(p, f.img.Pix) }
-
 func rgbPSNR(a *image.RGBA, b image.Image) float64 {
 	var se, n float64
 	for y := 0; y < a.Rect.Dy(); y++ {
@@ -66,45 +59,50 @@ func rgbPSNR(a *image.RGBA, b image.Image) float64 {
 	return 10 * math.Log10(255*255/(se/n))
 }
 
-// TestVideoFileRecordsCapture runs a capture.Recorder into a
-// VideoFile and checks the MP4 with ffprobe: this one needs a hardware
-// encoder.
-func TestVideoFileRecordsCapture(t *testing.T) {
+const videoTimeScale = 90000
+
+func encodeVideo(t *testing.T, sink mediaformat.PacketWriter, w, h, fps, frames int) *image.RGBA {
+	t.Helper()
+	enc, err := hwmediacodec.NewEncoder(t.Context(), mediaformat.H264, w, h,
+		hwmediacodec.WithInputFormat(hwmediacodec.RGBA), hwmediacodec.WithTimeScale(videoTimeScale),
+		hwmediacodec.WithFrameRate(float64(fps)), hwmediacodec.WithBitrate(2_000_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer enc.Close()
+	writer := hwmediacodec.NewEncodeWriter(enc, sink)
+	screen := newFakeScreen(w, h)
+	first := image.NewRGBA(screen.img.Rect)
+	for i := range frames {
+		screen.advance()
+		if i == 0 {
+			copy(first.Pix, screen.img.Pix)
+		}
+		frame := &hwmediacodec.Frame{Width: w, Height: h, Format: hwmediacodec.RGBA,
+			Planes: [][]byte{screen.img.Pix}, Strides: []int{screen.img.Stride}, PTS: int64(i * videoTimeScale / fps)}
+		if err := writer.WriteFrame(t.Context(), frame); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	return first
+}
+
+func TestVideoFileRecordsVideo(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
 	mediatest.RequireHardware(t, mediaformat.H264, hwmediacodec.Encode)
 	dir := t.TempDir()
 	out := filepath.Join(dir, "rec.mp4")
-	sink, err := mp4.CreateVideoFile(out, mediaformat.H264, capture.TimeScale)
+	sink, err := mp4.CreateVideoFile(out, mediaformat.H264, videoTimeScale)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const w, h, fps, frames = 320, 240, 30, 60
-	rec, err := capture.New(w, h, sink, capture.Options{FPS: fps, Bitrate: 2_000_000, Queue: 64})
-	if err != nil {
+	first := encodeVideo(t, sink, w, h, fps, frames)
+	if err := sink.Close(); err != nil {
 		t.Fatal(err)
-	}
-	screen := newFakeScreen(w, h)
-	start := time.Now()
-	var first *image.RGBA
-	for i := 0; i < frames; i++ {
-		screen.advance()
-		if i == 0 {
-			first = image.NewRGBA(screen.img.Rect)
-			copy(first.Pix, screen.img.Pix)
-		}
-		// Two captures per frame slot: the second must be ignored.
-		at := start.Add(time.Duration(i) * time.Second / fps)
-		rec.CaptureAt(screen, at)
-		rec.CaptureAt(screen, at.Add(time.Millisecond))
-	}
-	if err := rec.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if rec.Captured() != frames || rec.Dropped() != 0 {
-		t.Errorf("captured %d dropped %d, want %d and 0", rec.Captured(), rec.Dropped(), frames)
-	}
-	if d := rec.Duration(); d != 2*time.Second {
-		t.Errorf("duration %v, want 2 s", d)
 	}
 
 	mediatest.CheckDecodes(t, out)

@@ -11,7 +11,7 @@ import (
 type (
 	// PacketWriter receives encoded packets in decode order: a file, a
 	// segmenter, a network track. It is what encoders are drained into (see
-	// EncodeWriter and package capture).
+	// EncodeWriter).
 	PacketWriter = mediaformat.PacketWriter
 	// PacketWriteCloser is a PacketWriter that is finished with Close (the
 	// sample tables of a file are written, the viewers disconnected).

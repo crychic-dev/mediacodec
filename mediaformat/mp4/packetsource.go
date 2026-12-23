@@ -9,8 +9,7 @@ import (
 )
 
 // PacketSource reads a video track as a stream of packets: a
-// mediaformat.PacketSeeker, which is what hwmediacodec.DecodeReader, the
-// playback package and ebitenvideo.NewPlayerFromSource consume. Seeking
+// mediaformat.PacketSeeker, usable with hwmediacodec.DecodeReader. Seeking
 // goes through the sync sample table.
 //
 // The packets' PTS and DTS are in the track's time scale with the edit
