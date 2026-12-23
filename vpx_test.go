@@ -30,7 +30,7 @@ func writeIVF(t *testing.T, c mediacodec.Codec, w, h int, pkts []mediacodec.Pack
 	if err := iw.Close(); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "out.ivf")
+	path := filepath.Join(testutil.TempDir(t), "out.ivf")
 	testutil.WriteFile(t, path, buf.Bytes())
 	return path
 }
