@@ -31,6 +31,11 @@ const (
 	assumedOpusDelay = 312
 )
 
+// aospOpusEncoder is the framework's Opus encoder, which applies
+// KeyComplexity with OPUS_SET_COMPLEXITY and clamps it to 1..10 without
+// a word (frameworks/av, C2SoftOpusEnc.cpp).
+const aospOpusEncoder = "c2.android.opus.encoder"
+
 // knownAudioDelays remembers the measured delay of the encoder for a
 // codec, sample rate and channel count.
 var (
@@ -45,8 +50,16 @@ func (b Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConf
 	if !ok {
 		return nil, unsupported(c, codec.Encode, "only aac and opus encoding are implemented")
 	}
-	if cfg.Opus.Requested() {
-		return nil, unsupported(c, codec.Encode, "the Opus encoder controls are not available")
+	other := cfg.Opus
+	other.Complexity, other.ComplexitySet = 0, false
+	if other.Requested() {
+		// The framework's encoder fixes the application to audio, the
+		// signal to auto and DTX to off, and MediaFormat has no key for
+		// FEC or packet loss.
+		return nil, unsupported(c, codec.Encode, "the Opus encoder controls other than complexity are not available")
+	}
+	if cfg.Opus.ComplexitySet && cfg.Opus.Complexity < 1 {
+		return nil, unsupported(c, codec.Encode, "the Opus encoder takes complexity 1 to 10")
 	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(c, codec.Encode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
@@ -211,6 +224,12 @@ func (e *audioEncoder) open() error {
 	}
 	if e.cfg.RateControl == codec.CBR {
 		sys.AMediaFormat_setInt32(format, sys.KeyBitrateMode, sys.BitrateModeCBR)
+	}
+	if e.cfg.Opus.ComplexitySet {
+		if name := sys.CodecName(c); name != aospOpusEncoder {
+			return unsupported(e.cfg.Codec, codec.Encode, "complexity is known to work with "+aospOpusEncoder+" only, not "+name)
+		}
+		sys.AMediaFormat_setInt32(format, sys.KeyComplexity, int32(e.cfg.Opus.Complexity))
 	}
 	if st := sys.AMediaCodec_configure(c, format, 0, 0, sys.ConfigureFlagEncode); st != sys.OK {
 		return unsupported(e.cfg.Codec, codec.Encode, fmt.Sprintf("%s does not take the configuration (%s): %s", sys.CodecName(c), sys.FormatString(format), sys.StatusString(st)))

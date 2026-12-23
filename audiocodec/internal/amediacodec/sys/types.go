@@ -98,6 +98,7 @@ const (
 	KeyCSD2             = "csd-2"
 	KeyBitrate          = "bitrate"
 	KeyBitrateMode      = "bitrate-mode"
+	KeyComplexity       = "complexity"
 	KeyQuality          = "quality"
 	KeyFrameRate        = "frame-rate"
 	KeyIFrameInterval   = "i-frame-interval"
