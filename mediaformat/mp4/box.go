@@ -254,6 +254,10 @@ type tkhdBox struct {
 	alternateGroup uint16
 	volume         uint16
 	width, height  uint32 // 16.16 fixed point
+	// matrix is the transformation of the picture for display: a, b, u,
+	// c, d, v, x, y, w, with u, v and w in 2.30 and the rest in 16.16
+	// fixed point.
+	matrix [9]int32
 }
 
 func parseTkhd(b *box) (tkhdBox, error) {
@@ -275,8 +279,10 @@ func parseTkhd(b *box) (tkhdBox, error) {
 	r.skip(2) // layer
 	t.alternateGroup = r.u16()
 	t.volume = r.u16()
-	r.skip(2)  // reserved
-	r.skip(36) // matrix
+	r.skip(2) // reserved
+	for i := range t.matrix {
+		t.matrix[i] = int32(r.u32())
+	}
 	t.width, t.height = r.u32(), r.u32()
 	return t, r.err
 }

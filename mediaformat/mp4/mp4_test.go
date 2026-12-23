@@ -1,7 +1,9 @@
 package mp4_test
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -129,6 +131,41 @@ func TestDemuxMatchesFFprobe(t *testing.T) {
 				t.Errorf("elementary stream decodes differently from the MP4 (%d vs %d frames)", len(got), len(want))
 			}
 		})
+	}
+}
+
+// TestOrientation reads the rotation ffmpeg writes into the track header
+// (its -display_rotation turns counterclockwise) and a mirror.
+func TestOrientation(t *testing.T) {
+	dir := t.TempDir()
+	src := fftest.GenerateMP4(t, dir, fftest.MP4Options{Codec: mediaformat.H264, Width: 160, Height: 120, Frames: 5})
+	for _, c := range []struct {
+		args     []string
+		rotation int
+		mirror   bool
+	}{
+		{nil, 0, false},
+		{[]string{"-display_rotation", "90"}, 270, false},
+		{[]string{"-display_rotation", "180"}, 180, false},
+		{[]string{"-display_rotation", "270"}, 90, false},
+		{[]string{"-display_rotation", "-90"}, 90, false},
+		{[]string{"-display_hflip"}, 0, true},
+	} {
+		path := filepath.Join(dir, fmt.Sprintf("rotated%d.mp4", len(c.args)+c.rotation))
+		args := append([]string{"-hide_banner", "-loglevel", "error", "-y"}, c.args...)
+		args = append(args, "-i", src, "-c", "copy", path)
+		if out, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
+			t.Fatalf("ffmpeg %v: %v\n%s", args, err, out)
+		}
+		d, err := mp4.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rotation, mirror := d.Video().Orientation()
+		d.Close()
+		if rotation != c.rotation || mirror != c.mirror {
+			t.Errorf("%v: rotation %d mirror %v, want %d %v", c.args, rotation, mirror, c.rotation, c.mirror)
+		}
 	}
 }
 

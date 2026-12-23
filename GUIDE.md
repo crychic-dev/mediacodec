@@ -429,6 +429,9 @@ What the package takes care of:
   presentation before the last sample (ffmpeg cuts the padding of the
   last audio packet that way) shortens `PresentationLength` and the
   `Duration` of the packets that run past the end.
+- `VideoTrack.Orientation()` reports the quarter turn and mirror of the
+  track header's matrix: phones store portrait video as landscape
+  pictures with a rotation of 90 degrees clockwise.
 - `VideoTrack.PacketSource()` hands out access units with presentation
   times and seeks by the sync-sample table. `VideoTrack.ElementaryStream()`
   is the same track as a raw Annex-B stream.

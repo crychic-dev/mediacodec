@@ -710,6 +710,46 @@ func (v *VideoTrack) KeyframeAtOrBefore(t time.Duration) int {
 	return v.syncAt(max(k-1, 0))
 }
 
+// Orientation is how the track header's matrix turns the decoded picture
+// for display: mirrored left to right when mirror is set, then rotated
+// clockwise by rotation degrees (0, 90, 180 or 270). Phones record
+// portrait video as landscape pictures with a rotation of 90. A matrix
+// that does more than turn the picture in quarter turns, or none at all,
+// reports 0 and false.
+func (v *VideoTrack) Orientation() (rotation int, mirror bool) {
+	m := v.tkhd.matrix
+	sign := func(x int32) int {
+		switch {
+		case x > 0:
+			return 1
+		case x < 0:
+			return -1
+		}
+		return 0
+	}
+	// x' = a*x + c*y and y' = b*x + d*y on a picture whose y axis points
+	// down.
+	a, b, c, d := sign(m[0]), sign(m[1]), sign(m[3]), sign(m[4])
+	if (a == 0) != (d == 0) || (b == 0) != (c == 0) || (a == 0) == (b == 0) {
+		return 0, false
+	}
+	if a*d-b*c < 0 {
+		// The matrix is a rotation after a mirror, which negates x.
+		mirror, a, b = true, -a, -b
+	}
+	switch {
+	case a == 1 && d == 1:
+		return 0, mirror
+	case b == 1 && c == -1:
+		return 90, mirror
+	case a == -1 && d == -1:
+		return 180, mirror
+	case b == -1 && c == 1:
+		return 270, mirror
+	}
+	return 0, false
+}
+
 // AccessUnit reads sample i and returns it in the form a decoder takes:
 // an Annex-B access unit with the parameter sets in front of keyframes for
 // H.264 and HEVC, or the temporal unit as stored for AV1.
