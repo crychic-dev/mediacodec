@@ -632,6 +632,9 @@ func TestMalformed(t *testing.T) {
 }
 
 func FuzzDecode(f *testing.F) {
+	if runtime.GOOS == "js" {
+		f.Skip("a browser has no file system for the seed corpus; TestMalformed covers the seeds")
+	}
 	for _, data := range malformed(f) {
 		f.Add(data)
 	}
