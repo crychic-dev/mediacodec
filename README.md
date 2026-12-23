@@ -74,6 +74,8 @@ the other backends decline them and the selection moves on.
 | Every platform | Go (AVIF and HEIC through the video decoders) | Linux | ✅ | ✅ |
 
 On Linux, AAC needs libavcodec or libfdk-aac; on Ubuntu,
-`sudo apt install ubuntu-restricted-extras` installs both. The details
+`sudo apt install ubuntu-restricted-extras` installs both. The build tag
+`mediacodec_nolibav` leaves the libavcodec backend out of the binary, so
+it never loads FFmpeg; AAC then needs libfdk-aac. The details
 (devices, drivers, measurements, known quirks of each backend) are in the
 per-platform reports linked above.

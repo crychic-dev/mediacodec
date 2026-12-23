@@ -35,8 +35,9 @@ w.WritePacket(mediaformat.Packet(q))
 
 `MEDIACODEC_AUDIO_BACKENDS` restricts and orders the backends (on Linux
 `libopus`, `libavcodec`, `fdk-aac`; everywhere `gopus`), and
-`Backend()` names the one in use. The codecs run in software everywhere;
-the library contains no AAC codec and no resampler.
+`Backend()` names the one in use. Building with `-tags mediacodec_nolibav`
+leaves libavcodec (FFmpeg) out on Linux. The codecs run in software
+everywhere; the library contains no AAC codec and no resampler.
 See the [guide](../GUIDE.md#audio) for timing, encoder delay and the AAC
 licensing situation, and the platform reports of the repository for what
 each backend was verified on.

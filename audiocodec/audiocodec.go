@@ -7,7 +7,8 @@
 //   - macOS and iOS: AudioToolbox
 //   - Windows: the Media Foundation transforms
 //   - Linux: libopus for Opus, libavcodec (FFmpeg) and libfdk-aac for AAC,
-//     whichever the distribution installed
+//     whichever the distribution installed; the build tag
+//     mediacodec_nolibav leaves libavcodec out
 //   - Android: the NDK MediaCodec framework codecs
 //   - browsers (GOOS=js): WebCodecs AudioDecoder and AudioEncoder
 //   - everywhere, after those: Opus in Go (github.com/thesyncim/gopus)

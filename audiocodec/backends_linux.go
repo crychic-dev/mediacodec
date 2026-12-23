@@ -5,7 +5,6 @@ package audiocodec
 import (
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/fdkaac"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/libavcodec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/libopus"
 )
 
@@ -16,6 +15,8 @@ func init() {
 	// there for its encoder, and the builds of it that some distributions
 	// ship decode AAC-LC only.
 	codec.RegisterAudio(libopus.Backend{})
-	codec.RegisterAudio(libavcodec.Backend{})
+	if libavcodecBackend != nil {
+		codec.RegisterAudio(libavcodecBackend)
+	}
 	codec.RegisterAudio(fdkaac.Backend{})
 }
