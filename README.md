@@ -59,8 +59,11 @@ VA-API only; Apple Silicon has no AV1 encoder.
 | Every target | gopus (pure Go) | | | ✅ | ✅ |
 
 The Opus encoder controls (application, signal, in-band FEC, DTX, packet
-loss, complexity) and decoder loss recovery work on libopus and gopus;
-the other backends decline them and the selection moves on.
+loss, complexity) and decoder loss recovery work on libopus and gopus.
+WebCodecs takes the controls other than DTX that the browser knows
+(Chrome all five, Firefox complexity, packet loss and FEC, Safari none),
+MediaCodec complexity 1 to 10. A backend declines the rest and the
+selection moves on.
 
 **Pictures** (package [`picture`](picture); decode, and JPEG and PNG encode)
 

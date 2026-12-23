@@ -251,7 +251,11 @@ one in use). Any failure to open moves on to the next backend, as for
 video. What each platform has is in its report.
 
 Opus encoder controls are requirements; a backend that cannot honour one
-declines:
+declines. libopus and gopus honour all of them and loss recovery;
+WebCodecs the ones the browser keeps in its copy of the configuration,
+except DTX, whose packets Chrome and Firefox drop, and none on WebKit;
+MediaCodec complexity 1 to 10 on the framework's encoder; AudioToolbox
+none:
 
 ```go
 enc, _ := audiocodec.NewEncoder(ctx, audiocodec.Opus, 48000, 1,

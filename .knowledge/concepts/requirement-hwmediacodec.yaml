@@ -1177,6 +1177,13 @@ history:
       where the backend cannot retarget); VP8/VP9 codecs via govpx v0.5.3; Opus via gopus v0.2.11; Opus
       encoder controls and decoder loss recovery (libopus and gopus honour them, other backends decline).
       Platform VP8/VP9 and native per-backend controls are the next stage.'
+  opus-platform-controls-2026-12-24:
+    summary: 'Fork stage F5: WebCodecs honours the Opus application, signal, complexity, packet loss and
+      FEC when the browser''s isConfigSupported copy keeps them (Chromium all, Firefox no application or
+      signal) and declines DTX (Chromium and Firefox drop packets of two bytes or less) and every control
+      on WebKit; MediaCodec honours complexity 1-10 on c2.android.opus.encoder; AudioToolbox and Media
+      Foundation decline; loss recovery stays libopus and gopus. Build tag mediacodec_nolibav leaves the
+      libavcodec audio backend out on Linux.'
   consolidated-2026-10-16:
     summary: On 2026-10-16 the content of the milestone concepts milestone:av1-decode-linux-windows was
       folded into this concept (keys prefixed with the milestone's tag; dated measurements kept as evidence
