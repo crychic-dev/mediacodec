@@ -26,6 +26,7 @@ const (
 	RCParamsVer                  uint32 = structVersionBase | 1<<16
 	ConfigVer                    uint32 = structVersionBase | 7<<16 | 1<<31
 	InitializeParamsVer          uint32 = structVersionBase | 5<<16 | 1<<31
+	ReconfigureParamsVer         uint32 = structVersionBase | 1<<16 | 1<<31
 	PresetConfigVer              uint32 = structVersionBase | 4<<16 | 1<<31
 	PicParamsVer                 uint32 = structVersionBase | 4<<16 | 1<<31
 	LockBitstreamVer             uint32 = structVersionBase | 1<<16
@@ -501,6 +502,13 @@ type InitializeParams struct {
 	BufferFormat            uint32
 	Reserved                [287]uint32
 	Reserved2               [64]uintptr
+}
+
+// ReconfigureParams mirrors NV_ENC_RECONFIGURE_PARAMS.
+type ReconfigureParams struct {
+	Version            uint32
+	ReInitEncodeParams InitializeParams
+	Flags              uint32 // resetEncoder (bit 0), forceIDR (bit 1)
 }
 
 // PresetConfig mirrors NV_ENC_PRESET_CONFIG.

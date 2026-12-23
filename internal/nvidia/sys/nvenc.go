@@ -27,6 +27,7 @@ type API struct {
 	GetEncodeCaps           func(encoder uintptr, encodeGUID GUID, param *CapsParam, value *int32) uint32
 	GetEncodePresetConfigEx func(encoder uintptr, encodeGUID, presetGUID GUID, tuning uint32, config *PresetConfig) uint32
 	InitializeEncoder       func(encoder uintptr, params *InitializeParams) uint32
+	ReconfigureEncoder      func(encoder uintptr, params *ReconfigureParams) uint32
 	CreateInputBuffer       func(encoder uintptr, params *CreateInputBuffer) uint32
 	DestroyInputBuffer      func(encoder uintptr, buffer uintptr) uint32
 	CreateBitstreamBuffer   func(encoder uintptr, params *CreateBitstreamBuffer) uint32
@@ -101,6 +102,7 @@ func loadNVENC() (*API, error) {
 	reg(&api.GetEncodeCaps, list.GetEncodeCaps, "nvEncGetEncodeCaps")
 	reg(&api.GetEncodePresetConfigEx, list.GetEncodePresetConfigEx, "nvEncGetEncodePresetConfigEx")
 	reg(&api.InitializeEncoder, list.InitializeEncoder, "nvEncInitializeEncoder")
+	reg(&api.ReconfigureEncoder, list.ReconfigureEncoder, "nvEncReconfigureEncoder")
 	reg(&api.CreateInputBuffer, list.CreateInputBuffer, "nvEncCreateInputBuffer")
 	reg(&api.DestroyInputBuffer, list.DestroyInputBuffer, "nvEncDestroyInputBuffer")
 	reg(&api.CreateBitstreamBuffer, list.CreateBitstreamBuffer, "nvEncCreateBitstreamBuffer")

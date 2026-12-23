@@ -327,6 +327,47 @@ func (e *encoder) configureRateControl() {
 	}
 }
 
+// SetBitrate implements codec.Encoder with nvEncReconfigureEncoder,
+// without resetting the encoder or forcing an IDR picture. A session in
+// constant-QP mode has no bitrate to change.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	rc := &e.config.RC
+	if rc.RateControlMode == sys.RCConstQP {
+		return codec.ErrUnsupported
+	}
+	if bitsPerSecond <= 0 || bitsPerSecond > math.MaxInt32 {
+		return fmt.Errorf("nvidia: bitrate %d is out of range", bitsPerSecond)
+	}
+	old := *rc
+	rc.AverageBitRate = uint32(bitsPerSecond)
+	if rc.RateControlMode == sys.RCCBR {
+		rc.MaxBitRate = uint32(bitsPerSecond)
+	} else {
+		rc.MaxBitRate = uint32(min(2*bitsPerSecond, math.MaxUint32))
+	}
+	params := sys.ReconfigureParams{Version: sys.ReconfigureParamsVer, ReInitEncodeParams: e.initParam}
+	err := e.dev.run(func() error {
+		if st := e.api.ReconfigureEncoder(e.enc, &params); st != sys.StatusSuccess {
+			if st == sys.StatusErrUnsupportedParam || st == sys.StatusErrInvalidParam {
+				return unsupportedEncode(e.cfg.Codec, "nvEncReconfigureEncoder rejected the bitrate: "+e.nvencErr("nvEncReconfigureEncoder", st).Error())
+			}
+			return e.nvencErr("nvEncReconfigureEncoder", st)
+		}
+		return nil
+	})
+	if err != nil {
+		*rc = old
+		return err
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	return nil
+}
+
 // configureCodec sets the H.264 or HEVC specific configuration: in-band
 // parameter sets at every IDR, 4:2:0, and the colour description for RGB
 // input, which NVENC converts with the BT.601 matrix.

@@ -45,6 +45,7 @@ func TestStructLayouts(t *testing.T) {
 	var cfg Config
 	var ip InitializeParams
 	var pc PresetConfig
+	var rp ReconfigureParams
 	var ph PicParamsH264
 	var pv PicParamsHEVC
 	var cpp CodecPicParams
@@ -248,6 +249,10 @@ func TestStructLayouts(t *testing.T) {
 		{"NV_ENC_INITIALIZE_PARAMS.bufferFormat", unsafe.Offsetof(ip.BufferFormat), 140},
 		{"NV_ENC_INITIALIZE_PARAMS.reserved", unsafe.Offsetof(ip.Reserved), 144},
 		{"NV_ENC_INITIALIZE_PARAMS.reserved2", unsafe.Offsetof(ip.Reserved2), 1296},
+
+		{"sizeof NV_ENC_RECONFIGURE_PARAMS", unsafe.Sizeof(rp), 1824},
+		{"NV_ENC_RECONFIGURE_PARAMS.reInitEncodeParams", unsafe.Offsetof(rp.ReInitEncodeParams), 8},
+		{"NV_ENC_RECONFIGURE_PARAMS.bitfields", unsafe.Offsetof(rp.Flags), 1816},
 
 		{"sizeof NV_ENC_PRESET_CONFIG", unsafe.Sizeof(pc), 5128},
 		{"NV_ENC_PRESET_CONFIG.presetCfg", unsafe.Offsetof(pc.PresetCfg), 8},
