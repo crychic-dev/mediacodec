@@ -4,6 +4,8 @@ github.com/ebitengine/purego v0.11.1 h1:2zpWRSQNVKN4eKsKO9eM1ILDgWfYMY9GwqRmK6Xe
 github.com/ebitengine/purego v0.11.1/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/go-test/deep v1.1.0 h1:WOcxcdHcvdgThNXjw0t76K42FXTU7HpNQWHpA2HHNlg=
 github.com/go-test/deep v1.1.0/go.mod h1:5C2ZWiW0ErCdrYzpqxLbTX7MG14M9iiw8DgHncVwcsE=
+github.com/thesyncim/gopus v0.2.11 h1:hkQdinldkEyy91pjSegSpzpSyj2meZw7/mNeuvi8XqA=
+github.com/thesyncim/gopus v0.2.11/go.mod h1:8IrziSlWi6Mi3N/AyqaMJWdxs8Ph84M9/TYZuaxRge8=
 github.com/thesyncim/govpx v0.5.3 h1:Sgcll8nRueKIVrXDh0Pp8wixp8NJCwHJl6W9wJUJth8=
 github.com/thesyncim/govpx v0.5.3/go.mod h1:ive9Rszl/n2QsDYJml2tvfx7FF1AZDrKQ57wycUQhno=
 golang.org/x/sys v0.48.0 h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=

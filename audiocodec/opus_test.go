@@ -12,7 +12,7 @@ import (
 )
 
 // opusBackends are the backends that honour the Opus encoder controls.
-var opusBackends = []string{"libopus"}
+var opusBackends = []string{"libopus", "gopus"}
 
 // withBackend restricts the selection to the named backend for the rest
 // of the test.
@@ -195,4 +195,55 @@ func receiveFrame(t *testing.T, dec audiocodec.Decoder) *audiocodec.Frame {
 		t.Fatalf("Receive: %v", err)
 	}
 	return f
+}
+
+// TestGopusMatchesLibopus decodes an Ogg Opus file made by ffmpeg's
+// libopus with the Go backend alone and compares the samples with
+// ffmpeg's libopus decoder; Probe and Backend name the Go backend.
+func TestGopusMatchesLibopus(t *testing.T) {
+	const rate, channels = 48000, 2
+	withBackend(t, "gopus")
+	caps, err := audiocodec.Probe(t.Context())
+	if err != nil || len(caps) != 2 {
+		t.Fatalf("Probe = %+v, %v; want gopus's two capabilities", caps, err)
+	}
+	for _, c := range caps {
+		if c.Backend != "gopus" {
+			t.Errorf("capability %+v, want gopus", c)
+		}
+	}
+	if _, err := audiocodec.NewDecoder(t.Context(), audiocodec.Format{Codec: audiocodec.AAC, SampleRate: rate, Channels: channels}); !errors.Is(err, audiocodec.ErrUnsupported) {
+		t.Errorf("AAC with gopus alone: %v, want ErrUnsupported", err)
+	}
+
+	pcm := testutil.AudioSignal(rate, channels, rate)
+	path := testutil.EncodeAudio(t, pcm, rate, channels, "in.opus", "-c:a", "libopus", "-b:a", "96k")
+	r, err := ogg.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	var packets []audiocodec.Packet
+	for {
+		p, err := r.ReadPacket()
+		if err != nil {
+			break
+		}
+		packets = append(packets, audiocodec.Packet(p))
+	}
+	dec := newAudioDecoderOrSkip(t, audiocodec.Format(r.Format()))
+	if b := dec.Backend(); b.Name != "gopus" || b.Hardware {
+		t.Fatalf("decoder backend %+v, want gopus", b)
+	}
+	got := framesPCM(decodeAudio(t, dec, packets))
+	want := testutil.DecodeAudio(t, path, true, "libopus")
+	n := min(len(got), len(want))
+	if n < len(pcm) {
+		t.Fatalf("decoded %d samples, ffmpeg %d, want at least %d", len(got), len(want), len(pcm))
+	}
+	snr := testutil.AudioSNR(want[:n], got[:n])
+	t.Logf("%d packets, SNR against ffmpeg's libopus %.1f dB", len(packets), snr)
+	if snr < 60 {
+		t.Errorf("SNR against ffmpeg's libopus %.1f dB, want at least 60", snr)
+	}
 }
