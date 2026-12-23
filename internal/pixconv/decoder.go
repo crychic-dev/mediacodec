@@ -7,21 +7,73 @@ import (
 	"sync"
 
 	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
-// matrixUnspecified is matrix_coeffs 2: the stream does not name a matrix.
-const matrixUnspecified = 2
+// Values of matrix_coeffs (ITU-T H.273).
+const (
+	matrixBT709       = 1
+	matrixUnspecified = 2 // the stream does not name a matrix
+	matrixBT470BG     = 5
+	matrixSMPTE170M   = 6
+	matrixSMPTE240M   = 7
+	matrixBT2020NCL   = 9
+)
+
+// vp9Matrices maps the color_space of a VP9 stream to matrix_coeffs. sRGB
+// (7) stores GBR in the planes, which the conversion does not handle; it
+// is taken as unspecified.
+var vp9Matrices = [8]uint8{matrixUnspecified, matrixBT470BG, matrixBT709, matrixSMPTE170M, matrixSMPTE240M, matrixBT2020NCL, matrixUnspecified, matrixUnspecified}
+
+// vp9Color reads the colour description of a VP9 key frame from its
+// uncompressed header (VP9 bitstream specification, section 6.2). ok is
+// false for other frames and for data that does not parse. A superframe
+// starts with its first frame, which is the key frame when there is one.
+func vp9Color(frame []byte) (matrix uint8, fullRange, ok bool) {
+	r := bitstream.New(frame)
+	failed := false
+	bits := func(n int) uint64 {
+		v, err := r.ReadBits(n)
+		failed = failed || err != nil
+		return v
+	}
+	if bits(2) != 2 { // frame_marker
+		return 0, false, false
+	}
+	low := bits(1)
+	profile := bits(1)<<1 | low
+	if profile == 3 {
+		bits(1) // reserved_zero
+	}
+	if bits(1) == 1 || bits(1) != 0 { // show_existing_frame, frame_type (0: key frame)
+		return 0, false, false
+	}
+	bits(2)                   // show_frame, error_resilient_mode
+	if bits(24) != 0x498342 { // frame_sync_code
+		return 0, false, false
+	}
+	if profile >= 2 {
+		bits(1) // ten_or_twelve_bit
+	}
+	cs := bits(3)
+	fullRange = cs == 7 || bits(1) == 1
+	if failed {
+		return 0, false, false
+	}
+	return vp9Matrices[cs], fullRange, true
+}
 
 // Decoder turns the NV12 frames of a backend decoder into packed RGB
 // frames. It implements codec.Decoder.
 //
 // The matrix and range of the conversion follow the newest sequence
 // parameter set (H.264, HEVC: the video signal fields of the VUI) or
-// sequence header (AV1: color_config) sent to the decoder; see ColorFor.
+// sequence header (AV1: color_config) or key frame (VP9: color_config) sent
+// to the decoder; see ColorFor. VP8 pictures are BT.601 in video range.
 // Frames still inside the decoder when a stream switches to parameter sets
 // with another colour description are converted with the new one.
 type Decoder struct {
@@ -75,6 +127,14 @@ func (d *Decoder) readColor(au []byte) {
 	case codec.H264, codec.HEVC:
 	case codec.AV1:
 		d.readAV1Color(au)
+		return
+	case codec.VP8:
+		d.matrix, d.fullRange = matrixSMPTE170M, false
+		return
+	case codec.VP9:
+		if m, full, ok := vp9Color(au); ok {
+			d.matrix, d.fullRange = m, full
+		}
 		return
 	default:
 		return

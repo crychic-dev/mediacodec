@@ -14,6 +14,7 @@ type Encoder struct {
 	format codec.PixelFormat
 	width  int
 	height int
+	matrix Matrix
 	// nv12 is the converted picture; the backend copies it before Send
 	// returns, so one buffer serves every frame.
 	nv12   codec.Frame
@@ -22,13 +23,13 @@ type Encoder struct {
 
 // WrapEncoder returns an encoder for frames in format (RGBA or BGRA) of the
 // given size on top of e, which must have been opened for NV12 input of
-// the same size.
-func WrapEncoder(e codec.Encoder, format codec.PixelFormat, width, height int) *Encoder {
+// the same size. The frames are converted with m (see EncoderMatrix).
+func WrapEncoder(e codec.Encoder, format codec.PixelFormat, width, height int, m Matrix) *Encoder {
 	yRows, yBytes := codec.NV12.PlaneLayout(0, width, height)
 	cRows, cBytes := codec.NV12.PlaneLayout(1, width, height)
 	buf := make([]byte, yRows*yBytes+cRows*cBytes)
 	return &Encoder{
-		inner: e, format: format, width: width, height: height,
+		inner: e, format: format, width: width, height: height, matrix: m,
 		nv12: codec.Frame{
 			Width: width, Height: height, Format: codec.NV12,
 			Planes:  [][]byte{buf[:yRows*yBytes], buf[yRows*yBytes:]},
@@ -58,7 +59,7 @@ func (e *Encoder) Send(ctx context.Context, f *codec.Frame) error {
 		return err
 	}
 	RGBToNV12(e.nv12.Planes[0], e.nv12.Strides[0], e.nv12.Planes[1], e.nv12.Strides[1],
-		f.Planes[0], f.Strides[0], e.width, e.height, e.format == codec.BGRA)
+		f.Planes[0], f.Strides[0], e.width, e.height, e.matrix, e.format == codec.BGRA)
 	e.nv12.PTS = f.PTS
 	e.nv12.ForceKeyframe = f.ForceKeyframe
 	return e.inner.Send(ctx, &e.nv12)

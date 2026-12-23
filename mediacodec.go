@@ -437,11 +437,12 @@ func newEncoder(ctx context.Context, c candidates, cfg codec.EncoderConfig) (Enc
 func openEncoder(ctx context.Context, b codec.Backend, cfg codec.EncoderConfig) (Encoder, error) {
 	e, err := b.NewEncoder(ctx, cfg)
 	if (cfg.InputFormat == RGBA || cfg.InputFormat == BGRA) && errors.Is(err, ErrUnsupported) {
+		m := pixconv.EncoderMatrix(cfg.Codec)
 		nv12 := cfg
 		nv12.InputFormat = NV12
-		nv12.BT709 = true
+		nv12.BT709 = m == pixconv.BT709
 		if e, err = b.NewEncoder(ctx, nv12); err == nil {
-			return pixconv.WrapEncoder(e, cfg.InputFormat, cfg.Width, cfg.Height), nil
+			return pixconv.WrapEncoder(e, cfg.InputFormat, cfg.Width, cfg.Height, m), nil
 		}
 	}
 	if err != nil {
@@ -493,7 +494,7 @@ func WithTimeScale(unitsPerSecond int32) Option {
 // The backend converts where it can; for a backend that returns NV12 only
 // the frames are converted in Go, with the colour matrix and range the
 // stream declares (for a stream that declares none, BT.709 for pictures
-// larger than 704x576 and BT.601 otherwise).
+// larger than 704x576 and BT.601 otherwise; for VP8, BT.601).
 func WithOutputFormat(f PixelFormat) DecoderOption {
 	return decoderOption(func(c *codec.DecoderConfig) { c.OutputFormat = f })
 }
@@ -510,7 +511,8 @@ func WithDecodeOrder() DecoderOption {
 // NV12 (the default), RGBA or BGRA. The alpha byte of RGBA and BGRA input
 // is ignored. A backend whose encoder takes NV12 only gets RGBA and BGRA
 // frames converted in Go (BT.709, video range) and declares that matrix in
-// the stream where the encoder lets it.
+// the stream where the encoder lets it; VP8, which cannot declare one, is
+// converted with BT.601.
 func WithInputFormat(f PixelFormat) EncoderOption {
 	return encoderOption(func(c *codec.EncoderConfig) { c.InputFormat = f })
 }

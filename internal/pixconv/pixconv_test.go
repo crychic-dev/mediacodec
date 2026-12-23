@@ -11,10 +11,11 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
-// reference converts with the BT.709 video-range equations in floating
+// reference converts with the video-range equations of m in floating
 // point: luma per pixel, chroma from the mean of each 2x2 block.
-func reference(src []byte, stride, width, height int, bgr bool) (y, uv []byte) {
-	const kr, kb = 0.2126, 0.0722
+func reference(src []byte, stride, width, height int, m Matrix, bgr bool) (y, uv []byte) {
+	k := map[Matrix][2]float64{BT601: {0.299, 0.114}, BT709: {0.2126, 0.0722}}[m]
+	kr, kb := k[0], k[1]
 	kg := 1 - kr - kb
 	rgb := func(px, py int) (r, g, b float64) {
 		p := src[min(py, height-1)*stride+min(px, width-1)*4:]
@@ -54,10 +55,14 @@ func randomPicture(seed int64, stride, height int) []byte {
 }
 
 func convert(src []byte, stride, width, height int, bgr bool) (y, uv []byte) {
+	return convertMatrix(src, stride, width, height, BT709, bgr)
+}
+
+func convertMatrix(src []byte, stride, width, height int, m Matrix, bgr bool) (y, uv []byte) {
 	cw, ch := (width+1)/2, (height+1)/2
 	y = make([]byte, width*height)
 	uv = make([]byte, cw*2*ch)
-	RGBToNV12(y, width, uv, cw*2, src, stride, width, height, bgr)
+	RGBToNV12(y, width, uv, cw*2, src, stride, width, height, m, bgr)
 	return y, uv
 }
 
@@ -78,14 +83,16 @@ func TestRGBToNV12MatchesReference(t *testing.T) {
 		width, height := size[0], size[1]
 		stride := width*4 + 12
 		src := randomPicture(int64(width*height), stride, height)
-		for _, bgr := range []bool{false, true} {
-			y, uv := convert(src, stride, width, height, bgr)
-			wantY, wantUV := reference(src, stride, width, height, bgr)
-			if d := maxDiff(y, wantY); d > 1 {
-				t.Errorf("%dx%d bgr=%v: luma differs from the reference by up to %d", width, height, bgr, d)
-			}
-			if d := maxDiff(uv, wantUV); d > 1 {
-				t.Errorf("%dx%d bgr=%v: chroma differs from the reference by up to %d", width, height, bgr, d)
+		for _, m := range []Matrix{BT601, BT709} {
+			for _, bgr := range []bool{false, true} {
+				y, uv := convertMatrix(src, stride, width, height, m, bgr)
+				wantY, wantUV := reference(src, stride, width, height, m, bgr)
+				if d := maxDiff(y, wantY); d > 1 {
+					t.Errorf("%dx%d %s bgr=%v: luma differs from the reference by up to %d", width, height, m, bgr, d)
+				}
+				if d := maxDiff(uv, wantUV); d > 1 {
+					t.Errorf("%dx%d %s bgr=%v: chroma differs from the reference by up to %d", width, height, m, bgr, d)
+				}
 			}
 		}
 	}
@@ -121,7 +128,7 @@ func TestRGBToNV12LeavesPaddingAlone(t *testing.T) {
 	src := randomPicture(1, width*4, height)
 	y := bytes.Repeat([]byte{0xAA}, yStride*height)
 	uv := bytes.Repeat([]byte{0xAA}, uvStride*2)
-	RGBToNV12(y, yStride, uv, uvStride, src, width*4, width, height, false)
+	RGBToNV12(y, yStride, uv, uvStride, src, width*4, width, height, BT709, false)
 	wantY, wantUV := convert(src, width*4, width, height, false)
 	for r := 0; r < height; r++ {
 		if !bytes.Equal(y[r*yStride:r*yStride+width], wantY[r*width:(r+1)*width]) {
@@ -170,7 +177,7 @@ func TestEncoderConvertsFrames(t *testing.T) {
 	ctx := context.Background()
 	for _, format := range []codec.PixelFormat{codec.RGBA, codec.BGRA} {
 		inner := &recorder{}
-		enc := WrapEncoder(inner, format, width, height)
+		enc := WrapEncoder(inner, format, width, height, BT709)
 		stride := width*4 + 8
 		for i := 0; i < 2; i++ {
 			src := randomPicture(int64(i), stride, height)
@@ -213,7 +220,7 @@ func TestEncoderRejectsBadFrames(t *testing.T) {
 	const width, height = 16, 8
 	ctx := context.Background()
 	inner := &recorder{}
-	enc := WrapEncoder(inner, codec.RGBA, width, height)
+	enc := WrapEncoder(inner, codec.RGBA, width, height, BT709)
 	good := func() *codec.Frame {
 		return &codec.Frame{
 			Width: width, Height: height, Format: codec.RGBA,
@@ -249,6 +256,6 @@ func BenchmarkRGBToNV12_1080p(b *testing.B) {
 	uv := make([]byte, width*height/2)
 	b.SetBytes(int64(len(src)))
 	for i := 0; i < b.N; i++ {
-		RGBToNV12(y, width, uv, width, src, width*4, width, height, false)
+		RGBToNV12(y, width, uv, width, src, width*4, width, height, BT709, false)
 	}
 }

@@ -6,22 +6,42 @@
 // The conversion uses the BT.709 matrix in video range (Y 16..235, CbCr
 // 16..240), the one VideoToolbox applies to RGB input, and averages every
 // 2x2 block for the chroma sample. The backend is asked to declare the same
-// matrix in the stream (codec.EncoderConfig.BT709).
+// matrix in the stream (codec.EncoderConfig.BT709). VP8, whose bitstream
+// names no matrix, is converted with BT.601, the one its decoders apply.
 package pixconv
 
 import (
 	"runtime"
 	"sync"
+
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
-// BT.709 video-range coefficients in 16.16 fixed point. The luma row sums
-// to 219/255 and the chroma rows to zero, so white maps to 235 and every
-// grey to CbCr 128 exactly.
-const (
-	yR, yG, yB = 11966, 40254, 4064
-	uR, uG, uB = -6596, -22188, 28784
-	vR, vG, vB = 28784, -26145, -2639
+// coefficients are the video-range RGB to YCbCr equations of a matrix in
+// 16.16 fixed point. The luma row sums to 219/255 and the chroma rows to
+// zero, so white maps to 235 and every grey to CbCr 128 exactly.
+type coefficients struct {
+	yR, yG, yB int32
+	uR, uG, uB int32
+	vR, vG, vB int32
+}
 
+var (
+	bt601 = coefficients{16829, 33039, 6416, -9714, -19070, 28784, 28784, -24103, -4681}
+	bt709 = coefficients{11966, 40254, 4064, -6596, -22188, 28784, 28784, -26145, -2639}
+)
+
+// EncoderMatrix is the matrix RGB input for an encoder of c is converted
+// with: BT.601 for VP8, whose bitstream cannot name a matrix (RFC 6386,
+// section 9.2), and BT.709, which the backend declares, for the others.
+func EncoderMatrix(c codec.Codec) Matrix {
+	if c == codec.VP8 {
+		return BT601
+	}
+	return BT709
+}
+
+const (
 	yBias = 16<<16 + 1<<15
 	// Chroma works on the sum of four pixels, hence the two extra bits.
 	cShift = 18
@@ -35,17 +55,21 @@ const parallelRows = 256
 // RGBToNV12 converts a width x height picture of 4-byte pixels (rows of
 // srcStride bytes) to NV12: luma rows of yStride bytes in y and interleaved
 // CbCr rows of uvStride bytes in uv, (height+1)/2 of them, each
-// (width+1)/2 pairs long. bgr selects BGRA input instead of RGBA; the
-// fourth byte is ignored. For odd sizes the last column and row are
-// repeated.
-func RGBToNV12(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcStride, width, height int, bgr bool) {
+// (width+1)/2 pairs long, with the equations of m (BT601 or BT709). bgr
+// selects BGRA input instead of RGBA; the fourth byte is ignored. For odd
+// sizes the last column and row are repeated.
+func RGBToNV12(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcStride, width, height int, m Matrix, bgr bool) {
+	k := &bt709
+	if m == BT601 {
+		k = &bt601
+	}
 	pairs := (height + 1) / 2
 	bands := 1
 	if height >= parallelRows {
 		bands = min(runtime.GOMAXPROCS(0), pairs/(parallelRows/4))
 	}
 	if bands <= 1 {
-		convertRows(y, yStride, uv, uvStride, src, srcStride, width, height, 0, pairs, bgr)
+		convertRows(y, yStride, uv, uvStride, src, srcStride, width, height, 0, pairs, k, bgr)
 		return
 	}
 	var wg sync.WaitGroup
@@ -54,7 +78,7 @@ func RGBToNV12(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcSt
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			convertRows(y, yStride, uv, uvStride, src, srcStride, width, height, from, to, bgr)
+			convertRows(y, yStride, uv, uvStride, src, srcStride, width, height, from, to, k, bgr)
 		}()
 	}
 	wg.Wait()
@@ -62,7 +86,10 @@ func RGBToNV12(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcSt
 
 // convertRows converts the row pairs [from, to): picture rows 2*from up to
 // 2*to and the chroma rows between from and to.
-func convertRows(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcStride, width, height, from, to int, bgr bool) {
+func convertRows(y []byte, yStride int, uv []byte, uvStride int, src []byte, srcStride, width, height, from, to int, k *coefficients, bgr bool) {
+	yR, yG, yB := k.yR, k.yG, k.yB
+	uR, uG, uB := k.uR, k.uG, k.uB
+	vR, vG, vB := k.vR, k.vG, k.vB
 	ri, bi := 0, 2
 	if bgr {
 		ri, bi = 2, 0

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
@@ -297,7 +298,18 @@ func TestDecoderFollowsStreamColor(t *testing.T) {
 			{"no colour description, high definition", av1SequenceHeader(0x02), Color{BT709, false}},
 			{"smpte170m", av1SequenceHeader(0x83, 0x03, 0x03, 0x02), Color{BT601, false}},
 		}},
-		{codec.Codec("vp8"), 1280, 720, []step{
+		{codec.VP8, 1280, 720, []step{
+			{"any frame, high definition", []byte{0x10, 0x02, 0x00, 0x9d, 0x01, 0x2a, 0x00, 0x05, 0xd0, 0x02}, Color{BT601, false}},
+		}},
+		{codec.VP9, 1280, 720, []step{
+			{"inter frame first", vp9Frame(false, 0, 2, 0), Color{BT709, false}},
+			{"smpte170m key frame", vp9Frame(true, 0, 3, 0), Color{BT601, false}},
+			{"inter frame keeps it", vp9Frame(false, 0, 2, 1), Color{BT601, false}},
+			{"bt709 full range, profile 2", vp9Frame(true, 2, 2, 1), Color{BT709, true}},
+			{"unknown colour space", vp9Frame(true, 0, 0, 0), Color{BT709, false}},
+			{"truncated key frame", vp9Frame(true, 0, 3, 0)[:3], Color{BT709, false}},
+		}},
+		{codec.Codec("mpeg2"), 1280, 720, []step{
 			{"other codec", h264SPS(h264.VUI{VideoSignalTypePresent: true, ColourDescriptionPresent: true, MatrixCoefficients: 6}), Color{BT709, false}},
 		}},
 	} {
@@ -321,6 +333,29 @@ func TestDecoderFollowsStreamColor(t *testing.T) {
 			f.Release()
 		}
 	}
+}
+
+// vp9Frame writes the start of a VP9 frame's uncompressed header: a key
+// frame up to its colour description (colour space cs, colour range
+// fullRange), or an inter frame.
+func vp9Frame(key bool, profile, cs, fullRange uint64) []byte {
+	w := bitstream.NewWriter()
+	w.WriteBits(2, 2)          // frame_marker
+	w.WriteBits(profile&1, 1)  // profile_low_bit
+	w.WriteBits(profile>>1, 1) // profile_high_bit
+	w.WriteBit(0)              // show_existing_frame
+	w.WriteFlag(!key)          // frame_type
+	w.WriteBits(2, 2)          // show_frame, error_resilient_mode
+	if key {
+		w.WriteBits(0x498342, 24)
+		if profile >= 2 {
+			w.WriteBit(0)
+		}
+		w.WriteBits(cs, 3)
+		w.WriteBits(fullRange, 1)
+	}
+	w.WriteBits(0, 16)
+	return w.Bytes()
 }
 
 func TestDecoderConvertsFrames(t *testing.T) {
