@@ -15,6 +15,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
 	"github.com/crychic-dev/mediacodec/internal/mediafoundation/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
@@ -222,8 +223,11 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if d.cfg.Codec == codec.AV1 {
+	switch d.cfg.Codec {
+	case codec.AV1:
 		return d.sendAV1(p)
+	case codec.VP8, codec.VP9:
+		return d.sendVPX(p)
 	}
 	nals := annexb.Split(p.Data)
 	if len(nals) == 0 {
@@ -336,6 +340,38 @@ func (d *decoder) sendAV1(p codec.Packet) error {
 	}
 	d.needParams = false
 	return err
+}
+
+// sendVPX is Send for VP8 and VP9: a frame or superframe is one input
+// sample. The transform is configured with the size of the first key frame;
+// later size changes are the decoder's stream changes.
+func (d *decoder) sendVPX(p codec.Packet) error {
+	h, err := vpx.Parse(d.cfg.Codec, p.Data)
+	if err != nil {
+		return fmt.Errorf("%w: %v", codec.ErrInvalidData, err)
+	}
+	d.flushed = false
+	if d.waitKeyframe && !h.Keyframe {
+		return nil
+	}
+	if h.Keyframe && (h.BitDepth != 8 || !h.SubsamplingX || !h.SubsamplingY) {
+		return unsupported(d.cfg.Codec, fmt.Sprintf("%d-bit pictures (4:2:0: %v) have no NV12 form", h.BitDepth, h.SubsamplingX && h.SubsamplingY))
+	}
+	if !d.streaming {
+		if err := d.configure(h.Width, h.Height); err != nil {
+			return err
+		}
+	}
+	d.waitKeyframe = false
+	if err := d.decode(p.Data, p.PTS, h.Keyframe); err != nil {
+		return err
+	}
+	if !h.Show {
+		// No picture comes out for a frame that only refreshes a
+		// reference.
+		delete(d.inflight, toHNS(p.PTS, d.cfg.TimeScale))
+	}
+	return nil
 }
 
 func (d *decoder) decode(data []byte, pts int64, keyframe bool) error {

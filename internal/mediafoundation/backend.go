@@ -51,6 +51,10 @@ func mfCodec(c codec.Codec) (codecInfo, bool) {
 		return codecInfo{&sys.MFVideoFormat_HEVC, &sys.D3D11_DECODER_PROFILE_HEVC_VLD_MAIN}, true
 	case codec.AV1:
 		return codecInfo{&sys.MFVideoFormat_AV1, &sys.D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0}, true
+	case codec.VP8:
+		return codecInfo{&sys.MFVideoFormat_VP80, &sys.D3D11_DECODER_PROFILE_VP8_VLD}, true
+	case codec.VP9:
+		return codecInfo{&sys.MFVideoFormat_VP90, &sys.D3D11_DECODER_PROFILE_VP9_VLD_PROFILE0}, true
 	}
 	return codecInfo{}, false
 }
@@ -63,6 +67,8 @@ func extensionHint(c codec.Codec) string {
 		return " (HEVC needs the \"HEVC Video Extensions\" package)"
 	case codec.AV1:
 		return " (AV1 needs the \"AV1 Video Extension\" package)"
+	case codec.VP8, codec.VP9:
+		return " (VP8 and VP9 need the \"VP9 Video Extensions\" package)"
 	}
 	return ""
 }
@@ -294,7 +300,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 	defer dev.release()
 	adapters := sys.Adapters()
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1} {
+	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9} {
 		if err := ctx.Err(); err != nil {
 			return caps, err
 		}
@@ -317,7 +323,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 			caps = append(caps, codec.Capability{Backend: Name, Codec: c, Direction: codec.Decode, Hardware: true, Device: device})
 		}
 	}
-	for _, c := range []codec.Codec{codec.H264, codec.HEVC} {
+	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.VP8, codec.VP9} {
 		if err := ctx.Err(); err != nil {
 			return caps, err
 		}
@@ -341,7 +347,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	info, ok := mfCodec(cfg.Codec)
 	if !ok {
-		return nil, unsupported(cfg.Codec, "only h264, hevc and av1 decoding are implemented")
+		return nil, unsupported(cfg.Codec, "only h264, hevc, av1, vp8 and vp9 decoding are implemented")
 	}
 	if cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not supported; use NV12")
@@ -378,9 +384,10 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		return nil, err
 	}
 	d := newDecoder(cfg, info, dev, t, name)
-	if cfg.Codec == codec.AV1 {
-		// The AV1 decoder wants the frame size in its input type, which
-		// is known once the first sequence header arrives.
+	if cfg.Codec != codec.H264 && cfg.Codec != codec.HEVC {
+		// The AV1, VP8 and VP9 decoders want the frame size in their
+		// input type, which is known once the first sequence header or
+		// key frame arrives.
 		return d, nil
 	}
 	if err := d.configure(0, 0); err != nil {
@@ -456,7 +463,7 @@ func unsupportedEnc(c codec.Codec, reason string) error {
 func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.Encoder, error) {
 	info, ok := mfCodec(cfg.Codec)
 	if !ok || cfg.Codec == codec.AV1 {
-		return nil, unsupportedEnc(cfg.Codec, "only h264 and hevc encoding are implemented (AV1 is decoded only)")
+		return nil, unsupportedEnc(cfg.Codec, "only h264, hevc, vp8 and vp9 encoding are implemented (AV1 is decoded only)")
 	}
 	if cfg.InputFormat != codec.NV12 {
 		return nil, unsupportedEnc(cfg.Codec, "input format "+cfg.InputFormat.String()+" is not supported; use NV12")

@@ -14,6 +14,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
 	"github.com/crychic-dev/mediacodec/internal/mediafoundation/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
@@ -372,6 +373,10 @@ func (e *encoder) mfProfile() (uint32, bool, error) {
 			return 0, false, nil
 		case codec.ProfileMain:
 			return sys.EAVEncH265VProfile_Main_420_8, true, nil
+		}
+	case codec.VP8, codec.VP9:
+		if e.cfg.Profile == codec.ProfileDefault {
+			return 0, false, nil
 		}
 	}
 	return 0, false, e.unsupported("profile " + e.cfg.Profile.String() + " is not defined for " + e.cfg.Codec)
@@ -833,6 +838,13 @@ func (e *encoder) packetFromSample(sample *sys.IMFSample) (codec.Packet, error) 
 	buf.Unlock()
 	if len(data) == 0 {
 		return codec.Packet{}, &codec.BackendError{Backend: Name, Op: "read packet", Message: "encoder returned an empty sample"}
+	}
+	if e.cfg.Codec == codec.VP8 || e.cfg.Codec == codec.VP9 {
+		h, err := vpx.Parse(e.cfg.Codec, data)
+		if err != nil {
+			return codec.Packet{}, &codec.BackendError{Backend: Name, Op: "read packet", Message: "the encoder returned no " + e.cfg.Codec + " frame: " + err.Error()}
+		}
+		return codec.Packet{Data: data, PTS: pts, DTS: dts, Keyframe: h.Keyframe}, nil
 	}
 	data = e.cropSPS(data)
 	pkt := finishPacket(e.cfg.Codec, e.params, data, pts, dts)
