@@ -33,6 +33,16 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.dev.name}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: true, Device: e.dev.name}
+}
+
 // probeCodecs are the codecs with both an NVDEC and an NVENC path here;
 // decodeCodecs adds AV1, which is decoded only.
 var (

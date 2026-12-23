@@ -137,6 +137,7 @@ type (
 	Option           = codec.Option
 	UnsupportedError = codec.UnsupportedError
 	BackendError     = codec.BackendError
+	BackendInfo      = codec.BackendInfo
 )
 
 const (

@@ -217,6 +217,7 @@ func (s *source) Receive(context.Context) (*codec.Frame, error) {
 
 func (s *source) Flush(context.Context) error { s.flushed = true; return nil }
 func (s *source) Close() error                { s.closed++; return nil }
+func (s *source) Backend() codec.BackendInfo  { return codec.BackendInfo{Name: "source"} }
 
 func h264SPS(vui h264.VUI) []byte {
 	return append([]byte{0, 0, 0, 1}, h264.WriteSPS(&h264.SPS{

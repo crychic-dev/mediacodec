@@ -150,6 +150,7 @@ func (d *fakeDecoder) Receive(ctx context.Context) (*codec.Frame, error) {
 
 func (d *fakeDecoder) Flush(ctx context.Context) error { d.flushed = true; return nil }
 func (d *fakeDecoder) Close() error                    { d.closed = true; return nil }
+func (d *fakeDecoder) Backend() codec.BackendInfo      { return codec.BackendInfo{Name: "fake"} }
 
 // TestDisplayOrderMatchesTimestamps runs real elementary streams through
 // the tracker and buffer on top of a fake decoder and compares the output

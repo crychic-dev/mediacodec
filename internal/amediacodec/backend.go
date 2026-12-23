@@ -16,6 +16,16 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(d.name), Device: d.name}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(e.name), Device: e.name}
+}
+
 func unsupported(c codec.Codec, dir codec.Direction, reason string) error {
 	return &codec.UnsupportedError{Backend: Name, Codec: c, Direction: dir, Reason: reason}
 }

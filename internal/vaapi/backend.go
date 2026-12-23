@@ -21,6 +21,16 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.dpy.describe()}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: true, Device: e.dpy.describe()}
+}
+
 // h264Profiles lists the VA profiles that can decode H.264, most capable
 // first. A High-profile decoder handles Main and Constrained Baseline
 // streams too.

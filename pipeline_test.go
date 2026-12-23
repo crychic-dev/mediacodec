@@ -57,7 +57,8 @@ func (d *fakeDecoder) Flush(context.Context) error {
 	return nil
 }
 
-func (d *fakeDecoder) Close() error { return nil }
+func (d *fakeDecoder) Close() error                    { return nil }
+func (d *fakeDecoder) Backend() mediacodec.BackendInfo { return mediacodec.BackendInfo{Name: "fake"} }
 
 // fakeReader hands out n packets with PTS 0, 10, 20, ...
 type fakeReader struct {
@@ -240,7 +241,8 @@ func (e *fakeEncoder) Flush(context.Context) error {
 	return nil
 }
 
-func (e *fakeEncoder) Close() error { return nil }
+func (e *fakeEncoder) Close() error                    { return nil }
+func (e *fakeEncoder) Backend() mediacodec.BackendInfo { return mediacodec.BackendInfo{Name: "fake"} }
 
 func TestEncodeWriter(t *testing.T) {
 	ctx := context.Background()

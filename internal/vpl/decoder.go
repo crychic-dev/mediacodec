@@ -51,6 +51,7 @@ type decoder struct {
 	av1Seq    *av1.SequenceHeader
 	av1SeqOBU []byte
 
+	partial      bool // the runtime decodes partly in software
 	waitKeyframe bool
 	flushed      bool
 	closed       bool
@@ -191,7 +192,9 @@ func (d *decoder) init() error {
 		}
 		return mfxError("MFXVideoDECODE_QueryIOSurf", st)
 	}
-	switch st := sys.DecodeInit(d.ses.ses, &par); {
+	st := sys.DecodeInit(d.ses.ses, &par)
+	d.partial = st == sys.WrnPartialAcceleration
+	switch {
 	case st == sys.WrnPartialAcceleration && !d.cfg.AllowSoftware:
 		sys.DecodeClose(d.ses.ses)
 		return unsupported(c, "the GPU has no hardware decoder for this stream")

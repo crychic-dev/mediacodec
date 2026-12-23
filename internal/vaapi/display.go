@@ -227,6 +227,9 @@ func (d *display) encodeSurfaceLimits(profile, entrypoint int32) (alignW, alignH
 	return
 }
 
+// describe names the driver and the render node, for BackendInfo.Device.
+func (d *display) describe() string { return d.vendor + " (" + d.path + ")" }
+
 func (d *display) close() {
 	if d.dpy != 0 {
 		sys.Terminate(d.dpy)

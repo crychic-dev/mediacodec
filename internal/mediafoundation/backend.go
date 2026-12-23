@@ -26,6 +26,17 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder. The decoder transforms always run on
+// Direct3D 11.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.name}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !e.software, Device: e.name}
+}
+
 // codecInfo maps a codec to its Media Foundation subtype and DXVA profile.
 type codecInfo struct {
 	subtype *sys.GUID
@@ -465,10 +476,12 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 	if err != nil {
 		return nil, err
 	}
+	software := false
 	if len(cands) == 0 && cfg.AllowSoftware {
 		if cands, err = enumerateEncoders(info.subtype, false); err != nil {
 			return nil, err
 		}
+		software = true
 	}
 	if len(cands) == 0 {
 		if cfg.AllowSoftware {
@@ -485,6 +498,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 			continue
 		}
 		e := newEncoder(cfg, info, t, cand.name, cand.vendor)
+		e.software = software
 		err := e.configure()
 		if err == nil {
 			return e, nil

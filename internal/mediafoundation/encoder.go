@@ -30,6 +30,8 @@ type encoder struct {
 	cfg  codec.EncoderConfig
 	info codecInfo
 	name string
+	// software is set for a Microsoft software MFT.
+	software bool
 
 	transform *sys.IMFTransform
 	events    *sys.IMFMediaEventGenerator

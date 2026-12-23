@@ -55,6 +55,9 @@ func (d *Decoder) OutputsDisplayOrder() bool {
 	return ok && o.OutputsDisplayOrder()
 }
 
+// Backend implements codec.Decoder for the decoder underneath.
+func (d *Decoder) Backend() codec.BackendInfo { return d.inner.Backend() }
+
 // Send implements codec.Decoder.
 func (d *Decoder) Send(ctx context.Context, p codec.Packet) error {
 	if d.closed {

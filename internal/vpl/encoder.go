@@ -55,6 +55,7 @@ type encoder struct {
 	frameOrder    uint32
 	forceNext     bool
 	needReset     bool
+	partial       bool // the runtime encodes partly in software
 	flushed       bool
 	closed        bool
 }
@@ -97,6 +98,7 @@ func (e *encoder) start() error {
 	case st < 0:
 		return mfxError("MFXVideoENCODE_Init", st)
 	}
+	e.partial = st == sys.WrnPartialAcceleration
 	e.running = true
 
 	got, err := e.queryState()

@@ -15,6 +15,17 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder. Without AllowSoftware the codec is
+// configured to require hardware acceleration; with it the browser picks.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !d.cfg.AllowSoftware}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !e.cfg.AllowSoftware}
+}
+
 // decoderConfig is a VideoDecoderConfig without a description: the chunks
 // are Annex-B (or AV1 temporal units) with their parameter sets in-band.
 func decoderConfig(codecString string, allowSoftware bool) map[string]any {

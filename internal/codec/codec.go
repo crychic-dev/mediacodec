@@ -336,6 +336,8 @@ type Decoder interface {
 	// Close releases backend resources. Frames already returned stay valid
 	// until their own Release.
 	Close() error
+	// Backend reports the backend that decodes.
+	Backend() BackendInfo
 }
 
 // Encoder turns Frames into Packets.
@@ -360,6 +362,21 @@ type Encoder interface {
 	Flush(ctx context.Context) error
 	// Close releases backend resources. Packets already returned stay valid.
 	Close() error
+	// Backend reports the backend that encodes.
+	Backend() BackendInfo
+}
+
+// BackendInfo describes the backend behind a decoder or an encoder.
+type BackendInfo struct {
+	// Name is the backend's name as Capability.Backend reports it.
+	Name string
+	// Hardware is true when the backend is known to run on a hardware
+	// engine. A backend that was allowed the operating system's software
+	// codec and cannot tell which one the system picked reports false.
+	Hardware bool
+	// Device names the GPU, transform or codec as the system reports it,
+	// as in Capability.Device. Empty when the backend does not say.
+	Device string
 }
 
 var (

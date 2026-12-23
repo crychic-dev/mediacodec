@@ -15,6 +15,17 @@ type Backend struct{}
 // Name implements codec.Backend.
 func (Backend) Name() string { return Name }
 
+// Backend implements codec.Decoder. A runtime that reported partial
+// acceleration runs part of the work in software.
+func (d *decoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !d.partial, Device: d.ses.describe()}
+}
+
+// Backend implements codec.Encoder.
+func (e *encoder) Backend() codec.BackendInfo {
+	return codec.BackendInfo{Name: Name, Hardware: !e.partial, Device: e.ses.describe()}
+}
+
 // probeCodecs are the codecs with both a decode and an encode path here;
 // decodeCodecs adds AV1, which is decoded only.
 var (
