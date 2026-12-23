@@ -10,7 +10,7 @@ import (
 	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
-// PacketSource reads the AV1 track as a stream of packets: a
+// PacketSource reads the video track as a stream of packets: a
 // mediaformat.PacketSeeker, usable with mediacodec.DecodeReader. Seeking
 // goes through the keyframes of the index.
 type PacketSource struct {

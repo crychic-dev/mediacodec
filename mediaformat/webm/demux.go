@@ -1,10 +1,11 @@
 // Package webm reads and writes WebM files, turning their blocks into
 // packets and back. WebM is the Matroska subset of
-// the web; this package handles its AV1 video ("V_AV1") and Opus audio
-// ("A_OPUS") tracks, the pair browsers record and play everywhere, and
-// leaves the rest (VP8, VP9, Vorbis) alone.
+// the web; this package reads its AV1, VP8 and VP9 video ("V_AV1",
+// "V_VP8", "V_VP9") and Opus audio ("A_OPUS") tracks, writes AV1 and
+// Opus, the pair browsers record and play everywhere, and leaves the
+// rest (Vorbis) alone.
 //
-// The Demuxer indexes every frame of the AV1 and Opus tracks when it opens
+// The Demuxer indexes every frame of the video and Opus tracks when it opens
 // a file, so it needs neither Cues nor known element sizes: the files a
 // browser's MediaRecorder leaves behind (one Segment and Clusters of
 // unknown size, no Cues) open and seek like any other, and a file cut off
@@ -80,7 +81,7 @@ type frame struct {
 	given bool
 }
 
-// VideoTrack is the AV1 track of a file.
+// VideoTrack is the video track of a file: AV1, VP8 or VP9.
 type VideoTrack struct {
 	*Track
 	Codec  mediaformat.Codec
@@ -130,7 +131,7 @@ func Open(path string) (*Demuxer, error) {
 	return d, nil
 }
 
-// NewDemuxer parses the header of rs and indexes its AV1 and Opus frames.
+// NewDemuxer parses the header of rs and indexes its video and Opus frames.
 // Frame data is read on demand, so rs must stay open while the Demuxer is
 // used. The file is taken to start at the current position of rs.
 func NewDemuxer(rs io.ReadSeeker) (*Demuxer, error) {
@@ -158,7 +159,7 @@ func NewDemuxer(rs io.ReadSeeker) (*Demuxer, error) {
 		for i, t := range d.tracks {
 			ids[i] = t.CodecID
 		}
-		return nil, fmt.Errorf("webm: no AV1 or Opus track (the file has %v)", ids)
+		return nil, fmt.Errorf("webm: no AV1, VP8, VP9 or Opus track (the file has %v)", ids)
 	}
 	return d, nil
 }
@@ -333,7 +334,7 @@ func (d *Demuxer) parseTracks(b []byte) error {
 		}
 		d.tracks = append(d.tracks, t)
 		switch {
-		case d.video == nil && t.Type == trackVideo && t.CodecID == "V_AV1" && !t.encoded:
+		case d.video == nil && t.Type == trackVideo && videoCodecs[t.CodecID] != "" && !t.encoded:
 			d.video = newVideoTrack(t)
 		case d.audio == nil && t.Type == trackAudio && t.CodecID == "A_OPUS" && !t.encoded:
 			d.audio = newAudioTrack(t)
@@ -424,10 +425,18 @@ func (t *Track) parseAudio(b []byte) error {
 	return nil
 }
 
+// videoCodecs maps the Matroska codec IDs of the video tracks this
+// package reads to their codecs.
+var videoCodecs = map[string]mediaformat.Codec{
+	"V_AV1": mediaformat.AV1,
+	"V_VP8": mediaformat.VP8,
+	"V_VP9": mediaformat.VP9,
+}
+
 func newVideoTrack(t *Track) *VideoTrack {
-	v := &VideoTrack{Track: t, Codec: mediaformat.AV1, Width: t.width, Height: t.height}
+	v := &VideoTrack{Track: t, Codec: videoCodecs[t.CodecID], Width: t.width, Height: t.height}
 	// av1C: four bytes of fields, then the configuration OBUs.
-	if len(t.CodecPrivate) > 4 {
+	if v.Codec == mediaformat.AV1 && len(t.CodecPrivate) > 4 {
 		if obus, err := av1.Split(t.CodecPrivate[4:]); err == nil {
 			for _, o := range obus {
 				if o.Type == av1.OBUSequenceHeader {
@@ -761,7 +770,8 @@ func (d *Demuxer) Close() error {
 	return nil
 }
 
-// Video returns the AV1 track, or nil when the file has none.
+// Video returns the video track (the first AV1, VP8 or VP9 one), or nil
+// when the file has none.
 func (d *Demuxer) Video() *VideoTrack { return d.video }
 
 // Audio returns the Opus track, or nil when the file has none.
@@ -855,9 +865,10 @@ func (v *VideoTrack) units(ticks int64) int64 {
 	return ticks
 }
 
-// Packet reads frame i as a decoder packet: one temporal unit, with the
-// sequence header of the track's configuration in front of a keyframe
-// that does not carry its own. PTS and DTS are in units of TimeScale.
+// Packet reads frame i as a decoder packet: for AV1 one temporal unit,
+// with the sequence header of the track's configuration in front of a
+// keyframe that does not carry its own; for VP8 one frame and for VP9 one
+// frame or superframe, as stored. PTS and DTS are in units of TimeScale.
 func (v *VideoTrack) Packet(i int) (mediaformat.Packet, error) {
 	data, err := v.read(i)
 	if err != nil {

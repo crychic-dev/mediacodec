@@ -204,6 +204,65 @@ func checkAgainstProbe(t *testing.T, d *webm.Demuxer, path string, audio bool) {
 	}
 }
 
+// TestDemuxVPX reads VP8 and VP9 tracks (VP9 with hidden alt-ref frames
+// in superframes) and compares every packet with ffprobe's.
+func TestDemuxVPX(t *testing.T) {
+	fftest.RequireFFmpeg(t)
+	for _, c := range []struct {
+		codec   mediaformat.Codec
+		encoder string
+		args    []string
+	}{
+		{mediaformat.VP8, "libvpx", nil},
+		{mediaformat.VP9, "libvpx-vp9", []string{"-auto-alt-ref", "1", "-lag-in-frames", "16"}},
+	} {
+		t.Run(c.codec, func(t *testing.T) {
+			if !fftest.HasEncoder(t, c.encoder) {
+				t.Skipf("ffmpeg has no %s encoder", c.encoder)
+			}
+			path := filepath.Join(t.TempDir(), "in.webm")
+			args := []string{"-hide_banner", "-loglevel", "error", "-y",
+				"-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-t", "2",
+				"-c:v", c.encoder, "-b:v", "500k", "-g", "20"}
+			args = append(append(args, c.args...), path)
+			if out, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
+				t.Fatalf("ffmpeg: %v\n%s", err, out)
+			}
+			d, err := webm.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer d.Close()
+			v := d.Video()
+			if v == nil || v.Codec != c.codec || v.Width != 320 || v.Height != 240 {
+				t.Fatalf("video track %+v, want %s 320x240", v, c.codec)
+			}
+			ref := probePackets(t, path, "v:0")
+			got := readAll(t, v.PacketSource())
+			if len(got) != len(ref) {
+				t.Fatalf("%d packets, ffprobe sees %d", len(got), len(ref))
+			}
+			keys := 0
+			for i, p := range got {
+				r := ref[i]
+				if p.PTS != r.PTS || p.Keyframe != r.Key || md5Hash(p.Data) != r.Hash {
+					t.Fatalf("packet %d: pts %d key %v, ffprobe pts %d key %v (same data: %v)",
+						i, p.PTS, p.Keyframe, r.PTS, r.Key, md5Hash(p.Data) == r.Hash)
+				}
+				if p.Keyframe {
+					keys++
+				}
+			}
+			if keys < 3 {
+				t.Errorf("%d keyframes, want one every 20 frames", keys)
+			}
+			if k := v.KeyframeAtOrBefore(time.Second); k < 0 || !got[k].Keyframe || got[k].PTS > 1000 {
+				t.Errorf("KeyframeAtOrBefore(1s) = %d", k)
+			}
+		})
+	}
+}
+
 // TestDemuxTruncated opens a file cut off in the middle, as a recording
 // that was interrupted leaves it, and reads the frames that are whole.
 func TestDemuxTruncated(t *testing.T) {

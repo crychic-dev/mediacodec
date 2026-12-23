@@ -187,8 +187,8 @@ Alpha is 255 on output and ignored on input.
 - The codec API does not parse containers. The package
   `github.com/crychic-dev/mediacodec/mediaformat` does, in pure Go and
   without a dependency: `mediaformat/mp4` reads and writes MP4 files (see
-  [MP4 files](#mp4-files)), `mediaformat/webm` WebM files with AV1 and
-  Opus (see [WebM files](#webm-files)), `mediaformat/ogg` Ogg Opus,
+  [MP4 files](#mp4-files)), `mediaformat/webm` WebM files with AV1,
+  VP8, VP9 and Opus (see [WebM files](#webm-files)), `mediaformat/ogg` Ogg Opus,
   `mediaformat/ivf` and `mediaformat/adts` the raw formats and
   `mediaformat/annexb` Annex-B byte streams. `Packet`, `Codec` and the
   packet interfaces of this package are `mediaformat`'s, so a demuxed
@@ -455,9 +455,11 @@ What the package takes care of:
 
 `github.com/crychic-dev/mediacodec/mediaformat/webm` reads and writes
 WebM, the Matroska subset of the web, for the pair every browser records
-and plays: AV1 video (`V_AV1`) and Opus audio (`A_OPUS`). It is written
-from the Matroska and WebM specifications without a dependency; VP8, VP9
-and Vorbis tracks are listed by `Demuxer.Tracks` but not read.
+and plays: AV1 video (`V_AV1`) and Opus audio (`A_OPUS`). The demuxer
+also reads VP8 (`V_VP8`) and VP9 (`V_VP9`) video, one frame or
+superframe per packet as stored. It is written from the Matroska and WebM
+specifications without a dependency; Vorbis tracks are listed by
+`Demuxer.Tracks` but not read.
 
 ```go
 d, _ := webm.Open("movie.webm")
@@ -481,7 +483,7 @@ library does not write.)
 
 What the package takes care of:
 
-- The demuxer indexes every AV1 and Opus frame when it opens the file
+- The demuxer indexes every video and Opus frame when it opens the file
   instead of trusting `Cues`, so the files a browser's `MediaRecorder`
   leaves behind (Segment and Clusters of unknown size, no Cues, no
   duration) open and seek like any other, and a file cut off while it
