@@ -102,11 +102,11 @@ type decodedFrame struct {
 
 // splitStream splits an elementary stream into the packets a decoder
 // consumes: Annex-B access units for H.264 and HEVC, IVF frames (temporal
-// units) for AV1.
+// units) for AV1 and IVF frames for VP8 and VP9.
 func splitStream(t *testing.T, c mediacodec.Codec, stream []byte) [][]byte {
 	t.Helper()
 	var out [][]byte
-	if c == mediacodec.AV1 {
+	if c == mediacodec.AV1 || c == mediacodec.VP8 || c == mediacodec.VP9 {
 		r, err := ivf.NewReader(bytes.NewReader(stream))
 		if err != nil {
 			t.Fatalf("ivf: %v", err)

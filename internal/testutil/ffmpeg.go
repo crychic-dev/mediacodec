@@ -87,6 +87,8 @@ func GenerateStreamBFrames(t testing.TB, c codec.Codec, width, height, frames, b
 		// through show_existing_frame), whatever bframes says; the stream is
 		// an IVF file of temporal units.
 		return Stream{Path: GenerateAV1(t, width, height, frames), Codec: c, Width: width, Height: height, Frames: frames}
+	case codec.VP8, codec.VP9:
+		return Stream{Path: GenerateVPX(t, c, width, height, frames), Codec: c, Width: width, Height: height, Frames: frames}
 	default:
 		t.Fatalf("no generator for %s", c)
 	}

@@ -54,6 +54,39 @@ func GenerateAV1(t testing.TB, width, height, frames int, extra ...string) strin
 	return path
 }
 
+// GenerateVPX encodes a synthetic test pattern with libvpx in two passes
+// into an IVF file: a keyframe every 25 frames and hidden alternate
+// reference frames (VP8: packets of their own; VP9: superframes with the
+// frame that follows). It skips the test when ffmpeg lacks the encoder.
+func GenerateVPX(t testing.TB, c codec.Codec, width, height, frames int) string {
+	t.Helper()
+	ffmpeg := RequireFFmpeg(t)
+	encoder := map[codec.Codec]string{codec.VP8: "libvpx", codec.VP9: "libvpx-vp9"}[c]
+	if !HasEncoder(t, encoder) {
+		t.Skipf("ffmpeg has no %s encoder", encoder)
+	}
+	dir := TempDir(t)
+	path := filepath.Join(dir, fmt.Sprintf("test_%s_%dx%d_%d.ivf", c, width, height, frames))
+	for _, pass := range []string{"1", "2"} {
+		out := path
+		if pass == "1" {
+			out = filepath.Join(dir, "pass1.ivf")
+		}
+		cmd := Command(ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+			"-f", "lavfi", "-i", fmt.Sprintf("testsrc2=size=%dx%d:rate=30", width, height),
+			"-frames:v", fmt.Sprint(frames), "-pix_fmt", "yuv420p",
+			"-c:v", encoder, "-b:v", "500k", "-g", "25", "-auto-alt-ref", "1", "-lag-in-frames", "16",
+			"-deadline", "good", "-cpu-used", "4", "-pass", pass, "-passlogfile", filepath.Join(dir, "vpx"),
+			"-f", "ivf", out)
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("ffmpeg generate failed: %v\n%s", err, stderr.String())
+		}
+	}
+	return path
+}
+
 // GenerateAV1With encodes a synthetic test pattern into an IVF file with the
 // named ffmpeg AV1 encoder (libaom-av1, libsvtav1, librav1e) and the given
 // output options, for streams that exercise particular coding tools. It
@@ -115,7 +148,7 @@ func containerFormat(c codec.Codec) string {
 		return "h264"
 	case codec.HEVC:
 		return "hevc"
-	case codec.AV1:
+	case codec.AV1, codec.VP8, codec.VP9:
 		return "ivf"
 	}
 	panic("no container format for " + c)

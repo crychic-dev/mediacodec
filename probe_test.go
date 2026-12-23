@@ -20,6 +20,24 @@ func TestProbe(t *testing.T) {
 	for _, c := range caps {
 		t.Logf("%s %s %s hardware=%v", c.Backend, c.Codec, c.Direction, c.Hardware)
 	}
+	// The Go backends come last, on every platform, in software.
+	platform := caps
+	for i, c := range caps {
+		if c.Backend == "govpx" {
+			platform = caps[:i]
+			break
+		}
+	}
+	goCaps := caps[len(platform):]
+	if len(goCaps) != 4 {
+		t.Errorf("Probe lists %d govpx capabilities after the platform's, want VP8 and VP9 both ways", len(goCaps))
+	}
+	for _, c := range goCaps {
+		if c.Backend != "govpx" || c.Hardware || (c.Codec != mediacodec.VP8 && c.Codec != mediacodec.VP9) {
+			t.Errorf("unexpected capability among the Go backend's: %+v", c)
+		}
+	}
+	caps = platform
 	switch {
 	case runtime.GOOS == "darwin" && runtime.GOARCH == "arm64":
 		type key struct {
@@ -87,7 +105,7 @@ func TestUnsupportedCodec(t *testing.T) {
 	// unsupported wherever Probe lists no hardware for it (an Apple chip
 	// older than the M3, a GPU without an AV1 decoder), and AV1 encoding
 	// everywhere.
-	unknown := mediacodec.Codec("vp8")
+	unknown := mediacodec.Codec("mpeg2")
 	_, err := mediacodec.NewDecoder(ctx, unknown)
 	if err == nil {
 		t.Fatal("expected an error for decoding an unknown codec")

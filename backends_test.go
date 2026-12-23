@@ -45,6 +45,79 @@ func TestPlatformBackendsRejectVPX(t *testing.T) {
 	}
 }
 
+// TestBackendsEnvSelectsGo checks that MEDIACODEC_BACKENDS names the Go
+// backend like any other: alone, it leaves the platform backends out.
+func TestBackendsEnvSelectsGo(t *testing.T) {
+	t.Setenv(backendsEnv, "govpx")
+	ctx := context.Background()
+	c := backends()
+	if len(c.platform) != 0 || len(c.pureGo) != 1 || c.pureGo[0].Name() != "govpx" {
+		t.Fatalf("backends: %d platform, Go %v", len(c.platform), c.pureGo)
+	}
+	caps, err := Probe(ctx)
+	if err != nil || len(caps) != 4 {
+		t.Fatalf("Probe = %+v, %v; want govpx's four capabilities", caps, err)
+	}
+	for _, cap := range caps {
+		if cap.Backend != "govpx" || cap.Hardware {
+			t.Errorf("capability %+v, want govpx without hardware", cap)
+		}
+	}
+	dec, err := NewDecoder(ctx, VP8)
+	if err != nil {
+		t.Fatalf("NewDecoder: %v", err)
+	}
+	defer dec.Close()
+	if b := dec.Backend(); b.Name != "govpx" || b.Hardware {
+		t.Errorf("decoder backend %+v, want govpx", b)
+	}
+	if _, err := NewEncoder(ctx, H264, 64, 48); !isRefusal(err, "govpx", "only vp8 and vp9 are implemented") {
+		t.Errorf("h264 with govpx alone: %v, want govpx's refusal", err)
+	}
+}
+
+// TestFailingPlatformBackendFallsThroughToGo opens VP8 with a platform
+// backend that fails with a native error in front of the Go backend.
+func TestFailingPlatformBackendFallsThroughToGo(t *testing.T) {
+	ctx := context.Background()
+	boom := &BackendError{Backend: "broken", Op: "open", Status: -1}
+	broken := &fakeBackend{namedBackend: "broken", failure: boom}
+	c := candidates{platform: []codec.Backend{broken}, pureGo: codec.GoBackends()}
+	enc, err := newEncoder(ctx, c, codec.EncoderConfig{Codec: VP8, Width: 64, Height: 48, InputFormat: NV12, TimeScale: DefaultTimeScale, RateControl: VBR})
+	if err != nil {
+		t.Fatalf("newEncoder: %v", err)
+	}
+	defer enc.Close()
+	if b := enc.Backend(); b.Name != "govpx" {
+		t.Fatalf("encoder backend %+v, want govpx", b)
+	}
+	if len(broken.asked) != 2 {
+		t.Errorf("the platform backend was asked %d times, want once per pass", len(broken.asked))
+	}
+	pix := make([]byte, NV12.FrameSize(64, 48))
+	if err := enc.Send(ctx, &Frame{Width: 64, Height: 48, Format: NV12, Planes: [][]byte{pix[:64*48], pix[64*48:]}, Strides: []int{64, 64}}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	p, err := enc.Receive(ctx)
+	if err != nil || !p.Keyframe {
+		t.Fatalf("Receive = %+v, %v; want a key frame", p, err)
+	}
+	dec, err := newDecoder(ctx, c, codec.DecoderConfig{Codec: VP8, OutputFormat: NV12, TimeScale: DefaultTimeScale, DisplayOrder: true})
+	if err != nil {
+		t.Fatalf("newDecoder: %v", err)
+	}
+	defer dec.Close()
+	if b := dec.Backend(); b.Name != "govpx" {
+		t.Fatalf("decoder backend %+v, want govpx", b)
+	}
+	if err := dec.Send(ctx, p); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if f, err := dec.Receive(ctx); err != nil || f.Width != 64 || f.Height != 48 {
+		t.Fatalf("Receive = %+v, %v", f, err)
+	}
+}
+
 // TestSelectBackends checks the MEDIACODEC_BACKENDS list: it filters and
 // reorders the registered backends and ignores unknown names.
 func TestSelectBackends(t *testing.T) {
