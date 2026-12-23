@@ -1,6 +1,7 @@
 package audiocodec_test
 
 import (
+	"bytes"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -32,11 +33,12 @@ func openOpusEncoder(t *testing.T, backend string, opts ...audiocodec.EncoderOpt
 	return enc
 }
 
-// writeOgg stores Opus packets as an Ogg Opus file for ffmpeg.
+// writeOgg stores Opus packets as an Ogg Opus file for ffmpeg, on the
+// host when the test runs in a browser.
 func writeOgg(t *testing.T, format audiocodec.Format, packets []audiocodec.Packet) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "out.opus")
-	w, err := ogg.Create(path, mediaformat.AudioFormat(format), 48000)
+	var file bytes.Buffer
+	w, err := ogg.NewWriter(&file, mediaformat.AudioFormat(format), 48000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +50,8 @@ func writeOgg(t *testing.T, format audiocodec.Format, packets []audiocodec.Packe
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
+	path := filepath.Join(testutil.TempDir(t), "out.opus")
+	testutil.WriteFile(t, path, file.Bytes())
 	return path
 }
 
@@ -218,11 +222,10 @@ func TestGopusMatchesLibopus(t *testing.T) {
 
 	pcm := testutil.AudioSignal(rate, channels, rate)
 	path := testutil.EncodeAudio(t, pcm, rate, channels, "in.opus", "-c:a", "libopus", "-b:a", "96k")
-	r, err := ogg.Open(path)
+	r, err := ogg.NewReader(bytes.NewReader(testutil.ReadFile(t, path)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
 	var packets []audiocodec.Packet
 	for {
 		p, err := r.ReadPacket()
