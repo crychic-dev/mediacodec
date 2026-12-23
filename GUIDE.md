@@ -187,8 +187,8 @@ Alpha is 255 on output and ignored on input.
 - The codec API does not parse containers. The package
   `github.com/crychic-dev/mediacodec/mediaformat` does, in pure Go and
   without a dependency: `mediaformat/mp4` reads and writes MP4 files (see
-  [MP4 files](#mp4-files)), `mediaformat/webm` WebM files with AV1,
-  VP8, VP9 and Opus (see [WebM files](#webm-files)), `mediaformat/ogg` Ogg Opus,
+  [MP4 files](#mp4-files)), `mediaformat/webm` WebM and Matroska files
+  with AV1, VP8, VP9, H.264, HEVC and Opus (see [WebM files](#webm-files)), `mediaformat/ogg` Ogg Opus,
   `mediaformat/ivf` and `mediaformat/adts` the raw formats and
   `mediaformat/annexb` Annex-B byte streams. `Packet`, `Codec` and the
   packet interfaces of this package are `mediaformat`'s, so a demuxed
@@ -457,7 +457,12 @@ What the package takes care of:
 WebM, the Matroska subset of the web, for the pair every browser records
 and plays: AV1 video (`V_AV1`) and Opus audio (`A_OPUS`). The demuxer
 also reads VP8 (`V_VP8`) and VP9 (`V_VP9`) video, one frame or
-superframe per packet as stored. It is written from the Matroska and WebM
+superframe per packet as stored, and the H.264 and HEVC video of Matroska
+files (`V_MPEG4/ISO/AVC`, `V_MPEGH/ISO/HEVC`), as Annex-B access units
+with the parameter sets of `CodecPrivate` in front of keyframes and in
+the file's decode order (Matroska stores no decode times, so each packet's
+DTS is the presentation time of its rank, moved back by the reordering
+delay). It is written from the Matroska and WebM
 specifications without a dependency; Vorbis tracks are listed by
 `Demuxer.Tracks` but not read.
 

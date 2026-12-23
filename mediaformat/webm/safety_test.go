@@ -32,6 +32,27 @@ func buildFile(clusters ...[]byte) []byte {
 	return append(b, seg...)
 }
 
+// buildVideoFile assembles a Matroska file with one video track (number
+// 1) of the codec and configuration given and the given Cluster payloads.
+func buildVideoFile(codecID string, private []byte, clusters ...[]byte) []byte {
+	b := appendElement(nil, idEBML, appendString(nil, idDocType, "matroska"))
+	var seg []byte
+	seg = appendElement(seg, idInfo, appendUint(nil, idTimestScale, tickNs))
+	entry := appendUint(nil, idTrackNumber, 1)
+	entry = appendUint(entry, idTrackType, trackVideo)
+	entry = appendString(entry, idCodecID, codecID)
+	entry = appendElement(entry, idCodecPrivate, private)
+	seg = appendElement(seg, idTracks, appendElement(nil, idTrackEntry, entry))
+	for _, c := range clusters {
+		seg = appendElement(seg, idCluster, c)
+	}
+	return appendElement(b, idSegment, seg)
+}
+
+// avcC is an avcC record with 4-byte NAL unit lengths and one SPS and one
+// PPS of a few bytes.
+var avcC = []byte{1, 0x42, 0, 0x1E, 0xFF, 0xE1, 0, 4, 0x67, 0x42, 0, 0x1E, 1, 0, 2, 0x68, 0xCE}
+
 // opusPacket is a 20 ms CELT packet of n bytes whose payload bytes are v.
 func opusPacket(n int, v byte) []byte {
 	p := bytes.Repeat([]byte{v}, n)
@@ -105,6 +126,34 @@ func TestHostileFiles(t *testing.T) {
 	}
 }
 
+// TestHostileAVC checks the H.264 track of a Matroska file: a broken avcC
+// leaves the track unread, and a block whose NAL unit length runs past it
+// fails to read instead of reaching past the frame.
+func TestHostileAVC(t *testing.T) {
+	var cluster []byte
+	cluster = appendUint(cluster, idTimestamp, 0)
+	cluster = append(cluster, simpleBlock(0, 0x80, nil, []byte{0, 0, 0, 9, 0x65, 1, 2})...)
+	cluster = append(cluster, simpleBlock(33, 0x00, nil, []byte{0, 0, 0, 3, 0x41, 1, 2})...)
+	if _, err := NewDemuxer(bytes.NewReader(buildVideoFile("V_MPEG4/ISO/AVC", avcC[:9], cluster))); err == nil {
+		t.Error("a truncated avcC was accepted")
+	}
+	d, err := NewDemuxer(bytes.NewReader(buildVideoFile("V_MPEG4/ISO/AVC", avcC, cluster)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := d.Video()
+	if v == nil || v.Codec != "h264" || v.FrameCount() != 2 {
+		t.Fatalf("video track %+v", v)
+	}
+	if _, err := v.Packet(0); err == nil {
+		t.Error("a NAL unit length past the block was accepted")
+	}
+	p, err := v.Packet(1)
+	if err != nil || !bytes.Equal(p.Data, []byte{0, 0, 0, 1, 0x41, 1, 2}) {
+		t.Errorf("Packet(1) = % x, %v", p.Data, err)
+	}
+}
+
 func TestMaxFrames(t *testing.T) {
 	var cluster []byte
 	cluster = appendUint(cluster, idTimestamp, 0)
@@ -135,10 +184,24 @@ func FuzzDemuxer(f *testing.F) {
 	cluster = appendUint(cluster, idTimestamp, 0)
 	cluster = append(cluster, simpleBlock(0, 0x82, []byte{1, 20}, opusPacket(20, 1), opusPacket(30, 2))...)
 	f.Add(buildFile(cluster))
+	var video []byte
+	video = appendUint(video, idTimestamp, 0)
+	video = append(video, simpleBlock(0, 0x80, nil, []byte{0, 0, 0, 3, 0x65, 1, 2})...)
+	video = append(video, simpleBlock(66, 0x00, nil, []byte{0, 0, 0, 3, 0x41, 1, 2})...)
+	video = append(video, simpleBlock(33, 0x00, nil, []byte{0, 0, 0, 3, 0x01, 1, 2})...)
+	f.Add(buildVideoFile("V_MPEG4/ISO/AVC", avcC, video))
+	f.Add(buildVideoFile("V_VP9", nil, video))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		d, err := NewDemuxer(bytes.NewReader(data))
 		if err != nil {
 			return
+		}
+		if v := d.Video(); v != nil {
+			for i := range v.FrameCount() {
+				v.Packet(i) // a broken NAL unit length is an error, not a panic
+			}
+			v.PacketSource().SeekKeyframe(time.Second)
+			v.Length()
 		}
 		if a := d.Audio(); a != nil {
 			src := a.PacketSource()

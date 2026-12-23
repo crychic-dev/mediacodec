@@ -263,6 +263,74 @@ func TestDemuxVPX(t *testing.T) {
 	}
 }
 
+// TestDemuxMatroskaAVC reads H.264 and HEVC tracks with B-frames from
+// Matroska files: packets in file order with ffprobe's timestamps and
+// keyframes, Annex-B data of the stored size (start codes replace the
+// 4-byte lengths), and decode times that ascend and never pass the
+// presentation times.
+func TestDemuxMatroskaAVC(t *testing.T) {
+	fftest.RequireFFmpeg(t)
+	for _, c := range []struct {
+		codec   mediaformat.Codec
+		encoder string
+		args    []string
+	}{
+		{mediaformat.H264, "libx264", []string{"-bf", "3", "-x264-params", "keyint=20:min-keyint=20:scenecut=0"}},
+		{mediaformat.HEVC, "libx265", []string{"-x265-params", "keyint=20:min-keyint=20:scenecut=0:bframes=3:log-level=error"}},
+	} {
+		t.Run(c.codec, func(t *testing.T) {
+			if !fftest.HasEncoder(t, c.encoder) {
+				t.Skipf("ffmpeg has no %s encoder", c.encoder)
+			}
+			path := filepath.Join(t.TempDir(), "in.mkv")
+			args := []string{"-hide_banner", "-loglevel", "error", "-y",
+				"-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-t", "2",
+				"-pix_fmt", "yuv420p", "-c:v", c.encoder}
+			args = append(append(args, c.args...), path)
+			if out, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
+				t.Fatalf("ffmpeg: %v\n%s", err, out)
+			}
+			d, err := webm.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer d.Close()
+			v := d.Video()
+			if v == nil || v.Codec != c.codec || v.Width != 320 || v.Height != 240 {
+				t.Fatalf("video track %+v, want %s 320x240", v, c.codec)
+			}
+			ref := probePackets(t, path, "v:0")
+			got := readAll(t, v.PacketSource())
+			if len(got) != len(ref) {
+				t.Fatalf("%d packets, ffprobe sees %d", len(got), len(ref))
+			}
+			reordered := false
+			for i, p := range got {
+				r := ref[i]
+				if p.PTS != r.PTS || p.Keyframe != r.Key {
+					t.Fatalf("packet %d: pts %d key %v, ffprobe pts %d key %v", i, p.PTS, p.Keyframe, r.PTS, r.Key)
+				}
+				if !bytes.HasPrefix(p.Data, []byte{0, 0, 0, 1}) || !p.Keyframe && len(p.Data) != r.Size {
+					t.Fatalf("packet %d: %d bytes starting % x, ffprobe %d bytes", i, len(p.Data), p.Data[:4], r.Size)
+				}
+				if p.DTS > p.PTS || i > 0 && p.DTS <= got[i-1].DTS {
+					t.Fatalf("packet %d: dts %d pts %d after dts %d", i, p.DTS, p.PTS, got[i-1].DTS)
+				}
+				reordered = reordered || i > 0 && p.PTS < got[i-1].PTS
+			}
+			if !reordered {
+				t.Error("no packet is reordered; the test wants B-frames")
+			}
+			if k := v.KeyframeAtOrBefore(time.Second); k < 0 || !got[k].Keyframe || got[k].PTS != 667 {
+				t.Errorf("KeyframeAtOrBefore(1s) = %d, want the keyframe at 667 ms", k)
+			}
+			if l := v.Length(); l < 1950*time.Millisecond || l > 2050*time.Millisecond {
+				t.Errorf("length %v, want 2s", l)
+			}
+		})
+	}
+}
+
 // TestDemuxTruncated opens a file cut off in the middle, as a recording
 // that was interrupted leaves it, and reads the frames that are whole.
 func TestDemuxTruncated(t *testing.T) {

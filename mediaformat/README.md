@@ -10,7 +10,7 @@ but the standard library: no cgo, no purego, no other module.
 | --- | --- |
 | `mediaformat` | `Codec` (a plain string: `"h264"`, `"hevc"`, `"av1"`, `"aac"`, `"opus"`), `Packet`, `AudioFormat`, the `PacketReader` / `PacketSeeker` / `PacketWriter` interfaces, `ErrInvalidData` |
 | `mediaformat/mp4` | MP4, M4A and MOV: demuxer (H.264, HEVC and AV1 video, AAC and Opus audio, other tracks copied through), progressive muxer, fMP4 segmenter for HLS |
-| `mediaformat/webm` | WebM/Matroska with AV1 (VP8 and VP9 read only) video and Opus audio: demuxer (live files of unknown size too) and muxer with Cues |
+| `mediaformat/webm` | WebM/Matroska with AV1 (VP8, VP9, H.264 and HEVC read only) video and Opus audio: demuxer (live files of unknown size too) and muxer with Cues |
 | `mediaformat/ogg` | Ogg Opus (`.opus`): reader with seeking and end trimming, writer |
 | `mediaformat/adts` | AAC in ADTS framing (`.aac` files) |
 | `mediaformat/ivf` | IVF, the raw AV1 file |

@@ -1,9 +1,10 @@
 // Package webm reads and writes WebM files, turning their blocks into
 // packets and back. WebM is the Matroska subset of
 // the web; this package reads its AV1, VP8 and VP9 video ("V_AV1",
-// "V_VP8", "V_VP9") and Opus audio ("A_OPUS") tracks, writes AV1 and
-// Opus, the pair browsers record and play everywhere, and leaves the
-// rest (Vorbis) alone.
+// "V_VP8", "V_VP9") and Opus audio ("A_OPUS") tracks, as well as the H.264
+// and HEVC video of Matroska files ("V_MPEG4/ISO/AVC", "V_MPEGH/ISO/HEVC"),
+// writes AV1 and Opus, the pair browsers record and play everywhere, and
+// leaves the rest (Vorbis) alone.
 //
 // The Demuxer indexes every frame of the video and Opus tracks when it opens
 // a file, so it needs neither Cues nor known element sizes: the files a
@@ -28,13 +29,15 @@ import (
 	"time"
 
 	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/av1"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // MaxFrames bounds the number of frames NewDemuxer indexes over all the
-// tracks it reads. The index costs 32 bytes per frame; the default of 8
+// tracks it reads. The index costs 32 bytes per frame (40 for H.264 and
+// HEVC); the default of 8
 // million frames is about 37 hours of 60 fps video or 44 hours of 20 ms
 // Opus packets. A file with more fails NewDemuxer with an error naming
 // this limit; raise it before opening a longer file.
@@ -52,7 +55,7 @@ type Track struct {
 	// CodecID is the Matroska codec ID: "V_AV1", "A_OPUS", "V_VP9", ...
 	CodecID string
 	// CodecPrivate is the codec configuration: the av1C record for AV1,
-	// the OpusHead for Opus.
+	// avcC for H.264, hvcC for HEVC, the OpusHead for Opus.
 	CodecPrivate []byte
 
 	codecDelay      uint64 // ns; for Opus the pre-skip when the track gives none
@@ -64,6 +67,11 @@ type Track struct {
 
 	d      *Demuxer
 	frames []frame
+	// reorders says that the frames are stored in decode order and their
+	// timestamps, which are presentation times, need not ascend (H.264
+	// and HEVC with B-frames); dts then holds a decode time per frame.
+	reorders bool
+	dts      []int64
 }
 
 // frame is one frame of the index. A laced block contributes one frame
@@ -81,7 +89,7 @@ type frame struct {
 	given bool
 }
 
-// VideoTrack is the video track of a file: AV1, VP8 or VP9.
+// VideoTrack is the video track of a file: AV1, VP8, VP9, H.264 or HEVC.
 type VideoTrack struct {
 	*Track
 	Codec  mediaformat.Codec
@@ -90,6 +98,11 @@ type VideoTrack struct {
 	// seqHeader is the sequence header OBU from the av1C record, put in
 	// front of a keyframe that does not carry its own.
 	seqHeader []byte
+	// nalLength and paramSets come from the avcC or hvcC record of H.264
+	// and HEVC: the size of the NAL unit lengths in a block and the
+	// parameter sets put in front of every keyframe.
+	nalLength int
+	paramSets [][]byte
 }
 
 // AudioTrack is the Opus track of a file.
@@ -428,13 +441,29 @@ func (t *Track) parseAudio(b []byte) error {
 // videoCodecs maps the Matroska codec IDs of the video tracks this
 // package reads to their codecs.
 var videoCodecs = map[string]mediaformat.Codec{
-	"V_AV1": mediaformat.AV1,
-	"V_VP8": mediaformat.VP8,
-	"V_VP9": mediaformat.VP9,
+	"V_AV1":            mediaformat.AV1,
+	"V_VP8":            mediaformat.VP8,
+	"V_VP9":            mediaformat.VP9,
+	"V_MPEG4/ISO/AVC":  mediaformat.H264,
+	"V_MPEGH/ISO/HEVC": mediaformat.HEVC,
 }
 
+// newVideoTrack returns the video track of t, or nil when its codec
+// configuration is unusable.
 func newVideoTrack(t *Track) *VideoTrack {
 	v := &VideoTrack{Track: t, Codec: videoCodecs[t.CodecID], Width: t.width, Height: t.height}
+	if v.Codec == mediaformat.H264 || v.Codec == mediaformat.HEVC {
+		parse := annexb.ParseAVCDecoderConfig
+		if v.Codec == mediaformat.HEVC {
+			parse = annexb.ParseHEVCDecoderConfig
+		}
+		c, err := parse(t.CodecPrivate)
+		if err != nil {
+			return nil
+		}
+		v.nalLength, v.paramSets, t.reorders = c.LengthSize, c.ParamSets, true
+		return v
+	}
 	// av1C: four bytes of fields, then the configuration OBUs.
 	if v.Codec == mediaformat.AV1 && len(t.CodecPrivate) > 4 {
 		if obus, err := av1.Split(t.CodecPrivate[4:]); err == nil {
@@ -738,23 +767,54 @@ func laceSizes(head []byte, p int, size int64, lacing byte) ([]int64, int, error
 }
 
 // finish fills in the durations the blocks did not give: the gap to the
-// next frame, and for the last one the track's default duration or the
-// gap before it.
+// next frame in presentation order, and for the last one the track's
+// default duration or the gap before it. A track in presentation order is
+// sorted by time; a track that reorders keeps its decode order and gets
+// its decode times.
 func (t *Track) finish() {
-	sort.SliceStable(t.frames, func(i, j int) bool { return t.frames[i].ts < t.frames[j].ts })
-	for i := range t.frames {
-		f := &t.frames[i]
+	var order []int // order[k] is the frame shown k-th
+	if t.reorders {
+		order = make([]int, len(t.frames))
+		for i := range order {
+			order[i] = i
+		}
+		sort.SliceStable(order, func(a, b int) bool { return t.frames[order[a]].ts < t.frames[order[b]].ts })
+	} else {
+		sort.SliceStable(t.frames, func(i, j int) bool { return t.frames[i].ts < t.frames[j].ts })
+	}
+	shown := func(k int) *frame {
+		if order != nil {
+			return &t.frames[order[k]]
+		}
+		return &t.frames[k]
+	}
+	for k := range t.frames {
+		f := shown(k)
 		if f.dur > 0 {
 			continue
 		}
 		switch {
-		case i+1 < len(t.frames):
-			f.dur = t.frames[i+1].ts - f.ts
+		case k+1 < len(t.frames):
+			f.dur = shown(k+1).ts - f.ts
 		case t.defaultDuration > 0:
 			f.dur = int64(t.defaultDuration) / t.d.scale
-		case i > 0:
-			f.dur = f.ts - t.frames[i-1].ts
+		case k > 0:
+			f.dur = f.ts - shown(k-1).ts
 		}
+	}
+	if order == nil {
+		return
+	}
+	// The k-th frame decoded gets the k-th presentation time, all of them
+	// moved back by as much as needed for no frame to be decoded after it
+	// is shown.
+	var delay int64
+	for k := range t.frames {
+		delay = max(delay, shown(k).ts-t.frames[k].ts)
+	}
+	t.dts = make([]int64, len(t.frames))
+	for k := range t.dts {
+		t.dts[k] = shown(k).ts - delay
 	}
 }
 
@@ -828,6 +888,13 @@ func (t *Track) length() time.Duration {
 		return 0
 	}
 	f := t.frames[len(t.frames)-1]
+	if t.reorders {
+		for _, g := range t.frames {
+			if g.ts+g.dur > f.ts+f.dur {
+				f = g
+			}
+		}
+	}
 	end := t.TimeOf(f.ts + f.dur)
 	if !f.given {
 		end -= time.Duration(f.discard)
@@ -868,7 +935,11 @@ func (v *VideoTrack) units(ticks int64) int64 {
 // Packet reads frame i as a decoder packet: for AV1 one temporal unit,
 // with the sequence header of the track's configuration in front of a
 // keyframe that does not carry its own; for VP8 one frame and for VP9 one
-// frame or superframe, as stored. PTS and DTS are in units of TimeScale.
+// frame or superframe, as stored; for H.264 and HEVC one Annex-B access
+// unit with the parameter sets of the track's configuration in front of a
+// keyframe. PTS and DTS are in units of TimeScale. Matroska stores no
+// decode times: for H.264 and HEVC the DTS of the i-th packet is the i-th
+// presentation time, moved back as far as the reordering needs.
 func (v *VideoTrack) Packet(i int) (mediaformat.Packet, error) {
 	data, err := v.read(i)
 	if err != nil {
@@ -880,8 +951,22 @@ func (v *VideoTrack) Packet(i int) (mediaformat.Packet, error) {
 			data = append(append(make([]byte, 0, len(v.seqHeader)+len(data)), v.seqHeader...), data...)
 		}
 	}
-	pts := v.units(f.ts)
-	return mediaformat.Packet{Data: data, PTS: pts, DTS: pts, Duration: v.units(f.dur), Keyframe: f.key}, nil
+	if v.nalLength > 0 {
+		var head []byte
+		if f.key {
+			for _, ps := range v.paramSets {
+				head = annexb.AppendUnit(head, ps)
+			}
+		}
+		if data, err = annexb.FromLengthPrefixed(head, data, v.nalLength); err != nil {
+			return mediaformat.Packet{}, fmt.Errorf("webm: frame %d: %w", i, err)
+		}
+	}
+	pts, dts := v.units(f.ts), v.units(f.ts)
+	if v.dts != nil {
+		dts = v.units(v.dts[i])
+	}
+	return mediaformat.Packet{Data: data, PTS: pts, DTS: dts, Duration: v.units(f.dur), Keyframe: f.key}, nil
 }
 
 func hasSequenceHeader(obus []av1.OBU) bool {
@@ -900,6 +985,20 @@ func (v *VideoTrack) Length() time.Duration { return v.length() }
 // not after t, or the first keyframe when t lies before it (-1 without
 // any).
 func (v *VideoTrack) KeyframeAtOrBefore(t time.Duration) int {
+	if v.reorders {
+		// Keyframes come in presentation order also where the frames
+		// between them do not.
+		k := -1
+		for i, f := range v.frames {
+			if f.key && (k < 0 || v.TimeOf(f.ts) <= t) {
+				k = i
+			}
+			if f.key && v.TimeOf(f.ts) > t {
+				break
+			}
+		}
+		return k
+	}
 	i := sort.Search(len(v.frames), func(i int) bool { return v.TimeOf(v.frames[i].ts) > t })
 	for k := i - 1; k >= 0; k-- {
 		if v.frames[k].key {
