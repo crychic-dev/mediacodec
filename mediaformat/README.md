@@ -43,6 +43,6 @@ convert between them.
 
 Files are treated as untrusted input: sizes and counts are checked against
 the file before anything is allocated (`mp4.MaxSamples`,
-`mp4.MaxMovieHeaderSize`, `ogg.MaxPacketSize`, ...). The tests compare
+`mp4.MaxTracks`, `mp4.MaxMovieHeaderSize`, `ogg.MaxPacketSize`, ...). The tests compare
 with ffmpeg and ffprobe where they are installed. See the
 [guide](../GUIDE.md#mp4-files) for the details of each format.

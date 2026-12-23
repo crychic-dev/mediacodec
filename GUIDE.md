@@ -445,9 +445,10 @@ What the package takes care of:
   (after four segment lengths, or `MaxSegmentBytes` of held samples)
   rather than unbounded memory.
 - Files are untrusted input. The sample tables are checked against the
-  file and a track with more than `MaxSamples` (8 million, about 37 hours
-  at 60 fps) is refused, because the index costs 24 bytes per sample
-  whatever the file's size; lower it for a program that opens files from
+  file, and a file whose tracks hold more than `MaxSamples` (8 million
+  together, about 37 hours at 60 fps) or that has more than `MaxTracks`
+  (64) tracks is refused, because the index costs 24 bytes per sample
+  whatever the file's size; lower them for a program that opens files from
   anywhere. The reader may start at any offset (an MP4 embedded in another
   file); offsets are taken from there.
 

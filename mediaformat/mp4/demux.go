@@ -25,16 +25,21 @@ import (
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 )
 
-// MaxSamples bounds the number of samples NewDemuxer indexes per track.
-// The index costs 24 bytes per sample (plus the composition offsets and
-// the sync sample table the file carries), and the sample count is a
-// 32-bit field a hostile file fills freely: with a uniform sample size of
-// 1 the count may be the whole mdat length, so without a limit a 100 MB
-// file would cost 4 GB of memory. The default of 8 million samples is
-// about 37 hours of 60 fps video or 47 hours of AAC at 48 kHz. A track
-// with more samples fails NewDemuxer with an error naming this limit;
-// raise it before opening a longer file.
+// MaxSamples bounds the number of samples NewDemuxer indexes over all the
+// tracks of a file. The index costs 24 bytes per sample (plus the
+// composition offsets and the sync sample table the file carries), and
+// the sample count is a 32-bit field a hostile file fills freely: with a
+// uniform sample size of 1 the count may be the whole mdat length, and
+// every track may claim it again, so without a limit a 100 MB file would
+// cost gigabytes of memory. The default of 8 million samples is about 37
+// hours of 60 fps video, or 20 hours of 60 fps video with AAC at 48 kHz.
+// A file with more samples fails NewDemuxer with an error naming this
+// limit; raise it before opening a longer file.
 var MaxSamples = 8_000_000
+
+// MaxTracks bounds the number of tracks NewDemuxer reads. A file with
+// more fails NewDemuxer before any track is indexed.
+var MaxTracks = 64
 
 // Sample is one sample of a track: a video access unit (already converted
 // to Annex-B for H.264 and HEVC, one temporal unit for AV1) or an untouched
@@ -134,7 +139,9 @@ type Demuxer struct {
 	video  *VideoTrack
 	audio  *AudioTrack
 	others []*Track
-	mu     sync.Mutex // sample reads share the seek position of rs
+	// samples counts the samples indexed so far, against MaxSamples.
+	samples uint64
+	mu      sync.Mutex // sample reads share the seek position of rs
 }
 
 // Open opens the file at path.
@@ -224,6 +231,9 @@ func NewDemuxer(rs io.ReadSeeker) (*Demuxer, error) {
 		if c.typ == "trak" {
 			traks = append(traks, c)
 		}
+	}
+	if len(traks) > max(MaxTracks, 0) {
+		return nil, fmt.Errorf("mp4: the file has %d tracks, more than MaxTracks (%d)", len(traks), MaxTracks)
 	}
 	for _, trak := range traks {
 		t, err := d.newTrack(trak)
@@ -410,9 +420,10 @@ func (d *Demuxer) newTrack(trak *box) (*Track, error) {
 	// samples fit in the actual media data, and that the index they need
 	// is one this process is willing to hold, before allocating it.
 	mdatSize := d.mdatSize()
-	if MaxSamples < 0 || uint64(n) > uint64(MaxSamples) {
-		return nil, fmt.Errorf("mp4: track %d has %d samples, more than MaxSamples (%d)", t.ID, n, MaxSamples)
+	if MaxSamples < 0 || d.samples+uint64(n) > uint64(MaxSamples) {
+		return nil, fmt.Errorf("mp4: track %d has %d samples, more than MaxSamples (%d) with the %d before it", t.ID, n, MaxSamples, d.samples)
 	}
+	d.samples += uint64(n)
 	if st.uniformSize > 0 && uint64(n)*uint64(st.uniformSize) > mdatSize {
 		return nil, fmt.Errorf("mp4: track %d sample sizes exceed the media data", t.ID)
 	}

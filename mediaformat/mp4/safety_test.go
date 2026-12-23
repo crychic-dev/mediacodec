@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,22 @@ func TestDemuxerRejectsTruncatedLazyMdat(t *testing.T) {
 	data = append(data, "mdat"...)
 	if _, err := NewDemuxer(bytes.NewReader(data)); err == nil {
 		t.Fatal("lazy mdat beyond the file accepted")
+	}
+}
+
+func TestDemuxerRejectsMoreThanMaxTracks(t *testing.T) {
+	plainBox := func(typ string, payload []byte) []byte {
+		b := binary.BigEndian.AppendUint32(nil, uint32(8+len(payload)))
+		return append(append(b, typ...), payload...)
+	}
+	var traks []byte
+	for range MaxTracks + 1 {
+		traks = append(traks, plainBox("trak", nil)...)
+	}
+	data := append(plainBox("moov", traks), plainBox("mdat", []byte{0})...)
+	_, err := NewDemuxer(bytes.NewReader(data))
+	if err == nil || !strings.Contains(err.Error(), "MaxTracks") {
+		t.Fatalf("%d tracks: %v", MaxTracks+1, err)
 	}
 }
 

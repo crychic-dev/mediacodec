@@ -39,6 +39,20 @@ func TestTrackRejectsMoreThanMaxSamples(t *testing.T) {
 	}
 }
 
+// TestTracksShareMaxSamples checks that every track of a file counts
+// against MaxSamples, so that a file cannot claim the limit once per track.
+func TestTracksShareMaxSamples(t *testing.T) {
+	defer func(n int) { MaxSamples = n }(MaxSamples)
+	MaxSamples = 1500
+	d, trak := manySamplesTrack(1000)
+	if _, err := d.newTrack(trak); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.newTrack(trak); err == nil || !strings.Contains(err.Error(), "MaxSamples (1500)") {
+		t.Fatalf("a second track of 1000 samples over a limit of 1500: %v", err)
+	}
+}
+
 // TestSampleIndexMemory measures what the index costs per sample: a
 // million one-byte samples must stay within 24 bytes each (the size of
 // sampleInfo), with the allocator's rounding allowed for.
