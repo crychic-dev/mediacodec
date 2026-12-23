@@ -29,7 +29,7 @@ All packages share the module github.com/crychic-dev/mediacodec.
 | --- | --- | --- | :-: | :-: | :-: | :-: | :-: | :-: |
 | [macOS](REPORT_MACOS.md) (Apple Silicon) | VideoToolbox | M3 | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | [iOS](REPORT_IOS.md) 15+ | VideoToolbox | iPhone SE 3 | ✅ | ✅ | ✅ | ✅ | ⚠️ | |
-| [Android](REPORT_ANDROID.md) 14+ | MediaCodec | Redmi Pad SE | ✅ | ✅ | ✅ | ✅ | ⚠️ | |
+| [Android](REPORT_ANDROID.md) 9+ | MediaCodec | Redmi Pad SE | ✅ | ✅ | ✅ | ✅ | ⚠️ | |
 | [Linux](REPORT_LINUX.md), AMD | VA-API | Radeon 890M | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Linux](REPORT_LINUX.md), Intel | Intel VPL / VA-API | | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | [Linux](REPORT_LINUX.md), NVIDIA | NVDEC / NVENC | | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | |

@@ -1,7 +1,7 @@
 # Android report
 
 Backend: **MediaCodec** through the NDK (`libmediandk.so`), for video and
-audio (`internal/amediacodec`). Android 14 (API 34) and later, arm64 and
+audio (`internal/amediacodec`). Android 9 (API 28) and later, arm64 and
 x86_64. Back to the [README](README.md).
 
 ## Status
@@ -57,9 +57,14 @@ behind it.
   `platforms;android-35`, `build-tools;35.0.0` and `ndk;<version>` under
   `ANDROID_HOME`; `ebitenmobile` finds the NDK there by itself. See
   [`examples/mobile/README.md`](examples/mobile/README.md).
-- **Minimum version.** Android 14 (API 34) is the documented minimum; the
-  NDK symbols used all exist from API 28, and `Probe` lists nothing on
-  older systems. The sample app sets `minSdk 34`.
+- **Minimum version.** Android 9 (API 28). Every NDK symbol the video and
+  audio backends bind has an `__INTRODUCED_IN` level of 28 or lower in the
+  headers of NDK 30.0.16248370 (`AMediaCodec_getName`, `releaseName`,
+  `getInputFormat` and `AMediaFormat_getRect` are the 28s,
+  `AMediaCodec_setParameters` is 26, the rest 21), so none is looked up
+  conditionally, and `Probe` lists nothing on older systems. Format keys
+  newer than API 28 (`max-bframes`, `low-latency`) are ignored there.
+  `scripts/mobilebuild.sh` builds for API 28 by default.
 - **Hardware or software.** The NDK cannot enumerate codecs, so the backend
   creates the default codec for the MIME type and reads its name
   (`AMediaCodec_getName`): `c2.android.*`, `OMX.google.*` and names

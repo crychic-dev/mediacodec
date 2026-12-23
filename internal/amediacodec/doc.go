@@ -12,8 +12,8 @@
 // height), and is packed into NV12 in Go; encoder input is NV12 or I420 byte
 // buffers filled from the caller's NV12 frame.
 //
-// Android 14 (API 34) is the supported minimum; every symbol used exists
-// from API 28, where Load fails the backend reports no capability.
+// Android 9 (API 28) is the supported minimum: every symbol used exists
+// from API 28 on, and where Load fails the backend reports no capability.
 //
 // Whether a codec is hardware is decided from its name
 // (AMediaCodec_getName): "c2.android." and "OMX.google." are the framework's

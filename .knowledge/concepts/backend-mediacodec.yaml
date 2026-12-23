@@ -16,9 +16,9 @@ aliases:
 scope:
   platform: android
 constraints:
-- Android 14 (API 34) is the documented minimum, chosen by the author from endoflife.date; the NDK MediaCodec
-  API has only grown since API 21 and every symbol the backend binds exists from API 28, so nothing is
-  probed for presence at run time (Load fails as a whole on older systems).
+- Android 9 (API 28) is the minimum (fork stage F4, 2026-12-24; it was Android 14 before). Every symbol the
+  video and audio backends bind has an __INTRODUCED_IN level of 28 or lower in NDK 30.0.16248370's headers,
+  so nothing is probed for presence at run time (Load fails as a whole on older systems).
 - Builds need CGO_ENABLED=1 and the NDK clang (purego on Android); the backend has no cgo source. The
   build tag "android || mediacodec_typecheck" lets go vet check it on any host; layout.go, paramsets.go
   and names.go carry no tag and run under go test everywhere.
@@ -499,9 +499,9 @@ verification:
 facts:
   library: libmediandk.so (dlopen; part of every Android system image, public NDK API)
   api_model: full decoder/encoder; synchronous dequeue/queue with timeouts, no AMediaCodec_setAsyncNotifyCallback
-  minimum: Android 14 (API 34) documented; every symbol used exists from API 28 (AMediaCodec_getName,
-    AMediaCodec_getInputFormat, AMediaFormat_getRect are the newest); Load fails below and the backend
-    is absent
+  minimum: Android 9 (API 28); every symbol used exists from API 28 (AMediaCodec_getName, releaseName,
+    AMediaCodec_getInputFormat, AMediaFormat_getRect are the newest, AMediaCodec_setParameters is 26);
+    Load fails below and the backend is absent
   key_calls:
     common:
     - AMediaCodec_createDecoderByType / createEncoderByType (video/avc, video/hevc, video/av01)

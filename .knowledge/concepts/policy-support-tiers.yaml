@@ -60,7 +60,7 @@ facts:
       backend: backend:mediacodec
       state: implemented
       verified: not yet (no device run)
-      minimum: Android 14 / API 34 (author decision 2026-10-12)
+      minimum: Android 9 / API 28 (fork stage F4, 2026-12-24; Android 14 by the author's decision of 2026-10-12 before)
   browser_proposed:
     definition: Proposed on 2026-10-12 with the browser slice, pending the author's decision on the tier.
       The backend is one piece of Go over the WebCodecs API, so the tier is per browser engine rather

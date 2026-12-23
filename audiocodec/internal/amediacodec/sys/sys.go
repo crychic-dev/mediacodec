@@ -58,8 +58,8 @@ var (
 // Load opens libmediandk.so and binds every symbol. It is safe to call
 // repeatedly; the result is cached. The newest symbols used
 // (AMediaCodec_getName, AMediaCodec_getInputFormat, AMediaFormat_getRect)
-// exist from API 28 (Android 9); the backend documents Android 14 as its
-// minimum, and on older systems Load fails and the backend is absent.
+// exist from API 28 (Android 9), the backend's minimum; on older systems
+// Load fails and the backend is absent.
 func Load() error {
 	loadOnce.Do(func() { loadErr = load() })
 	return loadErr
