@@ -59,6 +59,34 @@ func TestAudioConfigs(t *testing.T) {
 	if c := audioEncoderConfig(&cbr); c["bitrateMode"] != "constant" || c["bitrate"] != 64000 || c["codec"] != "opus" {
 		t.Errorf("Opus CBR config: %v", c)
 	}
+	controls := codec.AudioEncoderConfig{Codec: codec.Opus, SampleRate: 48000, Channels: 1, Opus: codec.OpusControls{
+		Application: codec.ApplicationRestrictedLowDelay, Signal: codec.SignalVoice, InbandFEC: true, PacketLoss: 20, ComplexitySet: true}}
+	o := audioEncoderConfig(&controls)["opus"].(map[string]any)
+	if o["application"] != "lowdelay" || o["signal"] != "voice" || o["useinbandfec"] != true || o["packetlossperc"] != 20 || o["complexity"] != 0 || o["frameDuration"] != opusFrameMicros {
+		t.Errorf("Opus controls config: %v", o)
+	}
+}
+
+// TestUnknownOpusMember checks the comparison of the requested Opus
+// members with the browser's copy of the configuration.
+func TestUnknownOpusMember(t *testing.T) {
+	echo := js.ValueOf(map[string]any{"opus": map[string]any{"complexity": 5, "useinbandfec": true}})
+	for _, c := range []struct {
+		echo js.Value
+		want map[string]any
+		got  string
+	}{
+		{echo, map[string]any{"complexity": 5, "useinbandfec": true}, ""},
+		{echo, map[string]any{"complexity": 3}, "complexity"},
+		{echo, map[string]any{"signal": "voice"}, "signal"},
+		{js.ValueOf(map[string]any{}), map[string]any{"complexity": 5}, "complexity"},
+		{js.Undefined(), map[string]any{"complexity": 5}, "complexity"},
+		{js.Undefined(), map[string]any{}, ""},
+	} {
+		if got := unknownOpusMember(c.echo, c.want); got != c.got {
+			t.Errorf("%v against %v: %q, want %q", c.want, c.echo, got, c.got)
+		}
+	}
 }
 
 // A frame of a minute of PCM is handed to the browser in pieces: Send

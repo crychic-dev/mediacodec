@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
@@ -12,8 +13,13 @@ import (
 	"github.com/crychic-dev/mediacodec/mediaformat/ogg"
 )
 
-// opusBackends are the backends that honour the Opus encoder controls.
+// opusBackends are the backends that honour every Opus encoder control
+// and loss recovery.
 var opusBackends = []string{"libopus", "gopus"}
+
+// opusEncoders are the backends that honour some of the Opus encoder
+// controls; a test of a control they decline skips.
+var opusEncoders = []string{"libopus", "gopus", "webcodecs", "mediacodec"}
 
 // withBackend restricts the selection to the named backend for the rest
 // of the test.
@@ -57,8 +63,7 @@ func writeOgg(t *testing.T, format audiocodec.Format, packets []audiocodec.Packe
 
 // TestOpusEncoderControls encodes with every control set and has ffmpeg's
 // libopus decode the stream; DTX must turn silence into packets of at most
-// two bytes, and the restricted low-delay application must shorten the
-// delay.
+// two bytes.
 func TestOpusEncoderControls(t *testing.T) {
 	const rate = 48000
 	speech := testutil.AudioSignal(rate, 1, rate/2)
@@ -89,14 +94,65 @@ func TestOpusEncoderControls(t *testing.T) {
 			if snr < 8 {
 				t.Errorf("ffmpeg's decode of the speech: best SNR %.1f dB at a shift of %d samples", snr, shift)
 			}
+		})
+	}
+}
 
-			audio := openOpusEncoder(t, backend, audiocodec.WithApplication(audiocodec.ApplicationAudio)).Format().Delay
+// TestOpusControlsTakeEffect encodes the same signal with a control at two
+// settings and requires the streams to differ, which they would not if the
+// backend ignored the control. A backend that declines it skips, and so
+// does one that does not repeat its stream for the same settings. The
+// restricted low-delay application must shorten the delay.
+func TestOpusControlsTakeEffect(t *testing.T) {
+	const rate = 48000
+	pcm := testutil.AudioSignal(rate, 1, rate/2)
+	type opts = []audiocodec.EncoderOption
+	cases := []struct {
+		name string
+		a, b opts
+	}{
+		{"application", opts{audiocodec.WithApplication(audiocodec.ApplicationVoIP)}, opts{audiocodec.WithApplication(audiocodec.ApplicationAudio)}},
+		{"signal", opts{audiocodec.WithSignal(audiocodec.SignalVoice)}, opts{audiocodec.WithSignal(audiocodec.SignalMusic)}},
+		{"complexity", opts{audiocodec.WithComplexity(1)}, opts{audiocodec.WithComplexity(10)}},
+		{"packet loss", opts{audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(5)}, opts{audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(40)}},
+	}
+	for _, backend := range opusEncoders {
+		for _, c := range cases {
+			t.Run(backend+"/"+c.name, func(t *testing.T) {
+				encode := func(o opts) []audiocodec.Packet {
+					enc := openOpusEncoder(t, backend, append(opts{audiocodec.WithBitrate(24000)}, o...)...)
+					return encodeAudio(t, enc, pcm, rate, 1, 4800, 0)
+				}
+				first, again, other := encode(c.a), encode(c.a), encode(c.b)
+				if !samePackets(first, again) {
+					t.Skip("the encoder makes another stream for the same settings")
+				}
+				if samePackets(first, other) {
+					t.Errorf("the same %d packets at both settings", len(first))
+				}
+			})
+		}
+		t.Run(backend+"/low delay", func(t *testing.T) {
 			low := openOpusEncoder(t, backend, audiocodec.WithApplication(audiocodec.ApplicationRestrictedLowDelay)).Format().Delay
+			audio := openOpusEncoder(t, backend, audiocodec.WithApplication(audiocodec.ApplicationAudio)).Format().Delay
 			if low >= audio {
 				t.Errorf("restricted low delay: delay %d, want less than the %d of the audio application", low, audio)
 			}
 		})
 	}
+}
+
+// samePackets reports whether two streams have the same packets.
+func samePackets(a, b []audiocodec.Packet) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !bytes.Equal(a[i].Data, b[i].Data) {
+			return false
+		}
+	}
+	return true
 }
 
 // TestOpusControlsValidated checks that the controls are refused for
@@ -123,17 +179,23 @@ func TestOpusControlsValidated(t *testing.T) {
 // TestOpusLossRecovery drops every fifth packet of a stream with in-band
 // FEC and rebuilds it with SendLost: from the next packet's FEC data and by
 // concealment alone. Both give a frame of the lost length; FEC must come
-// closer to the samples the lost packet decodes to.
+// closer to the samples the lost packet decodes to, which also shows that
+// the encoder put FEC data in. A stream from a backend without loss
+// recovery is decoded with gopus.
 func TestOpusLossRecovery(t *testing.T) {
 	const rate = 48000
 	ctx := t.Context()
 	pcm := testutil.AudioSignal(rate, 1, 2*rate)
-	for _, backend := range opusBackends {
+	for _, backend := range opusEncoders {
 		t.Run(backend, func(t *testing.T) {
-			enc := openOpusEncoder(t, backend, audiocodec.WithBitrate(24000), audiocodec.WithApplication(audiocodec.ApplicationVoIP),
-				audiocodec.WithSignal(audiocodec.SignalVoice), audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(30))
+			enc := openOpusEncoder(t, backend, audiocodec.WithBitrate(24000), audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(30))
 			format := enc.Format()
 			packets := encodeAudio(t, enc, pcm, rate, 1, 4800, 0)
+			decoder := backend
+			if !slices.Contains(opusBackends, backend) {
+				decoder = "gopus"
+				withBackend(t, decoder)
+			}
 			ref := framesOf(t, decodeAudio(t, newAudioDecoderOrSkip(t, format), packets))
 
 			plain := newAudioDecoderOrSkip(t, format)
@@ -143,8 +205,8 @@ func TestOpusLossRecovery(t *testing.T) {
 			var snr [2]float64
 			for k, useFEC := range []bool{true, false} {
 				dec := newAudioDecoderOrSkip(t, format, audiocodec.WithLossRecovery())
-				if got := dec.Backend().Name; got != backend {
-					t.Fatalf("decoder backend %s, want %s", got, backend)
+				if got := dec.Backend().Name; got != decoder {
+					t.Fatalf("decoder backend %s, want %s", got, decoder)
 				}
 				if err := dec.SendLost(ctx, 0, 100, nil); !errors.Is(err, audiocodec.ErrInvalidData) {
 					t.Errorf("100 lost samples: %v, want ErrInvalidData", err)

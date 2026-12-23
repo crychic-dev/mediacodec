@@ -5,6 +5,8 @@ package webcodecs
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"syscall/js"
 
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
@@ -122,6 +124,54 @@ func audioDecoderConfig(f codec.AudioFormat) (config map[string]any, sampleRate,
 // what every other backend produces.
 const opusFrameMicros = 20000
 
+// opusMembers are the OpusEncoderConfig members that carry the requested
+// Opus controls. DTX has none here: NewAudioEncoder declines it.
+func opusMembers(o codec.OpusControls) map[string]any {
+	m := map[string]any{}
+	switch o.Application {
+	case codec.ApplicationVoIP:
+		m["application"] = "voip"
+	case codec.ApplicationAudio:
+		m["application"] = "audio"
+	case codec.ApplicationRestrictedLowDelay:
+		m["application"] = "lowdelay"
+	}
+	switch o.Signal {
+	case codec.SignalAuto:
+		m["signal"] = "auto"
+	case codec.SignalVoice:
+		m["signal"] = "voice"
+	case codec.SignalMusic:
+		m["signal"] = "music"
+	}
+	if o.InbandFEC {
+		m["useinbandfec"] = true
+	}
+	if o.PacketLoss > 0 {
+		m["packetlossperc"] = o.PacketLoss
+	}
+	if o.ComplexitySet {
+		m["complexity"] = o.Complexity
+	}
+	return m
+}
+
+// unknownOpusMember returns a member of want that the opus dictionary of
+// the browser's copy of an encoder configuration lacks or holds with
+// another value, or "" when it holds them all.
+func unknownOpusMember(echo js.Value, want map[string]any) string {
+	got := js.Undefined()
+	if echo.Type() == js.TypeObject {
+		got = echo.Get("opus")
+	}
+	for _, k := range slices.Sorted(maps.Keys(want)) {
+		if got.Type() != js.TypeObject || !got.Get(k).Equal(js.ValueOf(want[k])) {
+			return k
+		}
+	}
+	return ""
+}
+
 // audioEncoderConfig builds the AudioEncoderConfig for cfg.
 func audioEncoderConfig(cfg *codec.AudioEncoderConfig) map[string]any {
 	config := map[string]any{
@@ -135,7 +185,9 @@ func audioEncoderConfig(cfg *codec.AudioEncoderConfig) map[string]any {
 		config["aac"] = map[string]any{"format": "aac"}
 	case codec.Opus:
 		config["codec"] = "opus"
-		config["opus"] = map[string]any{"format": "opus", "frameDuration": opusFrameMicros, "application": "audio"}
+		opusConfig := map[string]any{"format": "opus", "frameDuration": opusFrameMicros, "application": "audio"}
+		maps.Copy(opusConfig, opusMembers(cfg.Opus))
+		config["opus"] = opusConfig
 	}
 	if cfg.Bitrate > 0 {
 		config["bitrate"] = cfg.Bitrate
@@ -227,8 +279,16 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 	if c != codec.AAC && c != codec.Opus {
 		return nil, unsupported(c, codec.Encode, "only aac and opus encoding are implemented")
 	}
-	if cfg.Opus.Requested() {
-		return nil, unsupported(c, codec.Encode, "the Opus encoder controls are not available")
+	if cfg.Opus.DTX {
+		// Chrome and Firefox hold back the packets of one or two bytes
+		// that DTX makes, so silence would leave gaps in the stream.
+		return nil, unsupported(c, codec.Encode, "the browsers drop the packets DTX makes")
+	}
+	if cfg.Opus.Requested() && webKit() {
+		// WebKit hands complexity to kAudioCodecPropertyQualitySetting,
+		// whose scale is 0 to 127, packet loss and FEC to undocumented
+		// AudioConverter properties, and only logs when one fails.
+		return nil, unsupported(c, codec.Encode, "WebKit does not report whether it applies the Opus encoder controls")
 	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(c, codec.Encode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
@@ -252,7 +312,7 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 		return nil, err
 	}
 	config := audioEncoderConfig(&cfg)
-	ok, err := supported(ctx, cls, config)
+	ok, echo, err := supportedConfig(ctx, cls, config)
 	if err != nil {
 		return nil, err
 	}
@@ -262,6 +322,11 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 			reason += fmt.Sprintf(" at %d bit/s (%s)", cfg.Bitrate, cfg.RateControl)
 		}
 		return nil, unsupported(c, codec.Encode, reason)
+	}
+	// A browser ignores the members it does not know (Firefox has no
+	// application and signal) and leaves them out of its copy.
+	if m := unknownOpusMember(echo, opusMembers(cfg.Opus)); m != "" {
+		return nil, unsupported(c, codec.Encode, "the browser does not know the Opus encoder setting "+m)
 	}
 	traits, err := encoderTraits(ctx, &cfg, cls, config)
 	if err != nil {

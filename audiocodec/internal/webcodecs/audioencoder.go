@@ -47,8 +47,8 @@ const (
 
 // knownAudioTraits remembers the trial results for the page, by
 // configuration, and knownAudioDelays the delays found, by codec, sample
-// rate and channel count: the delay is a property of the encoder, not of
-// its bitrate.
+// rate, channel count and Opus application: the delay is a property of
+// the encoder, not of its bitrate.
 var (
 	knownAudioTraits = map[string]audioTraits{}
 	knownAudioDelays = map[string]audioTraits{}
@@ -63,8 +63,8 @@ var (
 // decoded by the browser again and the signal is looked for in the
 // result.
 func encoderTraits(ctx context.Context, cfg *codec.AudioEncoderConfig, cls js.Value, config map[string]any) (audioTraits, error) {
-	stream := fmt.Sprintf("%s %d %d", cfg.Codec, cfg.SampleRate, cfg.Channels)
-	key := fmt.Sprintf("%s %d %s", stream, cfg.Bitrate, cfg.RateControl)
+	stream := fmt.Sprintf("%s %d %d %d", cfg.Codec, cfg.SampleRate, cfg.Channels, cfg.Opus.Application)
+	key := fmt.Sprintf("%s %d %s %+v", stream, cfg.Bitrate, cfg.RateControl, cfg.Opus)
 	if t, ok := knownAudioTraits[key]; ok {
 		return t, nil
 	}

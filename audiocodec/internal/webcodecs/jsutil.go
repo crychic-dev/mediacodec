@@ -206,19 +206,27 @@ func (w waiter) wait(ctx context.Context, op string, deadline time.Time) error {
 // A configuration the browser rejects as malformed counts as unsupported;
 // the error is the context's or a stalled browser's.
 func supported(ctx context.Context, cls js.Value, config map[string]any) (bool, error) {
+	ok, _, err := supportedConfig(ctx, cls, config)
+	return ok, err
+}
+
+// supportedConfig is supported that also returns the browser's copy of
+// config, which holds only the members the browser knows (WebCodecs,
+// "Clone Configuration").
+func supportedConfig(ctx context.Context, cls js.Value, config map[string]any) (bool, js.Value, error) {
 	var promise js.Value
 	if err := try("isConfigSupported", func() { promise = cls.Call("isConfigSupported", config) }); err != nil {
-		return false, nil
+		return false, js.Undefined(), nil
 	}
 	res, err := await(ctx, "isConfigSupported", promise)
 	var rejected *codec.BackendError
 	switch {
 	case err == nil:
-		return res.Get("supported").Truthy(), nil
+		return res.Get("supported").Truthy(), res.Get("config"), nil
 	case errors.As(err, &rejected):
-		return false, nil
+		return false, js.Undefined(), nil
 	}
-	return false, err
+	return false, js.Undefined(), err
 }
 
 // accelerationOverride replaces the hardwareAcceleration member of every
@@ -230,7 +238,8 @@ var accelerationOverride string
 // every browser on iOS), going by the user agent string: WebCodecs has no
 // way to ask an encoder how it behaves, and isConfigSupported answers yes
 // to everything there. It only ever orders alternatives that are then
-// tried; nothing is refused because of it.
+// tried or passes a request on to the next backend; nothing fails because
+// of it.
 func webKit() bool {
 	nav := global.Get("navigator")
 	if nav.Type() != js.TypeObject {
