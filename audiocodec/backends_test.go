@@ -73,3 +73,21 @@ func TestOpenFirst(t *testing.T) {
 		t.Errorf("cancelled: err = %v and the next backend asked %d times, want the first failure only", err, absent.asked)
 	}
 }
+
+// TestPlatformBackendsGuardOpusControls checks that the platform backends
+// that cannot honour the Opus encoder controls decline them.
+func TestPlatformBackendsGuardOpusControls(t *testing.T) {
+	cfg := codec.AudioEncoderConfig{Codec: Opus, SampleRate: 48000, Channels: 1, SampleFormat: S16, TimeScale: 48000, RateControl: VBR,
+		Opus: codec.OpusControls{DTX: true}}
+	for _, b := range codec.AudioBackends() {
+		if b.Name() == "libopus" {
+			continue
+		}
+		if e, err := b.NewAudioEncoder(t.Context(), cfg); !errors.Is(err, ErrUnsupported) {
+			if e != nil {
+				e.Close()
+			}
+			t.Errorf("%s: %v, want ErrUnsupported", b.Name(), err)
+		}
+	}
+}

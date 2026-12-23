@@ -1,0 +1,117 @@
+package audiocodec_test
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/ogg"
+)
+
+// opusBackends are the backends that honour the Opus encoder controls.
+var opusBackends = []string{"libopus"}
+
+// withBackend restricts the selection to the named backend for the rest
+// of the test.
+func withBackend(t *testing.T, name string) {
+	t.Setenv("MEDIACODEC_AUDIO_BACKENDS", name)
+}
+
+// openOpusEncoder opens a 48 kHz mono encoder on the named backend and
+// skips the test when the backend is absent here.
+func openOpusEncoder(t *testing.T, backend string, opts ...audiocodec.EncoderOption) audiocodec.Encoder {
+	t.Helper()
+	withBackend(t, backend)
+	enc := newAudioEncoderOrSkip(t, audiocodec.Opus, 48000, 1, opts...)
+	if got := enc.Backend().Name; got != backend {
+		t.Fatalf("encoder backend %s, want %s", got, backend)
+	}
+	return enc
+}
+
+// writeOgg stores Opus packets as an Ogg Opus file for ffmpeg.
+func writeOgg(t *testing.T, format audiocodec.Format, packets []audiocodec.Packet) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "out.opus")
+	w, err := ogg.Create(path, mediaformat.AudioFormat(format), 48000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range packets {
+		if err := w.WritePacket(mediaformat.Packet(p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// TestOpusEncoderControls encodes with every control set and has ffmpeg's
+// libopus decode the stream; DTX must turn silence into packets of at most
+// two bytes, and the restricted low-delay application must shorten the
+// delay.
+func TestOpusEncoderControls(t *testing.T) {
+	const rate = 48000
+	speech := testutil.AudioSignal(rate, 1, rate/2)
+	pcm := append(append(append([]int16(nil), speech...), make([]int16, rate)...), speech...)
+	for _, backend := range opusBackends {
+		t.Run(backend, func(t *testing.T) {
+			enc := openOpusEncoder(t, backend, audiocodec.WithBitrate(24000),
+				audiocodec.WithApplication(audiocodec.ApplicationVoIP), audiocodec.WithSignal(audiocodec.SignalVoice),
+				audiocodec.WithInbandFEC(), audiocodec.WithPacketLoss(20), audiocodec.WithDTX(), audiocodec.WithComplexity(5))
+			format := enc.Format()
+			packets := encodeAudio(t, enc, pcm, rate, 1, 4800, 0)
+			small := 0
+			for _, p := range packets {
+				if len(p.Data) <= 2 {
+					small++
+				}
+			}
+			if small < 20 {
+				t.Errorf("%d of %d packets are DTX packets, want most of the second of silence", small, len(packets))
+			}
+			out := testutil.DecodeAudio(t, writeOgg(t, format, packets), true, "libopus")
+			if len(out) < len(pcm)+format.Delay {
+				t.Fatalf("ffmpeg decoded %d samples, want at least %d", len(out), len(pcm)+format.Delay)
+			}
+			out = out[format.Delay:]
+			shift, snr := testutil.AudioAlignment(pcm[:len(speech)], out[:len(speech)], 1, 8)
+			t.Logf("%d packets, %d of them DTX, delay %d, %.1f dB at shift %d", len(packets), small, format.Delay, snr, shift)
+			if snr < 8 {
+				t.Errorf("ffmpeg's decode of the speech: best SNR %.1f dB at a shift of %d samples", snr, shift)
+			}
+
+			audio := openOpusEncoder(t, backend, audiocodec.WithApplication(audiocodec.ApplicationAudio)).Format().Delay
+			low := openOpusEncoder(t, backend, audiocodec.WithApplication(audiocodec.ApplicationRestrictedLowDelay)).Format().Delay
+			if low >= audio {
+				t.Errorf("restricted low delay: delay %d, want less than the %d of the audio application", low, audio)
+			}
+		})
+	}
+}
+
+// TestOpusControlsValidated checks that the controls are refused for
+// another codec and out of range.
+func TestOpusControlsValidated(t *testing.T) {
+	ctx := t.Context()
+	if _, err := audiocodec.NewEncoder(ctx, audiocodec.AAC, 48000, 2, audiocodec.WithDTX()); !errors.Is(err, audiocodec.ErrUnsupported) {
+		t.Errorf("AAC with DTX: %v, want ErrUnsupported", err)
+	}
+	for name, opt := range map[string]audiocodec.EncoderOption{
+		"complexity 11":    audiocodec.WithComplexity(11),
+		"packet loss 101":  audiocodec.WithPacketLoss(101),
+		"application 9":    audiocodec.WithApplication(9),
+		"signal 9":         audiocodec.WithSignal(9),
+		"complexity -1":    audiocodec.WithComplexity(-1),
+		"packet loss -1 %": audiocodec.WithPacketLoss(-1),
+	} {
+		if _, err := audiocodec.NewEncoder(ctx, audiocodec.Opus, 48000, 1, opt); err == nil || errors.Is(err, audiocodec.ErrUnsupported) {
+			t.Errorf("%s: %v, want a range error", name, err)
+		}
+	}
+}

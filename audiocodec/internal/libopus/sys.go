@@ -34,11 +34,22 @@ var (
 
 // opus_defines.h.
 const (
-	applicationAudio = 2049
+	applicationVoIP               = 2048
+	applicationAudio              = 2049
+	applicationRestrictedLowDelay = 2051
 
-	ctlSetBitrate   = 4002
-	ctlSetVBR       = 4006
-	ctlGetLookahead = 4027
+	signalAuto  = -1000
+	signalVoice = 3001
+	signalMusic = 3002
+
+	ctlSetBitrate        = 4002
+	ctlSetVBR            = 4006
+	ctlSetComplexity     = 4010
+	ctlSetInbandFEC      = 4012
+	ctlSetPacketLossPerc = 4014
+	ctlSetDTX            = 4016
+	ctlSetSignal         = 4024
+	ctlGetLookahead      = 4027
 
 	errBadArg        = -1
 	errInvalidPacket = -4

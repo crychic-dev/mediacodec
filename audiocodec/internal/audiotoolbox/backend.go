@@ -85,6 +85,9 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 	if _, ok := formatID(cfg.Codec); !ok {
 		return nil, unsupported("only aac and opus encoding are implemented")
 	}
+	if cfg.Opus.Requested() {
+		return nil, unsupported("the Opus encoder controls are not available")
+	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported("sample format " + cfg.SampleFormat.String() + " is not supported; use S16 or F32")
 	}

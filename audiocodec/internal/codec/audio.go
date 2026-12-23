@@ -270,7 +270,81 @@ type AudioEncoderConfig struct {
 	Bitrate int
 	// RateControl selects VBR (default) or CBR.
 	RateControl RateControl
+	// Opus holds the Opus encoder controls. A backend that cannot honour
+	// a requested one reports ErrUnsupported.
+	Opus OpusControls
 }
+
+// Application is the use an Opus encoder is tuned for (OPUS_SET_APPLICATION).
+type Application uint8
+
+const (
+	// ApplicationVoIP favours speech intelligibility.
+	ApplicationVoIP Application = iota + 1
+	// ApplicationAudio favours faithfulness to the input.
+	ApplicationAudio
+	// ApplicationRestrictedLowDelay codes in CELT only, for the lowest
+	// delay.
+	ApplicationRestrictedLowDelay
+)
+
+func (a Application) String() string {
+	switch a {
+	case ApplicationVoIP:
+		return "voip"
+	case ApplicationAudio:
+		return "audio"
+	case ApplicationRestrictedLowDelay:
+		return "restricted-lowdelay"
+	}
+	return fmt.Sprintf("application(%d)", uint8(a))
+}
+
+// Signal is a hint about the input of an Opus encoder (OPUS_SET_SIGNAL).
+type Signal uint8
+
+const (
+	// SignalAuto lets the encoder classify the input.
+	SignalAuto Signal = iota + 1
+	// SignalVoice says the input is speech.
+	SignalVoice
+	// SignalMusic says the input is music.
+	SignalMusic
+)
+
+func (s Signal) String() string {
+	switch s {
+	case SignalAuto:
+		return "auto"
+	case SignalVoice:
+		return "voice"
+	case SignalMusic:
+		return "music"
+	}
+	return fmt.Sprintf("signal(%d)", uint8(s))
+}
+
+// OpusControls are the settings of an Opus encoder beyond the bitrate. The
+// zero value requests none.
+type OpusControls struct {
+	// Application is 0 for the backend's choice.
+	Application Application
+	// Signal is 0 for the backend's choice.
+	Signal Signal
+	// InbandFEC codes a low-rate copy of each frame into the next packet.
+	InbandFEC bool
+	// DTX sends packets of one or two bytes during silence.
+	DTX bool
+	// PacketLoss is the expected loss in percent, 0 to 100, which tunes
+	// the redundancy of in-band FEC.
+	PacketLoss int
+	// Complexity is the effort from 0 to 10, when ComplexitySet.
+	Complexity    int
+	ComplexitySet bool
+}
+
+// Requested reports whether any control is set.
+func (o OpusControls) Requested() bool { return o != OpusControls{} }
 
 // AudioDecoderOption adjusts an AudioDecoderConfig.
 type AudioDecoderOption interface {

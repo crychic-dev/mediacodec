@@ -259,12 +259,22 @@ type encoder struct {
 // create makes an encoder state with the options of the configuration
 // and reads its delay.
 func (e *encoder) create() error {
+	o := e.cfg.Opus
+	app := map[codec.Application]int32{0: applicationAudio, codec.ApplicationVoIP: applicationVoIP,
+		codec.ApplicationAudio: applicationAudio, codec.ApplicationRestrictedLowDelay: applicationRestrictedLowDelay}[o.Application]
 	var code int32
-	st := encoderCreate(opus.SampleRate, int32(e.cfg.Channels), applicationAudio, &code)
+	st := encoderCreate(opus.SampleRate, int32(e.cfg.Channels), app, &code)
 	if st == 0 || code != 0 {
 		return backendErr("opus_encoder_create", code)
 	}
 	e.st = st
+	for _, s := range settings(o) {
+		// The argument is a C int; the callee reads the low 32 bits.
+		if code := encoderCtl(st, s.request, uintptr(uint32(s.value))); code != 0 {
+			e.release()
+			return backendErr("opus_encoder_ctl("+s.name+")", code)
+		}
+	}
 	if e.cfg.Bitrate > 0 {
 		if code := encoderCtl(st, ctlSetBitrate, uintptr(e.cfg.Bitrate)); code != 0 {
 			e.release()
@@ -292,6 +302,34 @@ func (e *encoder) create() error {
 	}
 	e.times = audioutil.PacketTimes{SampleRate: opus.SampleRate, TimeScale: e.cfg.TimeScale, Frame: frameSamples, Delay: int(lookahead)}
 	return nil
+}
+
+// setting is an opus_encoder_ctl request with an integer argument.
+type setting struct {
+	name           string
+	request, value int32
+}
+
+// settings lists the requests the controls in o make.
+func settings(o codec.OpusControls) []setting {
+	var out []setting
+	if o.Signal != 0 {
+		v := map[codec.Signal]int32{codec.SignalAuto: signalAuto, codec.SignalVoice: signalVoice, codec.SignalMusic: signalMusic}[o.Signal]
+		out = append(out, setting{"OPUS_SET_SIGNAL", ctlSetSignal, v})
+	}
+	if o.InbandFEC {
+		out = append(out, setting{"OPUS_SET_INBAND_FEC", ctlSetInbandFEC, 1})
+	}
+	if o.DTX {
+		out = append(out, setting{"OPUS_SET_DTX", ctlSetDTX, 1})
+	}
+	if o.PacketLoss > 0 {
+		out = append(out, setting{"OPUS_SET_PACKET_LOSS_PERC", ctlSetPacketLossPerc, int32(o.PacketLoss)})
+	}
+	if o.ComplexitySet {
+		out = append(out, setting{"OPUS_SET_COMPLEXITY", ctlSetComplexity, int32(o.Complexity)})
+	}
+	return out
 }
 
 func (e *encoder) release() {

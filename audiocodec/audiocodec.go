@@ -86,6 +86,10 @@ type (
 	BackendError = codec.BackendError
 	// BackendInfo describes the backend behind a decoder or an encoder.
 	BackendInfo = codec.BackendInfo
+	// Application is the use an Opus encoder is tuned for.
+	Application = codec.Application
+	// Signal is a hint about the input of an Opus encoder.
+	Signal = codec.Signal
 )
 
 const (
@@ -101,6 +105,21 @@ const (
 	VBR = codec.VBR
 	// CBR holds the bitrate constant.
 	CBR = codec.CBR
+
+	// ApplicationVoIP favours speech intelligibility.
+	ApplicationVoIP = codec.ApplicationVoIP
+	// ApplicationAudio favours faithfulness to the input.
+	ApplicationAudio = codec.ApplicationAudio
+	// ApplicationRestrictedLowDelay codes in CELT only, for the lowest
+	// delay.
+	ApplicationRestrictedLowDelay = codec.ApplicationRestrictedLowDelay
+
+	// SignalAuto lets the encoder classify the input.
+	SignalAuto = codec.SignalAuto
+	// SignalVoice says the input is speech.
+	SignalVoice = codec.SignalVoice
+	// SignalMusic says the input is music.
+	SignalMusic = codec.SignalMusic
 )
 
 var (
@@ -299,6 +318,16 @@ func NewEncoder(ctx context.Context, c Codec, sampleRate, channels int, opts ...
 		return nil, fmt.Errorf("audiocodec: bitrate is out of range, got %d", cfg.Bitrate)
 	case cfg.RateControl != VBR && cfg.RateControl != CBR:
 		return nil, fmt.Errorf("audiocodec: unknown rate control %s", cfg.RateControl)
+	case cfg.Opus.Requested() && c != Opus:
+		return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "the encoder controls are those of Opus"}
+	case cfg.Opus.Application > ApplicationRestrictedLowDelay:
+		return nil, fmt.Errorf("audiocodec: unknown Opus application %s", cfg.Opus.Application)
+	case cfg.Opus.Signal > SignalMusic:
+		return nil, fmt.Errorf("audiocodec: unknown Opus signal %s", cfg.Opus.Signal)
+	case cfg.Opus.PacketLoss < 0 || cfg.Opus.PacketLoss > 100:
+		return nil, fmt.Errorf("audiocodec: packet loss must be within [0, 100] percent, got %d", cfg.Opus.PacketLoss)
+	case cfg.Opus.Complexity < 0 || cfg.Opus.Complexity > 10:
+		return nil, fmt.Errorf("audiocodec: complexity must be within [0, 10], got %d", cfg.Opus.Complexity)
 	}
 	return openFirst(ctx, backends().chain(), c, Encode, func(b codec.AudioBackend) (Encoder, error) {
 		return b.NewAudioEncoder(ctx, cfg)
@@ -360,4 +389,46 @@ func WithBitrate(bitsPerSecond int) EncoderOption {
 // WithBitrate. Backends that cannot do CBR report ErrUnsupported.
 func WithRateControl(rc RateControl) EncoderOption {
 	return encoderOption(func(c *codec.AudioEncoderConfig) { c.RateControl = rc })
+}
+
+// The options below control an Opus encoder. Each is a requirement: a
+// backend that cannot honour it declines and the next one is tried, and
+// with another codec NewEncoder reports ErrUnsupported.
+
+// WithApplication tunes the encoder for speech (ApplicationVoIP), for
+// faithful audio (ApplicationAudio) or for the lowest delay
+// (ApplicationRestrictedLowDelay). The application changes Format.Delay.
+func WithApplication(a Application) EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) { c.Opus.Application = a })
+}
+
+// WithSignal tells the encoder what the input is.
+func WithSignal(s Signal) EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) { c.Opus.Signal = s })
+}
+
+// WithInbandFEC codes a low-rate copy of each frame into the next packet,
+// from which a decoder opened with WithLossRecovery rebuilds a lost
+// packet. Opus adds the copy to speech coded in SILK; see WithPacketLoss.
+func WithInbandFEC() EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) { c.Opus.InbandFEC = true })
+}
+
+// WithDTX makes the encoder send packets of one or two bytes during
+// silence. Each still has its PTS and Duration.
+func WithDTX() EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) { c.Opus.DTX = true })
+}
+
+// WithPacketLoss tells the encoder to expect the given percentage of
+// packets to be lost, which sets the strength of the in-band FEC.
+func WithPacketLoss(percent int) EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) { c.Opus.PacketLoss = percent })
+}
+
+// WithComplexity sets the encoder's effort from 0 (fastest) to 10 (best).
+func WithComplexity(complexity int) EncoderOption {
+	return encoderOption(func(c *codec.AudioEncoderConfig) {
+		c.Opus.Complexity, c.Opus.ComplexitySet = complexity, true
+	})
 }
