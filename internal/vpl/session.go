@@ -20,7 +20,7 @@ import (
 // DeviceEnv names the environment variable that selects the DRM render node
 // of the Intel GPU (for example /dev/dri/renderD129). When it is unset the
 // first render node of an Intel device that libva can initialise is used.
-const DeviceEnv = "HWMEDIACODEC_VPL_DEVICE"
+const DeviceEnv = "MEDIACODEC_VPL_DEVICE"
 
 const (
 	// syncTimeoutMS bounds MFXVideoCORE_SyncOperation, the only call that

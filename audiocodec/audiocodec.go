@@ -142,7 +142,7 @@ func F32Frame(samples []float32, sampleRate, channels int, pts int64) *Frame {
 // (for example "libavcodec" to decode AAC with FFmpeg's library on a Linux
 // machine that has libfdk-aac as well). Unset or empty means every
 // backend in its built-in order.
-const backendsEnv = "AUDIOCODEC_BACKENDS"
+const backendsEnv = "MEDIACODEC_AUDIO_BACKENDS"
 
 // backends returns the backends to consult, honouring backendsEnv.
 func backends() []codec.AudioBackend {

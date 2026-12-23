@@ -20,7 +20,7 @@
 //
 // Environment:
 //
-//	HWMEDIACODEC_BROWSER       the browser executable (default: Chrome,
+//	MEDIACODEC_BROWSER       the browser executable (default: Chrome,
 //	                           Chromium or Edge where they are usually
 //	                           installed). A Firefox binary gets Firefox's
 //	                           flags (and on macOS is started through
@@ -28,11 +28,11 @@
 //	                           "open" with the arguments "-a Safari") is
 //	                           started with the arguments below and the
 //	                           page URL
-//	HWMEDIACODEC_BROWSER_ARGS  extra browser arguments, space separated
-//	HWMEDIACODEC_BROWSER_HEADED=1  show the browser window
-//	HWMEDIACODEC_BROWSER_LOG=1     pass the browser's own log through
+//	MEDIACODEC_BROWSER_ARGS  extra browser arguments, space separated
+//	MEDIACODEC_BROWSER_HEADED=1  show the browser window
+//	MEDIACODEC_BROWSER_LOG=1     pass the browser's own log through
 //
-// Every other variable whose name starts with HWMEDIACODEC_ is handed to
+// Every other variable whose name starts with MEDIACODEC_ is handed to
 // the test binary.
 package main
 
@@ -158,7 +158,7 @@ func run(wasm string, args []string) (int, error) {
 		return 0, err
 	}
 	for _, kv := range os.Environ() {
-		if k, v, ok := strings.Cut(kv, "="); ok && strings.HasPrefix(k, "HWMEDIACODEC_") && !strings.HasPrefix(k, "HWMEDIACODEC_BROWSER") {
+		if k, v, ok := strings.Cut(kv, "="); ok && strings.HasPrefix(k, "MEDIACODEC_") && !strings.HasPrefix(k, "MEDIACODEC_BROWSER") {
 			s.env[k] = v
 		}
 	}
@@ -173,10 +173,10 @@ func run(wasm string, args []string) (int, error) {
 		return 0, err
 	}
 	base := "http://" + ln.Addr().String() + prefix
-	s.env["HWMEDIACODEC_TEST_HOST"] = base
+	s.env["MEDIACODEC_TEST_HOST"] = base
 	mux := http.NewServeMux()
 	routes := http.StripPrefix(strings.TrimSuffix(prefix, "/"), s.routes())
-	if os.Getenv("HWMEDIACODEC_BROWSER_LOG") != "" {
+	if os.Getenv("MEDIACODEC_BROWSER_LOG") != "" {
 		inner := routes
 		routes = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if name := strings.TrimPrefix(r.URL.Path, prefix); name != "out" {
@@ -262,7 +262,7 @@ func findWasmExec() (string, error) {
 }
 
 func findBrowser() (string, error) {
-	if p := os.Getenv("HWMEDIACODEC_BROWSER"); p != "" {
+	if p := os.Getenv("MEDIACODEC_BROWSER"); p != "" {
 		return p, nil
 	}
 	var candidates []string
@@ -292,7 +292,7 @@ func findBrowser() (string, error) {
 			return p, nil
 		}
 	}
-	return "", errors.New("no Chrome, Chromium or Edge found; set HWMEDIACODEC_BROWSER to a browser executable")
+	return "", errors.New("no Chrome, Chromium or Edge found; set MEDIACODEC_BROWSER to a browser executable")
 }
 
 // appBundle returns the macOS application bundle a path lies in (or is),
@@ -317,7 +317,7 @@ func startBrowser(url, profile string) (cmd *exec.Cmd, signal func(syscall.Signa
 	if err != nil {
 		return nil, nil, err
 	}
-	headed := os.Getenv("HWMEDIACODEC_BROWSER_HEADED") != ""
+	headed := os.Getenv("MEDIACODEC_BROWSER_HEADED") != ""
 	var args []string
 	name := strings.ToLower(filepath.Base(path))
 	bundle := ""
@@ -352,7 +352,7 @@ func startBrowser(url, profile string) (cmd *exec.Cmd, signal func(syscall.Signa
 			args = append(args, "--headless=new")
 		}
 	}
-	args = append(args, strings.Fields(os.Getenv("HWMEDIACODEC_BROWSER_ARGS"))...)
+	args = append(args, strings.Fields(os.Getenv("MEDIACODEC_BROWSER_ARGS"))...)
 	args = append(args, url)
 	if bundle != "" {
 		// A new instance (-n) that "open" waits for (-W); "-g" keeps a
@@ -361,7 +361,7 @@ func startBrowser(url, profile string) (cmd *exec.Cmd, signal func(syscall.Signa
 	} else {
 		cmd = exec.Command(path, args...)
 	}
-	if os.Getenv("HWMEDIACODEC_BROWSER_LOG") != "" {
+	if os.Getenv("MEDIACODEC_BROWSER_LOG") != "" {
 		cmd.Stderr = os.Stderr
 	}
 	if err := cmd.Start(); err != nil {

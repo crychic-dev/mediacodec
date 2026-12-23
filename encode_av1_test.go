@@ -67,7 +67,7 @@ func TestEncodeAV1RoundTrip(t *testing.T) {
 				t.Fatalf("sequence header %+v", seq)
 			}
 
-			t.Setenv("HWMEDIACODEC_BACKENDS", "")
+			t.Setenv("MEDIACODEC_BACKENDS", "")
 			dec := newDecoderOrSkip(t, mediacodec.AV1)
 			defer dec.Close()
 			frames := decodePackets(t, dec, units, mediacodec.NV12)

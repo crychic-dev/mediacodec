@@ -145,7 +145,7 @@ func ffmpegFakeLog(t *testing.T, path string) []map[string]string {
 	t.Helper()
 	log := filepath.Join(t.TempDir(), "ffmpeg-va.log")
 	cmd := exec.Command(testutil.RequireFFmpeg(t), "-hide_banner", "-loglevel", "error",
-		"-hwaccel", "vaapi", "-hwaccel_device", os.Getenv("HWMEDIACODEC_VAAPI_DEVICE"),
+		"-hwaccel", "vaapi", "-hwaccel_device", os.Getenv("MEDIACODEC_VAAPI_DEVICE"),
 		"-c:v", "av1", "-i", path, "-f", "null", "-")
 	cmd.Env = append(os.Environ(), "FAKE_VA_LOG="+log)
 	if out, err := cmd.CombinedOutput(); err != nil {

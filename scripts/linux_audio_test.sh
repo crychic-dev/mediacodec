@@ -8,7 +8,7 @@
 #
 # Each distribution runs three times: with every backend (AAC decodes
 # through libavcodec and encodes through libfdk-aac), with
-# AUDIOCODEC_BACKENDS=libopus,fdk-aac (libfdk-aac decodes too) and
+# MEDIACODEC_AUDIO_BACKENDS=libopus,fdk-aac (libfdk-aac decodes too) and
 # with libopus,libavcodec (the AAC encoding tests skip).
 #
 # DISTROS overrides the images, TESTFLAGS is passed to the test binaries
@@ -101,7 +101,7 @@ for distro in $distros; do
   for backends in "" "libopus,fdk-aac" "libopus,libavcodec"; do
     echo "== $distro, audio backends: ${backends:-all}"
     $docker run --rm $platform \
-      -v "$PWD:/work:ro" -e AUDIOCODEC_BACKENDS="$backends" \
+      -v "$PWD:/work:ro" -e MEDIACODEC_AUDIO_BACKENDS="$backends" \
       "$image" sh -c '
         PATH=/work/bin/linuxaudio/he:$PATH
         ffmpeg -version | head -1

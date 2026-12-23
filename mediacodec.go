@@ -58,15 +58,15 @@
 // and Opus with the codecs of the platform.
 //
 // On Linux the VA-API backend opens the first usable DRM render node and the
-// Intel VPL backend the first Intel one; set HWMEDIACODEC_VAAPI_DEVICE or
-// HWMEDIACODEC_VPL_DEVICE to a /dev/dri/renderD* path to choose a GPU.
-// The NVIDIA backend uses CUDA device 0; set HWMEDIACODEC_NVIDIA_DEVICE to
+// Intel VPL backend the first Intel one; set MEDIACODEC_VAAPI_DEVICE or
+// MEDIACODEC_VPL_DEVICE to a /dev/dri/renderD* path to choose a GPU.
+// The NVIDIA backend uses CUDA device 0; set MEDIACODEC_NVIDIA_DEVICE to
 // another device ordinal on machines with several NVIDIA GPUs.
 //
 // When several backends can serve a request the first registered one wins
 // (on Linux: nvidia, vpl, vaapi; on Windows: nvidia, mediafoundation; one
 // backend each on macOS, iOS, Android and in the browser); set
-// HWMEDIACODEC_BACKENDS to a comma-separated list of backend names, for
+// MEDIACODEC_BACKENDS to a comma-separated list of backend names, for
 // example "vaapi" or "vaapi,vpl", to restrict and reorder them.
 //
 // # Decoding
@@ -182,7 +182,7 @@ const DefaultTimeScale int32 = 90000
 // comma-separated list of backend names as reported in Capability.Backend
 // (for example "vaapi" to bypass Intel VPL on an Intel GPU). Unset or empty
 // means every backend in its built-in order.
-const backendsEnv = "HWMEDIACODEC_BACKENDS"
+const backendsEnv = "MEDIACODEC_BACKENDS"
 
 // backends returns the backends to consult, honouring backendsEnv.
 func backends() []codec.Backend {

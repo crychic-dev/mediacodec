@@ -19,7 +19,7 @@ import (
 // hostEnv names the variable the browserexec wrapper sets to the base URL
 // of its endpoints. Without it (a plain "go test" under Node.js) the host
 // is out of reach and the ffmpeg-based tests skip.
-const hostEnv = "HWMEDIACODEC_TEST_HOST"
+const hostEnv = "MEDIACODEC_TEST_HOST"
 
 var errNoHost = errors.New("no test host: run the js/wasm tests with scripts/browser_test.sh")
 

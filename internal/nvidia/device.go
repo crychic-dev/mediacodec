@@ -18,7 +18,7 @@ import (
 // DeviceEnv names the environment variable that selects the CUDA device by
 // ordinal (the index nvidia-smi prints) on machines with several GPUs. The
 // default is device 0.
-const DeviceEnv = "HWMEDIACODEC_NVIDIA_DEVICE"
+const DeviceEnv = "MEDIACODEC_NVIDIA_DEVICE"
 
 // errNoDevice means the driver library exists but no usable GPU does; it is
 // reported as "unsupported" rather than as a failure.

@@ -15,7 +15,7 @@ import (
 // DeviceEnv names the environment variable that selects the DRM render node
 // (for example /dev/dri/renderD129 on a machine with several GPUs). When it
 // is unset the first render node that libva can initialise is used.
-const DeviceEnv = "HWMEDIACODEC_VAAPI_DEVICE"
+const DeviceEnv = "MEDIACODEC_VAAPI_DEVICE"
 
 // errNoDevice means no usable VA-API device was found; it is reported as
 // "unsupported" rather than as a failure.

@@ -244,9 +244,9 @@ func TestEncodeOddWidth(t *testing.T) {
 			for _, p := range pkts {
 				stream = append(stream, p.Data...)
 			}
-			// Any backend decodes: HWMEDIACODEC_BACKENDS may name only the
+			// Any backend decodes: MEDIACODEC_BACKENDS may name only the
 			// encoder's, whose decoder need not read its own streams.
-			t.Setenv("HWMEDIACODEC_BACKENDS", "")
+			t.Setenv("MEDIACODEC_BACKENDS", "")
 			dec := newDecoderOrSkip(t, c)
 			defer dec.Close()
 			frames := decodeFrames(t, dec, c, stream, mediacodec.NV12)

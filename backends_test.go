@@ -20,7 +20,7 @@ func (namedBackend) NewEncoder(context.Context, codec.EncoderConfig) (codec.Enco
 	return nil, nil
 }
 
-// TestSelectBackends checks the HWMEDIACODEC_BACKENDS list: it filters and
+// TestSelectBackends checks the MEDIACODEC_BACKENDS list: it filters and
 // reorders the registered backends and ignores unknown names.
 func TestSelectBackends(t *testing.T) {
 	all := []codec.Backend{namedBackend("nvidia"), namedBackend("vpl"), namedBackend("vaapi")}

@@ -52,8 +52,8 @@ for mode in $modes; do
     -e FAKE_VA_PACKED="$1" -e FAKE_VA_HEVC_ATTRS="$2" -e FAKE_VA_DERIVE="$3" \
     -e FAKE_VA_LOG=/tmp/fake-va.log \
     -e LIBVA_DRIVERS_PATH=/tmp/drv -e LIBVA_DRIVER_NAME=fake \
-    -e HWMEDIACODEC_VAAPI_DEVICE=/dev/null -e HWMEDIACODEC_BACKENDS=vaapi \
-    -e HWMEDIACODEC_TEST_FAKE_VAAPI=1 \
+    -e MEDIACODEC_VAAPI_DEVICE=/dev/null -e MEDIACODEC_BACKENDS=vaapi \
+    -e MEDIACODEC_TEST_FAKE_VAAPI=1 \
     "$image" sh -c '
       mkdir -p /tmp/drv /tmp/run &&
       gcc -O1 -Wall -Wno-unused-parameter -shared -fPIC -o /tmp/drv/fake_drv_video.so /work/src/fake_drv_video.c &&

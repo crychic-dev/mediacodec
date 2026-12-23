@@ -34,7 +34,7 @@ import (
 // and empties the driver's log.
 func requireFakeVAAPI(t *testing.T) {
 	t.Helper()
-	if os.Getenv("HWMEDIACODEC_TEST_FAKE_VAAPI") == "" {
+	if os.Getenv("MEDIACODEC_TEST_FAKE_VAAPI") == "" {
 		t.Skip("needs the fake VA driver; run scripts/vaapi_fake_driver_test.sh")
 	}
 	if err := os.WriteFile(fakeLogPath(t), nil, 0o644); err != nil {
