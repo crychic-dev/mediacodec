@@ -336,6 +336,9 @@ func (e *encoder) Flush(ctx context.Context) error {
 	return err
 }
 
+// Backend implements codec.AudioEncoder.
+func (e *encoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
+
 func (e *encoder) Close() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()

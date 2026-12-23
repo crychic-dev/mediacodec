@@ -1,0 +1,75 @@
+package audiocodec
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+)
+
+// fakeDecoder and fakeEncoder stand in for a backend's coders.
+type fakeDecoder struct{ codec.AudioDecoder }
+type fakeEncoder struct{ codec.AudioEncoder }
+
+// fakeBackend opens fake coders, or fails with failure.
+type fakeBackend struct {
+	name    string
+	failure error
+	asked   int
+	opened  *fakeDecoder
+}
+
+func (b *fakeBackend) Name() string { return b.name }
+func (b *fakeBackend) ProbeAudio(context.Context) ([]codec.Capability, error) {
+	return []codec.Capability{{Backend: b.name, Codec: Opus, Direction: Decode}}, nil
+}
+func (b *fakeBackend) NewAudioDecoder(context.Context, codec.AudioDecoderConfig) (codec.AudioDecoder, error) {
+	b.asked++
+	if b.failure != nil {
+		return nil, b.failure
+	}
+	b.opened = &fakeDecoder{}
+	return b.opened, nil
+}
+func (b *fakeBackend) NewAudioEncoder(context.Context, codec.AudioEncoderConfig) (codec.AudioEncoder, error) {
+	b.asked++
+	if b.failure != nil {
+		return nil, b.failure
+	}
+	return &fakeEncoder{}, nil
+}
+
+// TestOpenFirst checks the selection: a failure of any kind passes the
+// request on, the Go backends come after the platform's, every failure is
+// kept, and a cancelled context stops the search.
+func TestOpenFirst(t *testing.T) {
+	ctx := context.Background()
+	boom := &BackendError{Backend: "broken", Op: "open", Status: -1}
+	broken := &fakeBackend{name: "broken", failure: boom}
+	absent := &fakeBackend{name: "absent", failure: &UnsupportedError{Backend: "absent", Codec: Opus, Direction: Decode, Reason: "no library"}}
+	pure := &fakeBackend{name: "go"}
+	c := candidates{platform: []codec.AudioBackend{broken, absent}, pureGo: []codec.AudioBackend{pure}}
+	open := func(ctx context.Context, list []codec.AudioBackend) (Decoder, error) {
+		return openFirst(ctx, list, Opus, Decode, func(b codec.AudioBackend) (Decoder, error) {
+			return b.NewAudioDecoder(ctx, codec.AudioDecoderConfig{})
+		})
+	}
+	if d, err := open(ctx, c.chain()); err != nil || d != Decoder(pure.opened) {
+		t.Fatalf("got %v, %v; want the Go backend's decoder", d, err)
+	}
+
+	_, err := open(ctx, c.platform)
+	var u *UnsupportedError
+	var be *BackendError
+	if !errors.As(err, &u) || len(u.Causes) != 2 || !errors.As(err, &be) || be != boom {
+		t.Fatalf("err = %v, want ErrUnsupported with both failures", err)
+	}
+
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	broken.asked, absent.asked = 0, 0
+	if _, err := open(cancelled, c.platform); err != error(boom) || absent.asked != 0 {
+		t.Errorf("cancelled: err = %v and the next backend asked %d times, want the first failure only", err, absent.asked)
+	}
+}

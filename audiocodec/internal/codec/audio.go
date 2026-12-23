@@ -195,6 +195,8 @@ type AudioDecoder interface {
 	Flush(ctx context.Context) error
 	// Close releases backend resources.
 	Close() error
+	// Backend reports the backend that decodes.
+	Backend() BackendInfo
 }
 
 // AudioEncoder turns AudioFrames into Packets.
@@ -229,6 +231,20 @@ type AudioEncoder interface {
 	Flush(ctx context.Context) error
 	// Close releases backend resources. Packets already returned stay valid.
 	Close() error
+	// Backend reports the backend that encodes.
+	Backend() BackendInfo
+}
+
+// BackendInfo describes the backend behind a decoder or an encoder.
+type BackendInfo struct {
+	// Name is the backend's name as Capability.Backend reports it.
+	Name string
+	// Hardware is true when the backend runs on a hardware engine. The
+	// audio codecs all run in software so far.
+	Hardware bool
+	// Device names the codec as the system reports it. Empty when the
+	// backend does not say.
+	Device string
 }
 
 // AudioDecoderConfig is the resolved set of audio decoder options handed to
@@ -291,63 +307,40 @@ type AudioBackend interface {
 var (
 	audioRegistryMu sync.RWMutex
 	audioRegistry   []AudioBackend
+	goAudioRegistry []AudioBackend
 )
 
-// RegisterAudio adds an audio backend. Backends register themselves from
-// init functions of the platform-specific files in the root package.
+// RegisterAudio adds a platform audio backend. Backends register
+// themselves from init functions of the platform-specific files in the
+// root package.
 func RegisterAudio(b AudioBackend) {
 	audioRegistryMu.Lock()
 	defer audioRegistryMu.Unlock()
 	audioRegistry = append(audioRegistry, b)
 }
 
-// AudioBackends returns the registered audio backends in registration
-// order.
+// RegisterGoAudio adds an audio backend written in Go, which the
+// selection tries after every platform backend.
+func RegisterGoAudio(b AudioBackend) {
+	audioRegistryMu.Lock()
+	defer audioRegistryMu.Unlock()
+	goAudioRegistry = append(goAudioRegistry, b)
+}
+
+// AudioBackends returns the registered platform audio backends in
+// registration order.
 func AudioBackends() []AudioBackend {
 	audioRegistryMu.RLock()
 	defer audioRegistryMu.RUnlock()
-	out := make([]AudioBackend, len(audioRegistry))
-	copy(out, audioRegistry)
-	return out
+	return append([]AudioBackend(nil), audioRegistry...)
 }
 
-// NotImplemented is the error of an audio backend that is asked for a
-// codec or a direction it has no implementation of, whatever the request
-// is otherwise: where several backends share the codecs between them (the
-// libraries on Linux), the error of the one that implements the codec
-// says more, and IsNotImplemented lets the caller prefer it.
-func NotImplemented(backend string, c Codec, dir Direction, reason string) error {
-	return &notImplementedError{&UnsupportedError{Backend: backend, Codec: c, Direction: dir, Reason: reason}}
-}
-
-type notImplementedError struct{ *UnsupportedError }
-
-func (e *notImplementedError) Unwrap() error { return e.UnsupportedError }
-
-// IsNotImplemented reports whether err was made by NotImplemented.
-func IsNotImplemented(err error) bool {
-	_, ok := err.(*notImplementedError)
-	return ok
-}
-
-// PreferUnsupported picks the error to report when no backend takes a
-// request: the first one from a backend that implements the codec, or the
-// first one of all. Both arguments are errors that match ErrUnsupported;
-// held is nil at the start.
-func PreferUnsupported(held, next error) error {
-	if held == nil || (IsNotImplemented(held) && !IsNotImplemented(next)) {
-		return next
-	}
-	return held
-}
-
-// PlainUnsupported strips what NotImplemented wrapped around its
-// *UnsupportedError.
-func PlainUnsupported(err error) error {
-	if e, ok := err.(*notImplementedError); ok {
-		return e.UnsupportedError
-	}
-	return err
+// GoAudioBackends returns the registered Go audio backends in
+// registration order.
+func GoAudioBackends() []AudioBackend {
+	audioRegistryMu.RLock()
+	defer audioRegistryMu.RUnlock()
+	return append([]AudioBackend(nil), goAudioRegistry...)
 }
 
 // Rescale converts v from units of 1/from to units of 1/to, rounding to

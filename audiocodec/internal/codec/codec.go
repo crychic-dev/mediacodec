@@ -107,6 +107,9 @@ type UnsupportedError struct {
 	Codec     Codec
 	Direction Direction
 	Reason    string
+	// Causes holds the failure of every backend that was tried, in the
+	// order they were tried, when no backend opened.
+	Causes []error
 }
 
 func (e *UnsupportedError) Error() string {
@@ -114,11 +117,22 @@ func (e *UnsupportedError) Error() string {
 	if b == "" {
 		b = "any backend"
 	}
-	return fmt.Sprintf("audiocodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
+	msg := fmt.Sprintf("audiocodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
+	for i, c := range e.Causes {
+		sep := "; "
+		if i == 0 {
+			sep = ": "
+		}
+		msg += sep + c.Error()
+	}
+	return msg
 }
 
 // Is reports true for ErrUnsupported so errors.Is(err, ErrUnsupported) works.
 func (e *UnsupportedError) Is(target error) bool { return target == ErrUnsupported }
+
+// Unwrap returns Causes, so that errors.As finds a backend's error.
+func (e *UnsupportedError) Unwrap() []error { return e.Causes }
 
 // BackendError carries a native status code from a backend call.
 type BackendError struct {

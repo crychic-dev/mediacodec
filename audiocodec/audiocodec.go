@@ -38,7 +38,6 @@ package audiocodec
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -85,6 +84,8 @@ type (
 	UnsupportedError = codec.UnsupportedError
 	// BackendError carries a native status code from a backend call.
 	BackendError = codec.BackendError
+	// BackendInfo describes the backend behind a decoder or an encoder.
+	BackendInfo = codec.BackendInfo
 )
 
 const (
@@ -140,14 +141,34 @@ func F32Frame(samples []float32, sampleRate, channels int, pts int64) *Frame {
 // Probe, NewDecoder and NewEncoder consider and sets their order: a
 // comma-separated list of backend names as reported in Capability.Backend
 // (for example "libavcodec" to decode AAC with FFmpeg's library on a Linux
-// machine that has libfdk-aac as well). Unset or empty means every
-// backend in its built-in order.
+// machine that has libfdk-aac as well, or "gopus" for the Opus codec in
+// Go). Unset or empty means every backend in its built-in order.
 const backendsEnv = "MEDIACODEC_AUDIO_BACKENDS"
 
+// candidates are the backends a request may go to: the platform's codecs,
+// then those written in Go.
+type candidates struct {
+	platform []codec.AudioBackend
+	pureGo   []codec.AudioBackend
+}
+
 // backends returns the backends to consult, honouring backendsEnv.
-func backends() []codec.AudioBackend {
-	all := codec.AudioBackends()
+func backends() candidates {
 	list := os.Getenv(backendsEnv)
+	return candidates{
+		platform: selectBackends(codec.AudioBackends(), list),
+		pureGo:   selectBackends(codec.GoAudioBackends(), list),
+	}
+}
+
+// chain lists the backends in the order the selection tries them.
+func (c candidates) chain() []codec.AudioBackend {
+	return append(append([]codec.AudioBackend(nil), c.platform...), c.pureGo...)
+}
+
+// selectBackends picks the backends named in list, in the order given
+// there. Names that match no backend are ignored.
+func selectBackends(all []codec.AudioBackend, list string) []codec.AudioBackend {
 	if strings.TrimSpace(list) == "" {
 		return all
 	}
@@ -168,11 +189,34 @@ func backends() []codec.AudioBackend {
 	return out
 }
 
-// Probe lists what the backends of this platform offer. It returns an
-// empty (non-nil) slice, not an error, when nothing is present.
+// openFirst tries the backends until one opens. Every failure moves on to
+// the next backend unless ctx is done. When nothing opens, the error lists
+// the failure of every backend and matches ErrUnsupported.
+func openFirst[T any](ctx context.Context, list []codec.AudioBackend, c Codec, dir Direction, open func(codec.AudioBackend) (T, error)) (T, error) {
+	var zero T
+	var causes []error
+	for _, b := range list {
+		v, err := open(b)
+		if err == nil {
+			return v, nil
+		}
+		if ctx.Err() != nil {
+			return zero, err
+		}
+		causes = append(causes, err)
+	}
+	if len(causes) == 0 {
+		return zero, &UnsupportedError{Codec: c, Direction: dir, Reason: "no audio backend is available on this platform"}
+	}
+	return zero, &UnsupportedError{Codec: c, Direction: dir, Reason: "no audio backend could open it", Causes: causes}
+}
+
+// Probe lists what the backends of this platform offer, the platform's
+// codecs first. It returns an empty (non-nil) slice, not an error, when
+// nothing is present.
 func Probe(ctx context.Context) ([]Capability, error) {
 	out := []Capability{}
-	for _, b := range backends() {
+	for _, b := range backends().chain() {
 		caps, err := b.ProbeAudio(ctx)
 		if err != nil {
 			return out, fmt.Errorf("audiocodec: probe %s: %w", b.Name(), err)
@@ -183,7 +227,8 @@ func Probe(ctx context.Context) ([]Capability, error) {
 }
 
 // NewDecoder opens a decoder for the stream format describes on the first
-// backend that supports it. A container track reports its format and an
+// backend that supports it: the platform's codecs first, then those written
+// in Go. Decoder.Backend tells which one that is. A container track reports its format and an
 // Encoder reports the one of its output; for a stream from elsewhere fill
 // in the codec, the sample rate and the channel count. The error matches
 // ErrUnsupported (and is an *UnsupportedError) when no backend can serve
@@ -209,26 +254,15 @@ func NewDecoder(ctx context.Context, format Format, opts ...DecoderOption) (Deco
 	case len(format.Config) > maxConfig:
 		return nil, fmt.Errorf("audiocodec: an audio configuration of %d bytes is larger than %d", len(format.Config), maxConfig)
 	}
-	var unsupported error
-	for _, b := range backends() {
-		d, err := b.NewAudioDecoder(ctx, cfg)
-		if err == nil {
-			return d, nil
-		}
-		if !errors.Is(err, ErrUnsupported) {
-			return nil, err
-		}
-		unsupported = codec.PreferUnsupported(unsupported, err)
-	}
-	if unsupported != nil {
-		return nil, codec.PlainUnsupported(unsupported)
-	}
-	return nil, &UnsupportedError{Codec: format.Codec, Direction: Decode, Reason: "no audio backend is available on this platform"}
+	return openFirst(ctx, backends().chain(), format.Codec, Decode, func(b codec.AudioBackend) (Decoder, error) {
+		return b.NewAudioDecoder(ctx, cfg)
+	})
 }
 
 // NewEncoder opens an encoder for c that takes interleaved samples at the
 // given rate and channel count (S16 unless WithSampleFormat says
-// otherwise) on the first backend that supports it. The error matches
+// otherwise) on the first backend that supports it: the platform's codecs
+// first, then those written in Go. Encoder.Backend tells which one that is. The error matches
 // ErrUnsupported (and is an *UnsupportedError) when no backend can serve
 // the request, including a sample rate or a bitrate the codec does not
 // offer.
@@ -266,21 +300,9 @@ func NewEncoder(ctx context.Context, c Codec, sampleRate, channels int, opts ...
 	case cfg.RateControl != VBR && cfg.RateControl != CBR:
 		return nil, fmt.Errorf("audiocodec: unknown rate control %s", cfg.RateControl)
 	}
-	var unsupported error
-	for _, b := range backends() {
-		e, err := b.NewAudioEncoder(ctx, cfg)
-		if err == nil {
-			return e, nil
-		}
-		if !errors.Is(err, ErrUnsupported) {
-			return nil, err
-		}
-		unsupported = codec.PreferUnsupported(unsupported, err)
-	}
-	if unsupported != nil {
-		return nil, codec.PlainUnsupported(unsupported)
-	}
-	return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "no audio backend is available on this platform"}
+	return openFirst(ctx, backends().chain(), c, Encode, func(b codec.AudioBackend) (Encoder, error) {
+		return b.NewAudioEncoder(ctx, cfg)
+	})
 }
 
 // DecoderOption configures NewDecoder.

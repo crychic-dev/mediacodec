@@ -62,7 +62,7 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig) (codec.AudioDecoder, error) {
 	f := cfg.Format
 	if f.Codec != codec.Opus {
-		return nil, codec.NotImplemented(Name, f.Codec, codec.Decode, "only opus is implemented")
+		return nil, &codec.UnsupportedError{Backend: Name, Codec: f.Codec, Direction: codec.Decode, Reason: "only opus is implemented"}
 	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(codec.Decode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
@@ -190,6 +190,9 @@ func (d *decoder) Flush(ctx context.Context) error {
 	return d.create()
 }
 
+// Backend implements codec.AudioDecoder.
+func (d *decoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
+
 func (d *decoder) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -208,7 +211,7 @@ func (d *decoder) Close() error {
 // NewAudioEncoder implements codec.AudioBackend.
 func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig) (codec.AudioEncoder, error) {
 	if cfg.Codec != codec.Opus {
-		return nil, codec.NotImplemented(Name, cfg.Codec, codec.Encode, "only opus is implemented")
+		return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Encode, Reason: "only opus is implemented"}
 	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(codec.Encode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
@@ -437,6 +440,9 @@ func (e *encoder) Flush(ctx context.Context) error {
 	e.started, e.flushed = false, true
 	return nil
 }
+
+// Backend implements codec.AudioEncoder.
+func (e *encoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
 
 func (e *encoder) Close() error {
 	e.mu.Lock()

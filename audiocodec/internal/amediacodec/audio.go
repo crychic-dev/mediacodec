@@ -349,6 +349,9 @@ func (d *audioDecoder) Flush(ctx context.Context) error {
 	return nil
 }
 
+// Backend implements codec.AudioDecoder.
+func (d *audioDecoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
+
 func (d *audioDecoder) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
