@@ -295,7 +295,7 @@ func (d *decoder) configure(ctx context.Context, want streamConfig) error {
 		return err
 	}
 	if name == "" {
-		reason := fmt.Sprintf("the browser reports no hardware decoder for %s at %dx%d (use WithSoftwareFallback to allow its software decoder)", want.names[0], want.width, want.height)
+		reason := fmt.Sprintf("the browser reports no hardware decoder for %s at %dx%d", want.names[0], want.width, want.height)
 		if d.cfg.AllowSoftware {
 			reason = fmt.Sprintf("the browser has no decoder for %s at %dx%d", want.names[0], want.width, want.height)
 		}

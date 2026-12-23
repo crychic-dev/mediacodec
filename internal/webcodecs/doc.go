@@ -16,7 +16,7 @@
 // Whether a codec is hardware is the browser's answer. Configurations ask
 // for hardwareAcceleration "prefer-hardware", which Chromium treats as a
 // requirement (isConfigSupported reports false when only a software codec
-// exists) and the specification as a hint; WithSoftwareFallback asks for
+// exists) and the specification as a hint; AllowSoftware asks for
 // "no-preference" instead and so lets the browser's software codecs in.
 //
 // # Asynchrony

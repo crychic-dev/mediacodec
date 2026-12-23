@@ -30,8 +30,8 @@ type Options struct {
 	// Rotation in degrees counter-clockwise (0, 90, 180, 270) is stored
 	// as an irot property: the pixels stay as given, viewers rotate.
 	Rotation int
-	// Software allows the OS software encoder.
-	Software bool
+	// HardwareOnly refuses every encoder but the hardware ones.
+	HardwareOnly bool
 }
 
 type codedItem struct {
@@ -173,8 +173,8 @@ func encodeTiles(tiles []*image.RGBA, o Options) ([]codedItem, error) {
 	if o.Quality > 0 {
 		opts = append(opts, mediacodec.WithQuality(o.Quality))
 	}
-	if o.Software {
-		opts = append(opts, mediacodec.WithSoftwareFallback())
+	if o.HardwareOnly {
+		opts = append(opts, mediacodec.WithHardwareOnly())
 	}
 	ctx := context.Background()
 	enc, err := mediacodec.NewEncoder(ctx, o.Codec, w, h, opts...)

@@ -54,7 +54,7 @@ func probeCodec(mime string, encoder bool) (hardware, exists bool) {
 // Probe implements codec.Backend. It lists the codecs whose default
 // MediaCodec implementation is a hardware one: H.264, HEVC and AV1 decoding
 // and H.264 and HEVC encoding. Software codecs (c2.android.*) are left out;
-// WithSoftwareFallback opens them.
+// the selection opens them after the hardware ones.
 func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 	if err := sys.Load(); err != nil {
 		// libmediandk.so is part of Android; without it, or with one too
@@ -105,7 +105,7 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 	name := sys.CodecName(c)
 	if isSoftwareCodec(name) && !cfg.AllowSoftware {
 		sys.AMediaCodec_delete(c)
-		return nil, unsupported(cfg.Codec, codec.Decode, fmt.Sprintf("the only %s decoder is the software codec %s (use WithSoftwareFallback to allow it)", mime, name))
+		return nil, unsupported(cfg.Codec, codec.Decode, fmt.Sprintf("the only %s decoder is the software codec %s", mime, name))
 	}
 	return newDecoder(cfg, mime, name, c), nil
 }
@@ -132,7 +132,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 	name := sys.CodecName(c)
 	if isSoftwareCodec(name) && !cfg.AllowSoftware {
 		sys.AMediaCodec_delete(c)
-		return nil, unsupported(cfg.Codec, codec.Encode, fmt.Sprintf("the only %s encoder is the software codec %s (use WithSoftwareFallback to allow it)", mime, name))
+		return nil, unsupported(cfg.Codec, codec.Encode, fmt.Sprintf("the only %s encoder is the software codec %s", mime, name))
 	}
 	return newEncoder(cfg, mime, name, c)
 }

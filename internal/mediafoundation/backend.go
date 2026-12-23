@@ -487,7 +487,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 		if cfg.AllowSoftware {
 			return nil, unsupportedEnc(cfg.Codec, "no encoder MFT is registered for "+cfg.Codec)
 		}
-		return nil, unsupportedEnc(cfg.Codec, "the graphics driver registers no hardware encoder MFT for "+cfg.Codec+" (use WithSoftwareFallback to allow the Microsoft software encoder)")
+		return nil, unsupportedEnc(cfg.Codec, "the graphics driver registers no hardware encoder MFT for "+cfg.Codec+"")
 	}
 	defer releaseCandidates(cands)
 	var reasons []string

@@ -63,9 +63,13 @@
 // The NVIDIA backend uses CUDA device 0; set MEDIACODEC_NVIDIA_DEVICE to
 // another device ordinal on machines with several NVIDIA GPUs.
 //
-// When several backends can serve a request the first registered one wins
-// (on Linux: nvidia, vpl, vaapi; on Windows: nvidia, mediafoundation; one
-// backend each on macOS, iOS, Android and in the browser); set
+// NewDecoder and NewEncoder try the platform backends for a hardware
+// engine first (on Linux: nvidia, vpl, vaapi; on Windows: nvidia,
+// mediafoundation; one backend each on macOS, iOS, Android and in the
+// browser), then the same backends with the operating system's software
+// codecs allowed, then the codecs written in Go. A backend that fails to
+// open passes the request on; Backend reports which one took it, and
+// WithHardwareOnly stops after the hardware engines. Set
 // MEDIACODEC_BACKENDS to a comma-separated list of backend names, for
 // example "vaapi" or "vaapi,vpl", to restrict and reorder them.
 //
@@ -181,15 +185,55 @@ func RGBAFrame(img *image.RGBA, pts int64) *Frame { return codec.RGBAFrame(img, 
 const DefaultTimeScale int32 = 90000
 
 // backendsEnv names the environment variable that restricts the backends
-// Probe, NewDecoder and NewEncoder consider and sets their order: a
-// comma-separated list of backend names as reported in Capability.Backend
-// (for example "vaapi" to bypass Intel VPL on an Intel GPU). Unset or empty
+// Probe, NewDecoder and NewEncoder consider and sets their order within
+// each pass of the selection: a comma-separated list of backend names as
+// reported in Capability.Backend (for example "vaapi" to bypass Intel VPL
+// on an Intel GPU, or "govpx" for the pure-Go codec alone). Unset or empty
 // means every backend in its built-in order.
 const backendsEnv = "MEDIACODEC_BACKENDS"
 
+// candidates are the backends a request may go to: the platform's codec
+// APIs and the codecs written in Go.
+type candidates struct {
+	platform []codec.Backend
+	pureGo   []codec.Backend
+}
+
 // backends returns the backends to consult, honouring backendsEnv.
-func backends() []codec.Backend {
-	return selectBackends(codec.Backends(), os.Getenv(backendsEnv))
+func backends() candidates {
+	list := os.Getenv(backendsEnv)
+	return candidates{
+		platform: selectBackends(codec.Backends(), list),
+		pureGo:   selectBackends(codec.GoBackends(), list),
+	}
+}
+
+// attempt is one step of the selection: a backend and whether it may use
+// the operating system's software codec.
+type attempt struct {
+	backend       codec.Backend
+	allowSoftware bool
+}
+
+// chain lists the attempts for a request: the platform backends restricted
+// to hardware engines, then the platform backends with the operating
+// system's software codecs allowed, then the Go backends. hardwareOnly
+// stops after the first pass.
+func (c candidates) chain(hardwareOnly bool) []attempt {
+	var out []attempt
+	for _, b := range c.platform {
+		out = append(out, attempt{b, false})
+	}
+	if hardwareOnly {
+		return out
+	}
+	for _, b := range c.platform {
+		out = append(out, attempt{b, true})
+	}
+	for _, b := range c.pureGo {
+		out = append(out, attempt{b, true})
+	}
+	return out
 }
 
 // selectBackends picks the backends named in list, in the order given
@@ -215,24 +259,54 @@ func selectBackends[B interface{ Name() string }](all []B, list string) []B {
 	return out
 }
 
-// Probe reports every codec/direction pair the registered backends can serve
-// on this machine. It returns an empty (non-nil)
-// slice, not an error, when nothing is present.
+// openFirst runs the attempts until one opens. Every failure moves on to
+// the next attempt unless ctx is done. When nothing opens, the error lists
+// the failure of every attempt and matches ErrUnsupported.
+func openFirst[T any](ctx context.Context, attempts []attempt, c Codec, dir Direction, open func(attempt) (T, error)) (T, error) {
+	var zero T
+	var causes []error
+	for _, a := range attempts {
+		v, err := open(a)
+		if err == nil {
+			return v, nil
+		}
+		if ctx.Err() != nil {
+			return zero, err
+		}
+		causes = append(causes, err)
+	}
+	if len(causes) == 0 {
+		return zero, &UnsupportedError{Codec: c, Direction: dir, Reason: "no backend is available on this platform"}
+	}
+	return zero, &UnsupportedError{Codec: c, Direction: dir, Reason: "no backend could open it", Causes: causes}
+}
+
+// Probe reports every codec/direction pair the registered backends can
+// serve on this machine: the platform's engines first, then the Go codecs
+// (Hardware false). It returns an empty (non-nil) slice, not an error,
+// when nothing is present.
 func Probe(ctx context.Context) ([]Capability, error) {
 	out := []Capability{}
-	for _, b := range backends() {
-		caps, err := b.Probe(ctx)
-		if err != nil {
-			return out, fmt.Errorf("mediacodec: probe %s: %w", b.Name(), err)
+	c := backends()
+	for _, list := range [][]codec.Backend{c.platform, c.pureGo} {
+		for _, b := range list {
+			caps, err := b.Probe(ctx)
+			if err != nil {
+				return out, fmt.Errorf("mediacodec: probe %s: %w", b.Name(), err)
+			}
+			out = append(out, caps...)
 		}
-		out = append(out, caps...)
 	}
 	return out, nil
 }
 
-// NewDecoder opens a hardware decoder for c on the first backend that
-// supports it. The error matches ErrUnsupported (and is an *UnsupportedError)
-// when no backend can serve the request.
+// NewDecoder opens a decoder for c. It tries the platform's hardware
+// decoders first, then the operating system's software decoders, then the
+// decoders written in Go, and returns the first that opens; Backend tells
+// which one that is. WithHardwareOnly stops after the hardware decoders.
+// The error matches ErrUnsupported (and is an *UnsupportedError that lists
+// the failure of every backend tried) when no backend can serve the
+// request.
 //
 // Frames come back in display order: pictures are reordered by their
 // picture order count, derived from the slice headers in Go, and held back
@@ -253,49 +327,52 @@ func NewDecoder(ctx context.Context, c Codec, opts ...DecoderOption) (Decoder, e
 	return newDecoder(ctx, backends(), cfg)
 }
 
-// newDecoder opens the decoder on the first candidate that supports cfg. A
-// backend that rejects packed RGB output is asked again for NV12 and, when
-// it accepts, gets the conversion in Go behind it.
-func newDecoder(ctx context.Context, candidates []codec.Backend, cfg codec.DecoderConfig) (Decoder, error) {
-	rgb := cfg.OutputFormat == RGBA || cfg.OutputFormat == BGRA
-	var unsupported error
-	for _, b := range candidates {
-		d, err := b.NewDecoder(ctx, cfg)
-		convert := false
-		if rgb && errors.Is(err, ErrUnsupported) {
-			nv12 := cfg
-			nv12.OutputFormat = NV12
-			d, err = b.NewDecoder(ctx, nv12)
-			convert = err == nil
-		}
-		if err == nil {
-			if cfg.DisplayOrder {
-				if o, ok := d.(codec.DisplayOrderer); !ok || !o.OutputsDisplayOrder() {
-					d = reorder.Wrap(d, cfg.Codec)
-				}
-			}
-			if convert {
-				// Outermost, so that only frames that leave are converted.
-				d = pixconv.WrapDecoder(d, cfg.Codec, cfg.OutputFormat)
-			}
-			return d, nil
-		}
-		if errors.Is(err, ErrUnsupported) {
-			unsupported = err
-			continue
-		}
-		return nil, err
-	}
-	if unsupported != nil {
-		return nil, unsupported
-	}
-	return nil, &UnsupportedError{Codec: cfg.Codec, Direction: Decode, Reason: "no backend is available on this platform"}
+// newDecoder opens the decoder on the first attempt of the chain that
+// supports cfg.
+func newDecoder(ctx context.Context, c candidates, cfg codec.DecoderConfig) (Decoder, error) {
+	return openFirst(ctx, c.chain(cfg.HardwareOnly), cfg.Codec, Decode, func(a attempt) (Decoder, error) {
+		cfg := cfg
+		cfg.AllowSoftware = a.allowSoftware
+		return openDecoder(ctx, a.backend, cfg)
+	})
 }
 
-// NewEncoder opens a hardware encoder for c at the given picture size on the
-// first backend that supports it. The error matches ErrUnsupported (and is an
-// *UnsupportedError) when no backend can serve the request, including when a
-// requested control (profile, rate control mode) is not available.
+// openDecoder opens the decoder on b. A backend that rejects packed RGB
+// output is asked again for NV12 and, when it accepts, gets the conversion
+// in Go behind it.
+func openDecoder(ctx context.Context, b codec.Backend, cfg codec.DecoderConfig) (Decoder, error) {
+	d, err := b.NewDecoder(ctx, cfg)
+	convert := false
+	if (cfg.OutputFormat == RGBA || cfg.OutputFormat == BGRA) && errors.Is(err, ErrUnsupported) {
+		nv12 := cfg
+		nv12.OutputFormat = NV12
+		d, err = b.NewDecoder(ctx, nv12)
+		convert = err == nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if cfg.DisplayOrder {
+		if o, ok := d.(codec.DisplayOrderer); !ok || !o.OutputsDisplayOrder() {
+			d = reorder.Wrap(d, cfg.Codec)
+		}
+	}
+	if convert {
+		// Outermost, so that only frames that leave are converted.
+		d = pixconv.WrapDecoder(d, cfg.Codec, cfg.OutputFormat)
+	}
+	return d, nil
+}
+
+// NewEncoder opens an encoder for c at the given picture size. It tries
+// the platform's hardware encoders first, then the operating system's
+// software encoders, then the encoders written in Go, and returns the
+// first that opens; Backend tells which one that is. WithHardwareOnly
+// stops after the hardware encoders. A backend that cannot honour a
+// requested control (profile, rate control mode) declines, and the next
+// one is tried. The error matches ErrUnsupported (and is an
+// *UnsupportedError that lists the failure of every backend tried) when no
+// backend can serve the request.
 //
 // Without options the encoder uses the backend's default rate control, no
 // B-frames and the backend's keyframe placement. Set WithFrameRate so that
@@ -337,35 +414,33 @@ func NewEncoder(ctx context.Context, c Codec, width, height int, opts ...Encoder
 	return newEncoder(ctx, backends(), cfg)
 }
 
-// newEncoder opens the encoder on the first candidate that supports cfg. A
-// backend that rejects packed RGB input is asked again for NV12 and, when it
-// accepts, gets the conversion in Go in front of it.
-func newEncoder(ctx context.Context, candidates []codec.Backend, cfg codec.EncoderConfig) (Encoder, error) {
-	rgb := cfg.InputFormat == RGBA || cfg.InputFormat == BGRA
-	var unsupported error
-	for _, b := range candidates {
-		e, err := b.NewEncoder(ctx, cfg)
-		if rgb && errors.Is(err, ErrUnsupported) {
-			nv12 := cfg
-			nv12.InputFormat = NV12
-			nv12.BT709 = true
-			if e, err = b.NewEncoder(ctx, nv12); err == nil {
-				return pixconv.WrapEncoder(e, cfg.InputFormat, cfg.Width, cfg.Height), nil
-			}
+// newEncoder opens the encoder on the first attempt of the chain that
+// supports cfg.
+func newEncoder(ctx context.Context, c candidates, cfg codec.EncoderConfig) (Encoder, error) {
+	return openFirst(ctx, c.chain(cfg.HardwareOnly), cfg.Codec, Encode, func(a attempt) (Encoder, error) {
+		cfg := cfg
+		cfg.AllowSoftware = a.allowSoftware
+		return openEncoder(ctx, a.backend, cfg)
+	})
+}
+
+// openEncoder opens the encoder on b. A backend that rejects packed RGB
+// input is asked again for NV12 and, when it accepts, gets the conversion
+// in Go in front of it.
+func openEncoder(ctx context.Context, b codec.Backend, cfg codec.EncoderConfig) (Encoder, error) {
+	e, err := b.NewEncoder(ctx, cfg)
+	if (cfg.InputFormat == RGBA || cfg.InputFormat == BGRA) && errors.Is(err, ErrUnsupported) {
+		nv12 := cfg
+		nv12.InputFormat = NV12
+		nv12.BT709 = true
+		if e, err = b.NewEncoder(ctx, nv12); err == nil {
+			return pixconv.WrapEncoder(e, cfg.InputFormat, cfg.Width, cfg.Height), nil
 		}
-		if err == nil {
-			return e, nil
-		}
-		if errors.Is(err, ErrUnsupported) {
-			unsupported = err
-			continue
-		}
+	}
+	if err != nil {
 		return nil, err
 	}
-	if unsupported != nil {
-		return nil, unsupported
-	}
-	return nil, &UnsupportedError{Codec: cfg.Codec, Direction: Encode, Reason: "no backend is available on this platform"}
+	return e, nil
 }
 
 type decoderOption func(*codec.DecoderConfig)
@@ -385,13 +460,13 @@ type sharedOption struct {
 func (o sharedOption) ApplyDecoder(c *codec.DecoderConfig) { o.dec(c) }
 func (o sharedOption) ApplyEncoder(c *codec.EncoderConfig) { o.enc(c) }
 
-// WithSoftwareFallback lets a backend use the operating system's software
-// codec when no hardware engine exists for the codec. By default the request
-// is rejected with ErrUnsupported instead.
-func WithSoftwareFallback() Option {
+// WithHardwareOnly restricts the selection to the platform's hardware
+// engines: neither the operating system's software codecs nor the codecs
+// written in Go are tried.
+func WithHardwareOnly() Option {
 	return sharedOption{
-		dec: func(c *codec.DecoderConfig) { c.AllowSoftware = true },
-		enc: func(c *codec.EncoderConfig) { c.AllowSoftware = true },
+		dec: func(c *codec.DecoderConfig) { c.HardwareOnly = true },
+		enc: func(c *codec.EncoderConfig) { c.HardwareOnly = true },
 	}
 }
 

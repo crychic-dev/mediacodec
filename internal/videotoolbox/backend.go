@@ -108,7 +108,7 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 			// applications create it (see av1SessionAvailable).
 			return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Decode, Reason: "no hardware AV1 decoder on this machine (an Apple M3 or newer is required) and VideoToolbox provides no usable software AV1 decoder"}
 		case !cfg.AllowSoftware:
-			return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Decode, Reason: "no hardware decoder on this machine (use WithSoftwareFallback to allow software)"}
+			return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Decode, Reason: "no hardware decoder on this machine"}
 		}
 	}
 	return newDecoder(cfg, vt), nil
@@ -131,7 +131,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 		return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Encode, Reason: err.Error()}
 	}
 	if !cfg.AllowSoftware && !hasHardwareEncoder(vt) {
-		return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Encode, Reason: "no hardware encoder on this machine (use WithSoftwareFallback to allow software)"}
+		return nil, &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Encode, Reason: "no hardware encoder on this machine"}
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err

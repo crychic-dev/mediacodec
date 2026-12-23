@@ -173,8 +173,8 @@ func TestEncoderOptionValidation(t *testing.T) {
 // TestSharedOptions checks that the options accepted by both constructors
 // satisfy both option interfaces.
 func TestSharedOptions(t *testing.T) {
-	var _ mediacodec.DecoderOption = mediacodec.WithSoftwareFallback()
-	var _ mediacodec.EncoderOption = mediacodec.WithSoftwareFallback()
+	var _ mediacodec.DecoderOption = mediacodec.WithHardwareOnly()
+	var _ mediacodec.EncoderOption = mediacodec.WithHardwareOnly()
 	var _ mediacodec.DecoderOption = mediacodec.WithTimeScale(1000)
 	var _ mediacodec.EncoderOption = mediacodec.WithTimeScale(1000)
 }

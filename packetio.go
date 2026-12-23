@@ -31,7 +31,7 @@ type (
 
 // HasHardware reports whether Probe lists a hardware engine for codec c in
 // the given direction on this machine, that is, whether NewDecoder or
-// NewEncoder can succeed without WithSoftwareFallback. Use it to choose
+// NewEncoder can succeed with WithHardwareOnly. Use it to choose
 // another path (a software codec, another format) before trying.
 func HasHardware(ctx context.Context, c Codec, dir Direction) bool {
 	caps, err := Probe(ctx)

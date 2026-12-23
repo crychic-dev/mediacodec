@@ -402,6 +402,9 @@ type UnsupportedError struct {
 	Codec     Codec
 	Direction Direction
 	Reason    string
+	// Causes holds the failure of every backend that was tried, in the
+	// order they were tried, when no backend opened.
+	Causes []error
 }
 
 func (e *UnsupportedError) Error() string {
@@ -409,11 +412,22 @@ func (e *UnsupportedError) Error() string {
 	if b == "" {
 		b = "any backend"
 	}
-	return fmt.Sprintf("mediacodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
+	msg := fmt.Sprintf("mediacodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
+	for i, c := range e.Causes {
+		sep := "; "
+		if i == 0 {
+			sep = ": "
+		}
+		msg += sep + c.Error()
+	}
+	return msg
 }
 
 // Is reports true for ErrUnsupported so errors.Is(err, ErrUnsupported) works.
 func (e *UnsupportedError) Is(target error) bool { return target == ErrUnsupported }
+
+// Unwrap returns Causes, so that errors.As finds a backend's error.
+func (e *UnsupportedError) Unwrap() []error { return e.Causes }
 
 // BackendError carries a native status code from a backend call.
 type BackendError struct {
@@ -434,8 +448,12 @@ func (e *BackendError) Error() string {
 type DecoderConfig struct {
 	Codec Codec
 	// AllowSoftware permits a backend to use the OS software decoder when no
-	// hardware engine exists. Default false: unsupported is reported instead.
+	// hardware engine exists. The selection sets it for its second pass;
+	// without it unsupported is reported instead.
 	AllowSoftware bool
+	// HardwareOnly stops the selection after the hardware engines. Backends
+	// do not look at it.
+	HardwareOnly bool
 	// OutputFormat is the pixel format of returned frames.
 	OutputFormat PixelFormat
 	// TimeScale is the number of PTS units per second.
@@ -458,8 +476,12 @@ type EncoderConfig struct {
 	Width  int
 	Height int
 	// AllowSoftware permits a backend to use the OS software encoder when no
-	// hardware engine exists. Default false: unsupported is reported instead.
+	// hardware engine exists. The selection sets it for its second pass;
+	// without it unsupported is reported instead.
 	AllowSoftware bool
+	// HardwareOnly stops the selection after the hardware engines. Backends
+	// do not look at it.
+	HardwareOnly bool
 	// InputFormat is the pixel format of frames given to Send.
 	InputFormat PixelFormat
 	// TimeScale is the number of PTS units per second.
@@ -522,21 +544,35 @@ type Backend interface {
 var (
 	registryMu sync.RWMutex
 	registry   []Backend
+	goRegistry []Backend
 )
 
-// Register adds a backend. Backends register themselves from init functions
-// of the platform-specific files in the root package.
+// Register adds a platform backend. Backends register themselves from init
+// functions of the platform-specific files in the root package.
 func Register(b Backend) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry = append(registry, b)
 }
 
-// Backends returns the registered backends in registration order.
+// RegisterGo adds a backend written in Go, which the selection tries after
+// every platform backend.
+func RegisterGo(b Backend) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	goRegistry = append(goRegistry, b)
+}
+
+// Backends returns the registered platform backends in registration order.
 func Backends() []Backend {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
-	out := make([]Backend, len(registry))
-	copy(out, registry)
-	return out
+	return append([]Backend(nil), registry...)
+}
+
+// GoBackends returns the registered Go backends in registration order.
+func GoBackends() []Backend {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	return append([]Backend(nil), goRegistry...)
 }

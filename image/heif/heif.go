@@ -120,8 +120,8 @@ type Options struct {
 	// Rotation in degrees counter-clockwise (0, 90, 180, 270) is stored
 	// as an irot property: the pixels stay as given, viewers rotate.
 	Rotation int
-	// Software allows the OS software encoder.
-	Software bool
+	// HardwareOnly refuses every encoder but the hardware ones.
+	HardwareOnly bool
 }
 
 // Decode reads a HEIC file from r and returns its primary image as an
@@ -138,7 +138,7 @@ func Decode(r io.Reader) (image.Image, error) {
 }
 
 // DecodeWithLimits is Decode with the bounds of l for this call, and
-// options for the decoder (mediacodec.WithSoftwareFallback, for
+// options for the decoder (mediacodec.WithHardwareOnly, for
 // example). It reports the same Info as DecodeBytes.
 func DecodeWithLimits(r io.Reader, l Limits, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	img, info, err := imageitem.Decode(r, codec, l.internal(), opts...)
@@ -163,7 +163,7 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 // DecodeBytes decodes the primary image of a HEIC file held in data.
 // Grid images are decoded tile by tile and stitched; clap, irot and imir
 // are applied. The options are passed to the decoder
-// (mediacodec.WithSoftwareFallback, for example). A file beyond the
+// (mediacodec.WithHardwareOnly, for example). A file beyond the
 // package limits is refused with an error wrapping ErrTooLarge.
 func DecodeBytes(data []byte, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	return DecodeBytesWithLimits(data, Limits{}, opts...)
@@ -194,7 +194,7 @@ func DecodeInfo(data []byte) (*Info, error) {
 func Encode(w io.Writer, img image.Image, o *Options) error {
 	opts := imageitem.Options{Codec: codec}
 	if o != nil {
-		opts.Quality, opts.TileSize, opts.Rotation, opts.Software = o.Quality, o.TileSize, o.Rotation, o.Software
+		opts.Quality, opts.TileSize, opts.Rotation, opts.HardwareOnly = o.Quality, o.TileSize, o.Rotation, o.HardwareOnly
 	}
 	if err := imageitem.Encode(w, img, opts); err != nil {
 		return fmt.Errorf("heif: %w", err)

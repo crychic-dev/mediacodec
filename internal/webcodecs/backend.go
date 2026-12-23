@@ -59,7 +59,7 @@ func probeEncoderConfig(c codec.Codec) codec.EncoderConfig {
 // Probe implements codec.Backend. It lists what the browser reports a
 // hardware codec for: H.264, HEVC and AV1 decoding and H.264 and HEVC
 // encoding. Codecs the browser only has in software are left out;
-// WithSoftwareFallback opens them.
+// the selection opens them after the hardware ones.
 func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 	dec, hasDec := class("VideoDecoder")
 	enc, hasEnc := class("VideoEncoder")
@@ -148,7 +148,7 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		if cfg.AllowSoftware {
 			return nil, unsupported(cfg.Codec, codec.Decode, "the browser has no decoder for it")
 		}
-		return nil, unsupported(cfg.Codec, codec.Decode, "the browser reports no hardware decoder for it (use WithSoftwareFallback to allow its software decoder)")
+		return nil, unsupported(cfg.Codec, codec.Decode, "the browser reports no hardware decoder for it")
 	}
 	return newDecoder(cfg, cls), nil
 }
@@ -179,7 +179,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 		return nil, err
 	}
 	if config == nil {
-		reason := "the browser reports no hardware encoder for " + describe(&cfg) + " (use WithSoftwareFallback to allow its software encoder)"
+		reason := "the browser reports no hardware encoder for " + describe(&cfg) + ""
 		if cfg.AllowSoftware {
 			reason = "the browser has no encoder for " + describe(&cfg)
 		}
