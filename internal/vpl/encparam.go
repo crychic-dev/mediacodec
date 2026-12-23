@@ -180,24 +180,8 @@ func (p *encodeParams) fill(cfg codec.EncoderConfig) error {
 	case cfg.Quality > 0:
 		setConstQP(m, min(max(int(math.Round(51-45*cfg.Quality)), 1), 51))
 	case cfg.Bitrate > 0:
-		target := max((cfg.Bitrate+500)/1000, 1)
-		peak := target
-		m.RateControlMethod = sys.RateControlCBR
-		if cfg.RateControl != codec.CBR {
-			m.RateControlMethod = sys.RateControlVBR
-			peak = 2 * target
-		}
-		// The rate fields are 16 bits wide; larger rates are expressed
-		// with a common multiplier.
-		mult := (peak + math.MaxUint16 - 1) / math.MaxUint16
-		if mult > math.MaxUint16 {
+		if !setBitrate(m, cfg.Bitrate, cfg.RateControl) {
 			return fail(fmt.Sprintf("bitrate %d is out of range", cfg.Bitrate))
-		}
-		m.BRCParamMultiplier = uint16(mult)
-		m.TargetKbps = uint16(max(target/mult, 1))
-		m.MaxKbps = uint16(max(peak/mult, 1))
-		if cfg.RateControl == codec.CBR {
-			m.MaxKbps = m.TargetKbps
 		}
 	default:
 		setConstQP(m, defaultQP)
@@ -232,6 +216,32 @@ func (p *encodeParams) fill(cfg codec.EncoderConfig) error {
 	}
 	p.attach()
 	return nil
+}
+
+// setBitrate selects CBR or VBR rate control with the given target; ok is
+// false for a target the fields cannot express.
+func setBitrate(m *sys.InfoMFX, bitsPerSecond int, rc codec.RateControl) (ok bool) {
+	target := max((bitsPerSecond+500)/1000, 1)
+	peak := target
+	method := sys.RateControlCBR
+	if rc != codec.CBR {
+		method = sys.RateControlVBR
+		peak = 2 * target
+	}
+	// The rate fields are 16 bits wide; larger rates are expressed with a
+	// common multiplier.
+	mult := (peak + math.MaxUint16 - 1) / math.MaxUint16
+	if mult > math.MaxUint16 {
+		return false
+	}
+	m.RateControlMethod = method
+	m.BRCParamMultiplier = uint16(mult)
+	m.TargetKbps = uint16(max(target/mult, 1))
+	m.MaxKbps = uint16(max(peak/mult, 1))
+	if rc == codec.CBR {
+		m.MaxKbps = m.TargetKbps
+	}
+	return true
 }
 
 // setConstQP selects constant-quantiser rate control. QPI, QPP and QPB

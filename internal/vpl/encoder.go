@@ -218,6 +218,50 @@ func (e *encoder) restart() error {
 	return nil
 }
 
+// SetBitrate implements codec.Encoder with MFXVideoENCODE_Reset on the
+// running encoder. The runtime decides whether the new target needs a new
+// sequence (with HRD conformance it does) and then codes a keyframe with
+// new parameter sets. A session in constant-QP mode has no bitrate to
+// change.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	m := &e.params.par.MFX
+	if m.RateControlMethod == sys.RateControlCQP {
+		return codec.ErrUnsupported
+	}
+	old := *m
+	rc := codec.VBR
+	if m.RateControlMethod == sys.RateControlCBR {
+		rc = codec.CBR
+	}
+	if bitsPerSecond <= 0 || !setBitrate(m, bitsPerSecond, rc) {
+		return fmt.Errorf("vpl: bitrate %d is out of range", bitsPerSecond)
+	}
+	if e.running && !e.needReset {
+		switch st := sys.EncodeReset(e.ses.ses, &e.params.par); {
+		case st == sys.ErrUnsupported || st == sys.ErrInvalidVideoParam || st == sys.ErrIncompatibleVideoParam:
+			*m = old
+			return unsupportedEncode(e.cfg.Codec, "MFXVideoENCODE_Reset rejected the bitrate: "+sys.StatusString(st))
+		case st < 0:
+			*m = old
+			return mfxError("MFXVideoENCODE_Reset", st)
+		}
+		got, err := e.queryState()
+		if err != nil {
+			return err
+		}
+		if n := bitstreamCapacity(got); n > len(e.bsBuf) {
+			e.allocBitstream(n)
+		}
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	return nil
+}
+
 func (e *encoder) Send(ctx context.Context, f *codec.Frame) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()

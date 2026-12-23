@@ -43,6 +43,7 @@ var (
 	EncodeQuery         func(session uintptr, in, out *VideoParam) int32
 	EncodeQueryIOSurf   func(session uintptr, par *VideoParam, request *FrameAllocRequest) int32
 	EncodeInit          func(session uintptr, par *VideoParam) int32
+	EncodeReset         func(session uintptr, par *VideoParam) int32
 	EncodeClose         func(session uintptr) int32
 	EncodeGetVideoParam func(session uintptr, par *VideoParam) int32
 	// EncodeFrameAsync: surface is nil to drain.
@@ -110,6 +111,7 @@ func load() error {
 	fn(&EncodeQuery, "MFXVideoENCODE_Query")
 	fn(&EncodeQueryIOSurf, "MFXVideoENCODE_QueryIOSurf")
 	fn(&EncodeInit, "MFXVideoENCODE_Init")
+	fn(&EncodeReset, "MFXVideoENCODE_Reset")
 	fn(&EncodeClose, "MFXVideoENCODE_Close")
 	fn(&EncodeGetVideoParam, "MFXVideoENCODE_GetVideoParam")
 	fn(&EncodeFrameAsync, "MFXVideoENCODE_EncodeFrameAsync")
