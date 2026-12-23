@@ -7,10 +7,10 @@ import (
 	"sync"
 
 	"github.com/crychic-dev/mediacodec/internal/av1"
-	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
@@ -29,42 +29,14 @@ const (
 // is taken as unspecified.
 var vp9Matrices = [8]uint8{matrixUnspecified, matrixBT470BG, matrixBT709, matrixSMPTE170M, matrixSMPTE240M, matrixBT2020NCL, matrixUnspecified, matrixUnspecified}
 
-// vp9Color reads the colour description of a VP9 key frame from its
-// uncompressed header (VP9 bitstream specification, section 6.2). ok is
-// false for other frames and for data that does not parse. A superframe
-// starts with its first frame, which is the key frame when there is one.
+// vp9Color reads the colour description of a VP9 key frame. ok is false
+// for other frames and for data that does not parse.
 func vp9Color(frame []byte) (matrix uint8, fullRange, ok bool) {
-	r := bitstream.New(frame)
-	failed := false
-	bits := func(n int) uint64 {
-		v, err := r.ReadBits(n)
-		failed = failed || err != nil
-		return v
-	}
-	if bits(2) != 2 { // frame_marker
+	h, err := vpx.ParseVP9(frame)
+	if err != nil || !h.Keyframe {
 		return 0, false, false
 	}
-	low := bits(1)
-	profile := bits(1)<<1 | low
-	if profile == 3 {
-		bits(1) // reserved_zero
-	}
-	if bits(1) == 1 || bits(1) != 0 { // show_existing_frame, frame_type (0: key frame)
-		return 0, false, false
-	}
-	bits(2)                   // show_frame, error_resilient_mode
-	if bits(24) != 0x498342 { // frame_sync_code
-		return 0, false, false
-	}
-	if profile >= 2 {
-		bits(1) // ten_or_twelve_bit
-	}
-	cs := bits(3)
-	fullRange = cs == 7 || bits(1) == 1
-	if failed {
-		return 0, false, false
-	}
-	return vp9Matrices[cs], fullRange, true
+	return vp9Matrices[h.ColorSpace], h.FullRange, true
 }
 
 // Decoder turns the NV12 frames of a backend decoder into packed RGB
