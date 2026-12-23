@@ -1,4 +1,4 @@
-//go:build !(linux && !android) && !darwin
+//go:build !(linux && !android) && !darwin && !(windows && (amd64 || arm64))
 
 package picture
 

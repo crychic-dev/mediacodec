@@ -6,3 +6,4 @@ licensed under the Apache License, Version 2.0:
 
 - picture/internal/glycin from internal/platform/linux/glycin.go
 - picture/internal/imageio from internal/platform/apple/image.go
+- picture/internal/wic from internal/platform/windows/wic.go and wic_codecs.go
