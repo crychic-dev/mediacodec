@@ -57,14 +57,14 @@ func probeEncoderConfig(c codec.Codec) codec.EncoderConfig {
 }
 
 // Probe implements codec.Backend. It lists what the browser reports a
-// hardware codec for: H.264, HEVC and AV1 decoding and H.264 and HEVC
-// encoding. Codecs the browser only has in software are left out;
+// hardware codec for: H.264, HEVC, AV1, VP8 and VP9 decoding and H.264,
+// HEVC, VP8 and VP9 encoding. Codecs the browser only has in software are left out;
 // the selection opens them after the hardware ones.
 func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 	dec, hasDec := class("VideoDecoder")
 	enc, hasEnc := class("VideoEncoder")
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1} {
+	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9} {
 		if hasDec {
 			name, err := supportedDecodeCodec(ctx, dec, probeDecodeCodecs(c), false)
 			if err != nil {
@@ -122,7 +122,7 @@ func rgbCopySupported() bool {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	names := probeDecodeCodecs(cfg.Codec)
 	if names == nil {
-		return nil, unsupported(cfg.Codec, codec.Decode, "only h264, hevc and av1 decoding are implemented")
+		return nil, unsupported(cfg.Codec, codec.Decode, "only h264, hevc, av1, vp8 and vp9 decoding are implemented")
 	}
 	cls, ok := class("VideoDecoder")
 	if !ok {
@@ -155,8 +155,16 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 
 // NewEncoder implements codec.Backend.
 func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.Encoder, error) {
-	if cfg.Codec != codec.H264 && cfg.Codec != codec.HEVC {
-		return nil, unsupported(cfg.Codec, codec.Encode, "only h264 and hevc encoding are implemented")
+	switch cfg.Codec {
+	case codec.H264, codec.HEVC, codec.VP9:
+	case codec.VP8:
+		if cfg.Quality > 0 {
+			// WebCodecs has a per-frame quantiser for VP9, AV1, H.264
+			// and HEVC only.
+			return nil, unsupported(cfg.Codec, codec.Encode, "constant quality needs a per-frame quantiser, which WebCodecs does not offer for vp8")
+		}
+	default:
+		return nil, unsupported(cfg.Codec, codec.Encode, "only h264, hevc, vp8 and vp9 encoding are implemented")
 	}
 	cls, ok := class("VideoEncoder")
 	if !ok {

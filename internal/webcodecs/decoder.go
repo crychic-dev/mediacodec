@@ -14,6 +14,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/h264"
 	"github.com/crychic-dev/mediacodec/internal/hevc"
 	"github.com/crychic-dev/mediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 )
 
 // inflightFrame is what Send records about a packet until its frame
@@ -85,12 +86,15 @@ type decoder struct {
 }
 
 // OutputsDisplayOrder implements codec.DisplayOrderer. AV1 temporal units
-// arrive in presentation order and yield one frame each. For H.264 and
+// arrive in presentation order and yield one frame each, as do VP8 and VP9
+// packets that show a picture. For H.264 and
 // HEVC the answer is false although WebCodecs specifies presentation
 // order (see the package documentation): the public API's reorder layer
 // sorts the frames by picture order count, and WithDecodeOrder returns the
 // browser's own order.
-func (d *decoder) OutputsDisplayOrder() bool { return d.cfg.Codec == codec.AV1 }
+func (d *decoder) OutputsDisplayOrder() bool {
+	return d.cfg.Codec != codec.H264 && d.cfg.Codec != codec.HEVC
+}
 
 func newDecoder(cfg codec.DecoderConfig, cls js.Value) *decoder {
 	d := &decoder{
@@ -100,7 +104,7 @@ func newDecoder(cfg codec.DecoderConfig, cls js.Value) *decoder {
 		inflight:     map[int64]inflightFrame{},
 		waitKeyframe: true,
 	}
-	if cfg.Codec != codec.AV1 {
+	if cfg.Codec == codec.H264 || cfg.Codec == codec.HEVC {
 		d.ps = newParamSets(cfg.Codec)
 	}
 	// Callbacks never block and never let a JavaScript exception escape:
@@ -260,6 +264,27 @@ func (d *decoder) h26xConfig() (streamConfig, error) {
 	}
 }
 
+// vpxConfig derives the configuration from a VP8 or VP9 key frame.
+func (d *decoder) vpxConfig(h vpx.Header) streamConfig {
+	c := streamConfig{
+		width: h.Width, height: h.Height, depth: int(h.BitDepth),
+		subsampled: h.SubsamplingX && h.SubsamplingY, fullRange: h.FullRange,
+	}
+	if d.cfg.Codec == codec.VP8 {
+		c.names = []string{"vp8"}
+		if d.cfg.OutputFormat != codec.NV12 {
+			// VP8 names no matrix; its decoders apply BT.601.
+			c.color = &pixconv.Color{Matrix: pixconv.BT601}
+		}
+		return c
+	}
+	c.names = []string{vp9CodecString(h.Profile, vp9Level(h.Width, h.Height, 0), h.BitDepth)}
+	if h.ColorSpace == 0 { // unknown
+		c.color = d.undeclaredColor(false, matrixUnspecified, h.FullRange, h.Width, h.Height)
+	}
+	return c
+}
+
 // colorSpaceInit is the VideoColorSpaceInit of a colour description.
 // Primaries and transfer function follow the matrix, as they do in every
 // stream that is not HDR.
@@ -335,7 +360,23 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		want streamConfig
 		key  bool
 	)
-	if d.cfg.Codec == codec.AV1 {
+	// shown is false for a packet that yields no picture (a VP8 or VP9
+	// frame that is only a reference), which is not waited for.
+	shown := true
+	switch d.cfg.Codec {
+	case codec.VP8, codec.VP9:
+		h, err := vpx.Parse(d.cfg.Codec, p.Data)
+		if err != nil {
+			return fmt.Errorf("%w: %v", codec.ErrInvalidData, err)
+		}
+		key, shown = h.Keyframe, h.Show
+		if d.waitKeyframe && !key {
+			return nil
+		}
+		if key {
+			want = d.vpxConfig(h)
+		}
+	case codec.AV1:
 		tu, err := av1.ParseTemporalUnit(p.Data, d.av1Seq)
 		if err != nil {
 			return fmt.Errorf("%w: %v", codec.ErrInvalidData, err)
@@ -365,7 +406,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 				color:     d.undeclaredColor(sh.ColorDescriptionPresent, sh.MatrixCoefficients, sh.FullRange, sh.MaxFrameWidth, sh.MaxFrameHeight),
 			}
 		}
-	} else {
+	default:
 		info := d.ps.inspect(p.Data)
 		if info.nals == 0 {
 			return codec.ErrInvalidData
@@ -423,7 +464,9 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if err != nil {
 		return err
 	}
-	d.inflight[ts] = inflightFrame{pts: p.PTS, order: d.PacketOrder()}
+	if shown {
+		d.inflight[ts] = inflightFrame{pts: p.PTS, order: d.PacketOrder()}
+	}
 	d.waitKeyframe = false
 	return d.waitQueue(ctx)
 }

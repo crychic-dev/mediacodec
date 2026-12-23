@@ -78,6 +78,10 @@ func TestEncodeCodecStrings(t *testing.T) {
 		{codec.HEVC, codec.ProfileHigh, nil},
 		{codec.HEVC, codec.ProfileBaseline, nil},
 		{codec.AV1, codec.ProfileDefault, nil},
+		{codec.VP8, codec.ProfileDefault, []string{"vp8"}},
+		{codec.VP8, codec.ProfileMain, nil},
+		{codec.VP9, codec.ProfileDefault, []string{"vp09.00.40.08"}},
+		{codec.VP9, codec.ProfileHigh, nil},
 	} {
 		got, ok := encodeCodecStrings(c.codec, c.profile, 1920, 1080, 30)
 		if ok != (c.want != nil) || !reflect.DeepEqual(got, c.want) {
@@ -91,6 +95,35 @@ func TestQuantizer(t *testing.T) {
 		if got := quantizer(q); got != want {
 			t.Errorf("quantizer(%g) = %d, want %d", q, got, want)
 		}
+	}
+	for q, want := range map[float64]int{1: 8, 0.8: 19, 0.01: 62} {
+		if got := vp9Quantizer(q); got != want {
+			t.Errorf("vp9Quantizer(%g) = %d, want %d", q, got, want)
+		}
+	}
+}
+
+// TestVP9Level checks the level against the picture size, the sample rate
+// and the picture breadth of the VP9 level table.
+func TestVP9Level(t *testing.T) {
+	for _, c := range []struct {
+		w, h  int
+		fps   float64
+		level uint8
+	}{
+		{320, 240, 30, 20},
+		{600, 40, 30, 11}, // breadth beyond level 1's 512
+		{1920, 1080, 30, 40},
+		{1920, 1080, 60, 41},
+		{3840, 2160, 60, 51},
+		{320, 240, 0, 20},
+	} {
+		if got := vp9Level(c.w, c.h, c.fps); got != c.level {
+			t.Errorf("vp9Level(%dx%d@%g) = %d, want %d", c.w, c.h, c.fps, got, c.level)
+		}
+	}
+	if got := vp9CodecString(2, 31, 10); got != "vp09.02.31.10" {
+		t.Errorf("vp9CodecString = %q", got)
 	}
 }
 

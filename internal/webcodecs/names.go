@@ -93,8 +93,58 @@ func probeDecodeCodecs(c codec.Codec) []string {
 		return []string{"hev1.1.6.L120.90", "hvc1.1.6.L120.90"}
 	case codec.AV1:
 		return []string{"av01.0.08M.08"}
+	case codec.VP8:
+		return []string{"vp8"}
+	case codec.VP9:
+		return []string{"vp09.00.10.08"}
 	}
 	return nil
+}
+
+// vp9CodecString returns "vp09.PP.LL.DD": profile, level times ten and
+// bit depth, as the VP9 ISOBMFF binding writes them.
+func vp9CodecString(profile, level, depth uint8) string {
+	return fmt.Sprintf("vp09.%02d.%02d.%02d", profile, level, depth)
+}
+
+// vp9Levels is the level table of the VP9 specification (Annex A), as
+// libvpx's vp9_level_defs has it: level times ten, the maximum luma sample
+// rate, picture size and picture breadth.
+var vp9Levels = []struct {
+	level   uint8
+	maxSr   float64
+	maxPs   int
+	breadth int
+}{
+	{10, 829440, 36864, 512},
+	{11, 2764800, 73728, 768},
+	{20, 4608000, 122880, 960},
+	{21, 9216000, 245760, 1344},
+	{30, 20736000, 552960, 2048},
+	{31, 36864000, 983040, 2752},
+	{40, 83558400, 2228224, 4160},
+	{41, 160432128, 2228224, 4160},
+	{50, 311951360, 8912896, 8384},
+	{51, 588251136, 8912896, 8384},
+	{52, 1176502272, 8912896, 8384},
+	{60, 1176502272, 35651584, 16832},
+	{61, 2353004544, 35651584, 16832},
+	{62, 4706009088, 35651584, 16832},
+}
+
+// vp9Level returns the lowest level that holds pictures of the given size
+// at the given frame rate. A frame rate of 0 counts as 30.
+func vp9Level(width, height int, fps float64) uint8 {
+	if fps <= 0 {
+		fps = 30
+	}
+	ps := width * height
+	for _, l := range vp9Levels {
+		if ps <= l.maxPs && float64(ps)*fps <= l.maxSr && max(width, height) <= l.breadth {
+			return l.level
+		}
+	}
+	return vp9Levels[len(vp9Levels)-1].level
 }
 
 // h264Levels is Table A-1 of the H.264 specification, reduced to what the
@@ -203,6 +253,15 @@ func encodeCodecStrings(c codec.Codec, p codec.Profile, width, height int, fps f
 		// frame-only, which is what an encoder fed whole frames makes.
 		s := fmt.Sprintf("1.6.L%d.B0", hevcLevel(width, height, fps))
 		return []string{"hvc1." + s, "hev1." + s}, true
+	case codec.VP8:
+		if p == codec.ProfileDefault {
+			return []string{"vp8"}, true
+		}
+	case codec.VP9:
+		// Profile 0: 8-bit 4:2:0, which is what NV12 input holds.
+		if p == codec.ProfileDefault {
+			return []string{vp9CodecString(0, vp9Level(width, height, fps), 8)}, true
+		}
 	}
 	return nil, false
 }
@@ -212,6 +271,12 @@ func encodeCodecStrings(c codec.Codec, p codec.Profile, width, height int, fps f
 // same line the VA-API and NVENC backends use.
 func quantizer(quality float64) int {
 	return min(max(int(math.Round(51-45*quality)), 1), 51)
+}
+
+// vp9Quantizer is quantizer for VP9, whose per-frame quantiser runs from
+// 0 to 63: the same line scaled to that range.
+func vp9Quantizer(quality float64) int {
+	return min(max(int(math.Round(63-55*quality)), 1), 63)
 }
 
 // The timestamps of the chunks given to a decoder are a counter in steps

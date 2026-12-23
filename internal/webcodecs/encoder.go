@@ -36,11 +36,20 @@ func describe(cfg *codec.EncoderConfig) string {
 // codecMember names the codec-specific member of the encoder
 // configuration and of the per-frame options.
 func codecMember(c codec.Codec) string {
-	if c == codec.HEVC {
+	switch c {
+	case codec.HEVC:
 		return "hevc"
+	case codec.VP8:
+		return "vp8"
+	case codec.VP9:
+		return "vp9"
 	}
 	return "avc"
 }
+
+// annexB reports whether the codec's chunks are Annex-B access units with
+// parameter sets; VP8 and VP9 chunks are frames as they are.
+func annexB(c codec.Codec) bool { return c == codec.H264 || c == codec.HEVC }
 
 // encoderConfig builds the VideoEncoderConfig for one codec string.
 func encoderConfig(codecString string, cfg *codec.EncoderConfig) map[string]any {
@@ -49,9 +58,11 @@ func encoderConfig(codecString string, cfg *codec.EncoderConfig) map[string]any 
 		"width":                cfg.Width,
 		"height":               cfg.Height,
 		"hardwareAcceleration": acceleration(cfg.AllowSoftware),
+	}
+	if annexB(cfg.Codec) {
 		// Access units with start codes and the parameter sets in front
 		// of every keyframe: the form a Packet has.
-		codecMember(cfg.Codec): map[string]any{"format": "annexb"},
+		m[codecMember(cfg.Codec)] = map[string]any{"format": "annexb"}
 	}
 	fps := cfg.FrameRate
 	if fps > 0 {
@@ -162,7 +173,10 @@ func newEncoder(ctx context.Context, cfg codec.EncoderConfig, cls js.Value, conf
 		input:      uint8Array.New(size),
 		scratch:    make([]byte, size),
 	}
-	if cfg.Quality > 0 {
+	switch {
+	case cfg.Quality > 0 && cfg.Codec == codec.VP9:
+		e.qp = vp9Quantizer(cfg.Quality)
+	case cfg.Quality > 0:
 		e.qp = quantizer(cfg.Quality)
 	}
 	if cfg.FrameRate > 0 {
@@ -504,21 +518,11 @@ func (e *encoder) output(chunk, meta js.Value) {
 		chunk.Call("copyTo", e.out)
 		data := make([]byte, n)
 		js.CopyBytesToGo(data, e.out)
-		if e.lengthSize > 0 {
-			// Bytes that do not parse as length-prefixed NAL units are
-			// Annex-B and stay as they are.
-			if converted, err := annexb.FromLengthPrefixed(nil, data, e.lengthSize); err == nil {
-				data = converted
+		key := chunk.Get("type").String() == "key"
+		if annexB(e.cfg.Codec) {
+			if data, key, perr = e.accessUnit(data, key); perr != nil {
+				return
 			}
-		}
-		info := e.ps.inspect(data)
-		if info.nals == 0 {
-			perr = backendErr("EncodedVideoChunk", "a chunk holds no NAL unit")
-			return
-		}
-		key := chunk.Get("type").String() == "key" || info.keyframe
-		if key && !e.ps.covers(info.kinds) {
-			data = append(e.ps.annexB(), data...)
 		}
 		if e.trying {
 			e.trialChunks++
@@ -542,6 +546,27 @@ func (e *encoder) output(chunk, meta js.Value) {
 		e.failure = err
 	}
 	e.wake.signal()
+}
+
+// accessUnit turns an H.264 or HEVC chunk into an Annex-B access unit with
+// the parameter sets in front of a keyframe.
+func (e *encoder) accessUnit(data []byte, key bool) ([]byte, bool, error) {
+	if e.lengthSize > 0 {
+		// Bytes that do not parse as length-prefixed NAL units are
+		// Annex-B and stay as they are.
+		if converted, err := annexb.FromLengthPrefixed(nil, data, e.lengthSize); err == nil {
+			data = converted
+		}
+	}
+	info := e.ps.inspect(data)
+	if info.nals == 0 {
+		return nil, false, backendErr("EncodedVideoChunk", "a chunk holds no NAL unit")
+	}
+	key = key || info.keyframe
+	if key && !e.ps.covers(info.kinds) {
+		data = append(e.ps.annexB(), data...)
+	}
+	return data, key, nil
 }
 
 func (e *encoder) Receive(ctx context.Context) (codec.Packet, error) {
