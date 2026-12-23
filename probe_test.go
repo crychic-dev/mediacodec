@@ -3,7 +3,10 @@ package mediacodec_test
 import (
 	"context"
 	"errors"
+	"os"
 	"runtime"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
@@ -20,22 +23,42 @@ func TestProbe(t *testing.T) {
 	for _, c := range caps {
 		t.Logf("%s %s %s hardware=%v", c.Backend, c.Codec, c.Direction, c.Hardware)
 	}
-	// The Go backends come last, on every platform, in software.
+	// The Go backends come last, on every platform, in software: govpx
+	// codes VP8 and VP9 both ways, and dav1d, which builds for amd64 and
+	// arm64 outside the browser, decodes AV1. MEDIACODEC_BACKENDS may leave
+	// either out or swap them.
+	goBackend := map[string]bool{"govpx": true, "dav1d": true}
 	platform := caps
 	for i, c := range caps {
-		if c.Backend == "govpx" {
+		if goBackend[c.Backend] {
 			platform = caps[:i]
 			break
 		}
 	}
-	goCaps := caps[len(platform):]
-	if len(goCaps) != 4 {
-		t.Errorf("Probe lists %d govpx capabilities after the platform's, want VP8 and VP9 both ways", len(goCaps))
+	want := []mediacodec.Capability{
+		{Backend: "govpx", Codec: mediacodec.VP8, Direction: mediacodec.Decode, MaxWidth: 8192, MaxHeight: 8192},
+		{Backend: "govpx", Codec: mediacodec.VP8, Direction: mediacodec.Encode, MaxWidth: 8192, MaxHeight: 8192},
+		{Backend: "govpx", Codec: mediacodec.VP9, Direction: mediacodec.Decode, MaxWidth: 8192, MaxHeight: 8192},
+		{Backend: "govpx", Codec: mediacodec.VP9, Direction: mediacodec.Encode, MaxWidth: 8192, MaxHeight: 8192},
 	}
-	for _, c := range goCaps {
-		if c.Backend != "govpx" || c.Hardware || (c.Codec != mediacodec.VP8 && c.Codec != mediacodec.VP9) {
-			t.Errorf("unexpected capability among the Go backend's: %+v", c)
+	if (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && runtime.GOOS != "js" {
+		want = append(want, mediacodec.Capability{Backend: "dav1d", Codec: mediacodec.AV1, Direction: mediacodec.Decode, MaxWidth: 8192, MaxHeight: 8192})
+	}
+	if list := os.Getenv("MEDIACODEC_BACKENDS"); strings.TrimSpace(list) != "" {
+		selected := map[string]bool{}
+		for _, name := range strings.Split(list, ",") {
+			selected[strings.ToLower(strings.TrimSpace(name))] = true
 		}
+		want = slices.DeleteFunc(want, func(c mediacodec.Capability) bool { return !selected[c.Backend] })
+	}
+	byName := func(a, b mediacodec.Capability) int {
+		return strings.Compare(a.Backend+a.Codec+a.Direction.String(), b.Backend+b.Codec+b.Direction.String())
+	}
+	goCaps := slices.Clone(caps[len(platform):])
+	slices.SortFunc(goCaps, byName)
+	slices.SortFunc(want, byName)
+	if !slices.Equal(goCaps, want) {
+		t.Errorf("the Go backends' capabilities after the platform's:\n%+v\nwant\n%+v", goCaps, want)
 	}
 	caps = platform
 	switch {
@@ -102,9 +125,9 @@ func TestProbe(t *testing.T) {
 func TestUnsupportedCodec(t *testing.T) {
 	ctx := context.Background()
 	// An unknown codec value is unsupported everywhere; AV1 decoding is
-	// unsupported wherever Probe lists no hardware for it (an Apple chip
-	// older than the M3, a GPU without an AV1 decoder), and AV1 encoding
-	// everywhere.
+	// unsupported where no backend decodes it (dav1d is absent outside
+	// amd64 and arm64 and in the browser), and AV1 encoding wherever
+	// Probe lists no hardware for it.
 	unknown := mediacodec.Codec("mpeg2")
 	_, err := mediacodec.NewDecoder(ctx, unknown)
 	if err == nil {
@@ -122,10 +145,11 @@ func TestUnsupportedCodec(t *testing.T) {
 	}
 	t.Log(err)
 
-	if !hasHardware(t, mediacodec.AV1, mediacodec.Decode) {
-		_, err = mediacodec.NewDecoder(ctx, mediacodec.AV1)
+	if dec, err := mediacodec.NewDecoder(ctx, mediacodec.AV1); err == nil {
+		dec.Close()
+	} else {
 		if !errors.As(err, &ue) || !errors.Is(err, mediacodec.ErrUnsupported) || ue.Codec != mediacodec.AV1 || ue.Direction != mediacodec.Decode {
-			t.Fatalf("AV1 decode without hardware: unexpected error %v", err)
+			t.Fatalf("AV1 decode: unexpected error %v", err)
 		}
 		t.Log(err)
 	}
