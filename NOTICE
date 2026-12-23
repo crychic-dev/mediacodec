@@ -12,5 +12,7 @@ licensed under the Apache License, Version 2.0:
 videoframe ports parts of the video frame extraction of NSGo,
 https://github.com/nsgo-dev/nsgo, at 27c8d44, Copyright 2026 ONEO
 <https://oneo.me>, licensed under the Apache License, Version 2.0: the turning
-and area scaling of the frame (core/videoframe.go). The port takes the
-keyframe at a tenth of the video and also mirrors frames.
+and area scaling of the frame (core/videoframe.go) and the GStreamer extractor
+(internal/platform/linux/videoframe.go). The port binds GStreamer on its own,
+takes the keyframe at a tenth of the video, mirrors frames and reports the
+decoder.
