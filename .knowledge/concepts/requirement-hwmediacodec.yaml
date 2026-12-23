@@ -679,10 +679,11 @@ open_questions:
       by finding Ebitengine's texture from outside; the frames themselves are available as hwmediacodec.Native.
   software-fallback:
     text: Should the library offer a software path when no hardware is present?
-    state: deferred
-    resolution: Out of scope while hardware backends are being built; revisit when a consumer needs guaranteed
-      decode on machines without hardware engines. Note that VideoToolbox and the Microsoft MFTs already
-      fall back to software internally unless hardware is explicitly required.
+    state: answered
+    resolution: Answered 2026-12-24 by the owner - every request tries platform hardware, then platform
+      software (AllowSoftware), then pure-Go backends (govpx for VP8/VP9, gopus for Opus); any open failure
+      moves on, WithHardwareOnly stops after the hardware pass, WithSoftwareFallback is removed, and
+      Decoder/Encoder.Backend() report the chosen backend.
   container-support:
     text: Will callers be expected to demux/mux themselves?
     state: deferred
@@ -1168,6 +1169,12 @@ history:
     summary: Full frame header parser and reference state, VA-API AV1 decoder, AV1 on NVDEC, Intel VPL
       and Media Foundation, fake driver AV1 support with an ffmpeg differential oracle, README. Verified
       without hardware; GPU runs pending.
+  fallback-chain-2026-12-24:
+    summary: 'Fork stage F1+F2: hardware, OS software, pure-Go selection for video and audio with every
+      failure kept in UnsupportedError.Causes; Backend() on every coder; Encoder.SetBitrate (session switch
+      where the backend cannot retarget); VP8/VP9 codecs via govpx v0.5.3; Opus via gopus v0.2.11; Opus
+      encoder controls and decoder loss recovery (libopus and gopus honour them, other backends decline).
+      Platform VP8/VP9 and native per-backend controls are the next stage.'
   consolidated-2026-10-16:
     summary: On 2026-10-16 the content of the milestone concepts milestone:av1-decode-linux-windows was
       folded into this concept (keys prefixed with the milestone's tag; dated measurements kept as evidence

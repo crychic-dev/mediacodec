@@ -51,6 +51,10 @@
 // (8-bit Main profile, GPUs with an AV1 encoder such as the AMD RX 7000 series
 // and Radeon 700M/800M); the other backends do not encode AV1 yet.
 //
+// VP8 and VP9 decode and encode on every target through govpx, a codec
+// written in Go (github.com/thesyncim/govpx), after the platform backends.
+// A VP8 Packet is one frame, a VP9 Packet one frame or superframe.
+//
 // Related packages: github.com/crychic-dev/mediacodec/mediaformat splits and assembles
 // the files (MP4, WebM, Ogg, ADTS, IVF) whose packets the decoders take
 // and the encoders produce (Packet and Codec here are its types), and

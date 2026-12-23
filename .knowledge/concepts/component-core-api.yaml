@@ -179,10 +179,14 @@ verification:
 facts:
   api:
     encoder: NewEncoder(ctx, codec, width, height, opts...) -> Encoder{Send(ctx, *Frame) error; Receive(ctx)
-      (Packet, error); Flush(ctx) error; Close() error}
+      (Packet, error); Flush(ctx) error; Close() error; SetBitrate(bps) error; Backend() BackendInfo}
     options: WithFrameRate, WithBitrate, WithRateControl(VBR|CBR), WithQuality, WithKeyframeInterval,
-      WithBFrames, WithLowLatency, WithProfile, WithInputFormat; shared WithSoftwareFallback and WithTimeScale
-      (Option satisfies DecoderOption and EncoderOption)
+      WithBFrames, WithLowLatency, WithProfile, WithInputFormat; shared WithHardwareOnly and WithTimeScale
+      (Option satisfies DecoderOption and EncoderOption); WithSoftwareFallback was removed 2026-12-24
+    selection: 'passes: platform backends with AllowSoftware=false, platform backends with AllowSoftware=true,
+      Go backends (codec.RegisterGo); any open failure but context cancellation moves on; UnsupportedError.Causes
+      keeps every attempt; WithHardwareOnly stops after the first pass'
+    codecs: H264, HEVC, AV1, VP8 (one frame per Packet), VP9 (one frame or superframe per Packet)
     frame: Frame.ForceKeyframe is an encoder input; caller-owned frames may be reused after Send returns
     packet: Packet{Data (Annex-B AU), PTS, DTS, Keyframe}; DTS == PTS without B-frames
     option_types: DecoderOption/EncoderOption changed from func types to interfaces (ApplyDecoder/ApplyEncoder)

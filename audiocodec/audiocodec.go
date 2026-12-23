@@ -1,8 +1,8 @@
 // Package audiocodec decodes and encodes AAC and Opus with the codecs the
 // platform already has: packets in, interleaved PCM out, and back.
 //
-// The codecs are the operating system's own and run in software on every
-// platform; nothing is bundled and nothing needs cgo:
+// The codecs run in software on every platform, and nothing needs cgo.
+// The operating system's own come first; no native codec is bundled:
 //
 //   - macOS and iOS: AudioToolbox
 //   - Windows: the Media Foundation transforms
@@ -10,10 +10,11 @@
 //     whichever the distribution installed
 //   - Android: the NDK MediaCodec framework codecs
 //   - browsers (GOOS=js): WebCodecs AudioDecoder and AudioEncoder
+//   - everywhere, after those: Opus in Go (github.com/thesyncim/gopus)
 //
 // The native libraries are loaded at run time (github.com/ebitengine/purego,
-// golang.org/x/sys on Windows); a platform without them reports no
-// capability and NewDecoder and NewEncoder return ErrUnsupported.
+// golang.org/x/sys on Windows); without them only the Go Opus codec is
+// left, and NewDecoder and NewEncoder return ErrUnsupported for AAC.
 //
 // The package knows nothing about files. Packets and the stream format
 // come from a container library such as

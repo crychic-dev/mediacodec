@@ -1,9 +1,9 @@
 # mediacodec
 
-Go video, audio and container library for Crychic. The fork aims to try
-platform hardware, then platform software, then pure Go, and expose the
-selected backend. The tables below describe upstream support at the fork
-point. Pure-Go codec fallbacks are planned.
+Go video, audio and container library for Crychic. Every request tries
+platform hardware, then platform software, then pure Go; `Backend()` on a
+decoder or encoder names the backend that took it. The platform rows below
+describe upstream support at the fork point.
 
 ## Packages
 
@@ -38,11 +38,15 @@ All packages share the module github.com/crychic-dev/mediacodec.
 | [Browser](REPORT_BROWSER.md): Firefox | WebCodecs | macOS (M3) | ✅ | ✅ | | | ⚠️ | |
 | [Browser](REPORT_BROWSER.md): other OSes | WebCodecs | | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | |
 
+VP8 and VP9 decode and encode on every target through the pure-Go
+`govpx` backend (github.com/thesyncim/govpx), verified on Linux amd64
+against ffmpeg's libvpx. The platform backends do not handle them yet.
+
 AV1 decoding needs a GPU with an AV1 decoder (Apple M3, Radeon RX 6000,
 Intel Tiger Lake, GeForce RTX 30 and newer). AV1 encoding is wired up on
 VA-API only; Apple Silicon has no AV1 encoder.
 
-**Audio** (the OS's software codecs, package [`audiocodec`](audiocodec))
+**Audio** (package [`audiocodec`](audiocodec))
 
 | Platform | Backend | AAC dec | AAC enc | Opus dec | Opus enc |
 | --- | --- | :-: | :-: | :-: | :-: |
@@ -51,6 +55,11 @@ VA-API only; Apple Silicon has no AV1 encoder.
 | [Linux](REPORT_LINUX.md) | libavcodec, libfdk-aac, libopus (when installed) | ✅ | ✅ | ✅ | ✅ |
 | [Windows](REPORT_WINDOWS.md) | Media Foundation | ✅ | ✅ | ⚠️ | |
 | [Browser](REPORT_BROWSER.md) (macOS) | WebCodecs | ✅ | ✅ (not Firefox) | ✅ | ✅ |
+| Every target | gopus (pure Go) | | | ✅ | ✅ |
+
+The Opus encoder controls (application, signal, in-band FEC, DTX, packet
+loss, complexity) and decoder loss recovery work on libopus and gopus;
+the other backends decline them and the selection moves on.
 
 On Linux, AAC needs libavcodec or libfdk-aac; on Ubuntu,
 `sudo apt install ubuntu-restricted-extras` installs both. The details

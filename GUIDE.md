@@ -20,7 +20,7 @@ Decoding:
 
 ```go
 dec, err := mediacodec.NewDecoder(ctx, mediacodec.H264)
-if err != nil { /* errors.Is(err, mediacodec.ErrUnsupported) on machines without hardware */ }
+if err != nil { /* errors.Is(err, mediacodec.ErrUnsupported) when no backend can decode it */ }
 defer dec.Close()
 
 r := annexb.NewReader(file, mediacodec.H264)
@@ -69,6 +69,31 @@ for i, f := range frames { // *mediacodec.Frame, NV12 planes owned by the caller
 }
 enc.Flush(ctx) // then Receive until io.EOF
 ```
+
+### Backend selection
+
+`NewDecoder` and `NewEncoder` try three passes and return the first
+backend that opens: the platform backends restricted to hardware, the same
+backends with the operating system's software codecs allowed (Media
+Foundation software MFTs, VideoToolbox software, Android `c2.android.*`,
+the browser's software codecs), then the codecs written in Go (`govpx`
+for VP8 and VP9). Any failure to open moves on, except a cancelled
+context; when nothing opens, the `*UnsupportedError` lists every
+attempt's error in `Causes` (`errors.As` reaches them) and matches
+`ErrUnsupported`. A backend that cannot honour a requested control
+declines.
+
+```go
+b := dec.Backend() // mediacodec.BackendInfo{Name: "vaapi", Hardware: true, Device: "..."}
+enc, err := mediacodec.NewEncoder(ctx, mediacodec.H264, w, h, mediacodec.WithHardwareOnly())
+err = enc.SetBitrate(2_000_000) // takes effect on the next frame
+```
+
+`WithHardwareOnly` stops after the first pass. `SetBitrate` changes the
+target of a running encoder. Where the backend cannot do that on a running
+session, a new session on the same backend takes over at the next frame,
+which is coded as a keyframe; the running session keeps encoding until
+then, and stays when the new one fails to open.
 
 Set `Frame.ForceKeyframe` to start a segment on a given frame, `WithBFrames`
 to allow reordering (packets then come in decode order with `DTS` lagging
@@ -154,6 +179,10 @@ Alpha is 255 on output and ignored on input.
   again when such a unit does not carry one. AV1 encoders produce temporal
   units without temporal delimiters, each key frame preceded by the
   sequence header (the form IVF, MP4 and WebM files store).
+- VP8 input is one frame per `Packet`, VP9 one frame or superframe (an
+  IVF frame or a WebM block). Decoding starts, and resumes after `Flush`,
+  at a key frame. RGB conversion uses BT.601 for VP8 and the colour space
+  of VP9's key frames.
 - The codec API does not parse containers. The package
   `github.com/crychic-dev/mediacodec/mediaformat` does, in pure Go and
   without a dependency: `mediaformat/mp4` reads and writes MP4 files (see
@@ -200,7 +229,7 @@ err = out.Flush(ctx)                                          // the frames the 
   so a filter (a scaler, an overlay) is a type that implements one of them
   around the other.
 - `HasHardware(ctx, codec, direction)` tells in advance whether `NewDecoder`
-  or `NewEncoder` can succeed without the software fallback.
+  or `NewEncoder` can succeed with `WithHardwareOnly`.
 - `Frame.RGBAImage()` copies an RGBA or BGRA frame into an `*image.RGBA`,
   and `RGBAFrame(img, pts)` wraps an image as encoder input without
   copying.
@@ -215,9 +244,24 @@ encodes AAC and Opus. `NewDecoder` and
 `NewEncoder` have the Send/Receive/Flush loop of the video constructors.
 Samples travel in a `Frame`, which is plain Go memory (interleaved 16-bit
 or float samples in `Data`) and needs no `Release`. The codecs are the
-ones the operating system or the browser ships, which run in software
-everywhere (`audiocodec.Probe` lists them); what each platform has is in
-its report.
+ones the operating system or the browser ships, then Opus in Go (`gopus`);
+all run in software (`audiocodec.Probe` lists them, `Backend()` names the
+one in use). Any failure to open moves on to the next backend, as for
+video. What each platform has is in its report.
+
+Opus encoder controls are requirements; a backend that cannot honour one
+declines:
+
+```go
+enc, _ := audiocodec.NewEncoder(ctx, audiocodec.Opus, 48000, 1,
+	audiocodec.WithBitrate(32_000), audiocodec.WithApplication(audiocodec.ApplicationVoIP),
+	audiocodec.WithSignal(audiocodec.SignalVoice), audiocodec.WithInbandFEC(),
+	audiocodec.WithPacketLoss(10), audiocodec.WithDTX(), audiocodec.WithComplexity(5))
+
+dec, _ := audiocodec.NewDecoder(ctx, enc.Format(), audiocodec.WithLossRecovery())
+dec.SendLost(ctx, lostPTS, 960, next.Data) // FEC from the next packet, or concealment with nil
+dec.Send(ctx, next)                        // then the next packet itself
+```
 
 `audiocodec.Packet` and `audiocodec.Format` have the fields of
 `mediaformat.Packet` and `mediaformat.AudioFormat`, so a plain conversion
@@ -305,7 +349,7 @@ m.Close()
 
 AAC is covered by patents that are licensed per unit to whoever ships an
 encoder or decoder. This library ships neither: it contains no AAC code
-(or Opus code) and bundles no codec library. It calls the codec that is
+and bundles no AAC library. It calls the codec that is
 part of the operating system, whose vendor is the licensee, in the same
 way it calls the system's H.264 and HEVC engines; that the codec runs on
 the CPU rather than in hardware makes no difference to that. For the same
@@ -512,20 +556,20 @@ img, err := heif.Decode(r)                     // image.Image (an *image.RGBA)
 err = heif.Encode(w, img, nil)                 // HEIC with the encoder's default quality
 err = heif.Encode(w, img, &heif.Options{Quality: 0.8, TileSize: 512, Rotation: 90})
 
-rgba, info, err := heif.DecodeBytes(data, mediacodec.WithSoftwareFallback())
+rgba, info, err := heif.DecodeBytes(data, mediacodec.WithHardwareOnly())
 info, err = heif.DecodeInfo(data)              // size, tiles, rotation; no decoder needed
 
 heif.MaxPixels = 4096 * 4096                   // bounds for every decode, as http.DefaultMaxHeaderBytes
 rgba, info, err = heif.DecodeBytesWithLimits(data, heif.Limits{MaxPixels: 8192 * 8192})
-rgba, info, err = heif.DecodeWithLimits(file, heif.Limits{MaxTiles: 64}, mediacodec.WithSoftwareFallback())
+rgba, info, err = heif.DecodeWithLimits(file, heif.Limits{MaxTiles: 64}, mediacodec.WithHardwareOnly())
 ```
 
 - Each package reads only its own codec and says so when handed the
   other's file. A file whose major brand is the generic `mif1` does not
   name its codec: `image.Decode` reports it as `"heif"` and decodes it when
   the package for its pictures is imported.
-- Decoding needs a hardware HEVC or AV1 decoder and encoding a hardware
-  encoder; the error wraps `mediacodec.ErrUnsupported` on a machine
+- Decoding needs a platform HEVC or AV1 decoder (hardware or the
+  system's software one) and encoding a platform encoder; the error wraps `mediacodec.ErrUnsupported` on a machine
   without one (no Apple Silicon chip encodes AV1, so `avif.Encode` fails
   there). The packages have no software codec of their own.
   `DecodeConfig` and `DecodeInfo` read only the file structure and work
@@ -590,8 +634,8 @@ with the source instead.
 
 | Variable | Effect |
 | --- | --- |
-| `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card. Unknown names are ignored |
-| `MEDIACODEC_AUDIO_BACKENDS` | The same for the backends of `audiocodec` (on Linux `libopus`, `libavcodec`, `fdk-aac`): `libopus,fdk-aac` decodes AAC with the FDK library |
+| `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card, `govpx` uses the Go VP8/VP9 codec alone. The order applies within each selection pass. Unknown names are ignored |
+| `MEDIACODEC_AUDIO_BACKENDS` | The same for the backends of `audiocodec` (on Linux `libopus`, `libavcodec`, `fdk-aac`; everywhere `gopus`): `libopus,fdk-aac` decodes AAC with the FDK library, `gopus` uses the Go Opus codec alone |
 | `MEDIACODEC_VAAPI_DEVICE` | Render node path for VA-API on multi-GPU machines (default: the first one libva can initialise) |
 | `MEDIACODEC_VPL_DEVICE` | Render node path for Intel VPL (default: the first Intel render node) |
 | `MEDIACODEC_NVIDIA_DEVICE` | CUDA device ordinal for NVDEC / NVENC |
