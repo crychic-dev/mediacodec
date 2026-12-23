@@ -1,4 +1,4 @@
-//go:build !linux || android
+//go:build !(linux && !android) && !(windows && (amd64 || arm64))
 
 package videoframe
 
