@@ -61,6 +61,47 @@ func requireHardwareDecode(t *testing.T, c mediacodec.Codec) {
 	requireHardware(t, c, mediacodec.Decode)
 }
 
+// requireDecoder skips the test unless NewDecoder opens a decoder for c on
+// this machine, in hardware or software, the Go codecs included, and names
+// its backend.
+func requireDecoder(t *testing.T, c mediacodec.Codec) string {
+	t.Helper()
+	dec, err := mediacodec.NewDecoder(context.Background(), c)
+	if errors.Is(err, mediacodec.ErrUnsupported) {
+		t.Skipf("no %s decoder on this machine (%s/%s)", c, runtime.GOOS, runtime.GOARCH)
+	}
+	if err != nil {
+		t.Fatalf("NewDecoder: %v", err)
+	}
+	defer dec.Close()
+	return dec.Backend().Name
+}
+
+// hasConformanceDecoder reports whether the decoder tests that H.264, HEVC
+// and AV1 share run for c here: AV1 on any decoder, since dav1d decodes it
+// in Go, the others on hardware.
+func hasConformanceDecoder(t *testing.T, c mediacodec.Codec) bool {
+	t.Helper()
+	if c != mediacodec.AV1 {
+		return hasHardware(t, c, mediacodec.Decode)
+	}
+	dec, err := mediacodec.NewDecoder(context.Background(), c)
+	if err != nil {
+		return false
+	}
+	dec.Close()
+	return true
+}
+
+func requireConformanceDecoder(t *testing.T, c mediacodec.Codec) {
+	t.Helper()
+	if c == mediacodec.AV1 {
+		requireDecoder(t, c)
+	} else {
+		requireHardwareDecode(t, c)
+	}
+}
+
 func requireHardwareEncode(t *testing.T, c mediacodec.Codec) {
 	t.Helper()
 	requireHardware(t, c, mediacodec.Encode)
@@ -330,7 +371,7 @@ func TestDecodeOrderOption(t *testing.T) {
 func TestDecodeRGBA(t *testing.T) {
 	const minPSNR = 30.0
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
-		if !hasHardware(t, c, mediacodec.Decode) {
+		if !hasConformanceDecoder(t, c) {
 			continue
 		}
 		s := testutil.GenerateStreamBFrames(t, c, 320, 240, 20, 2)
@@ -391,7 +432,7 @@ func sortChecksums(s [][32]byte) {
 func TestDecodeParameterSetChange(t *testing.T) {
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
-			requireHardwareDecode(t, c)
+			requireConformanceDecoder(t, c)
 			s1 := testutil.GenerateStream(t, c, 320, 240, 30)
 			s2 := testutil.GenerateStream(t, c, 160, 120, 30)
 			want := append(testutil.ReferenceNV12(t, s1.Path, s1.Codec, s1.Width, s1.Height),
@@ -424,7 +465,7 @@ func TestDecodeParameterSetChange(t *testing.T) {
 func TestFlushResumesAtKeyframe(t *testing.T) {
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
-			requireHardwareDecode(t, c)
+			requireConformanceDecoder(t, c)
 			s := testutil.GenerateStream(t, c, 160, 120, 20)
 			aus := splitStream(t, c, testutil.ReadFile(t, s.Path))
 			if len(aus) != 20 {

@@ -91,7 +91,7 @@ func checkImagePackage(t *testing.T, data []byte, want *image.RGBA, wantInfo *av
 }
 
 func TestDecodeAVIFFromFFmpeg(t *testing.T) {
-	mediatest.RequireHardware(t, mediacodec.AV1, mediacodec.Decode)
+	mediatest.RequireDecoder(t, mediacodec.AV1)
 	dir := t.TempDir()
 	src := testImage(640, 480)
 	path := ffmpegAVIF(t, dir, src)
@@ -151,7 +151,7 @@ func TestDecodeRejectsGarbage(t *testing.T) {
 // does not name the codec: the image package then reports "heif" and the
 // picture is decoded all the same.
 func TestGenericBrand(t *testing.T) {
-	mediatest.RequireHardware(t, mediacodec.AV1, mediacodec.Decode)
+	mediatest.RequireDecoder(t, mediacodec.AV1)
 	data, err := os.ReadFile(ffmpegAVIF(t, t.TempDir(), testImage(320, 240)))
 	if err != nil {
 		t.Fatal(err)

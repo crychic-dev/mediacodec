@@ -13,6 +13,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
+	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -720,6 +721,13 @@ func TestBackendLists(t *testing.T) {
 		t.Errorf("Encoders(image/webp) = %v", es)
 	}
 	t.Logf("decoders: jpeg %v, heic %v, avif %v", Decoders("image/jpeg"), Decoders("image/heic"), Decoders("image/avif"))
+	// dav1d decodes AV1 wherever it builds, so the Go backend reads AVIF
+	// there unless MEDIACODEC_BACKENDS leaves it out.
+	if (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && runtime.GOOS != "js" && os.Getenv("MEDIACODEC_BACKENDS") == "" {
+		if ds := Decoders("image/avif"); len(ds) == 0 || ds[len(ds)-1].Name != gocodec.Name {
+			t.Errorf("Decoders(image/avif) = %v, want the Go backend last", ds)
+		}
+	}
 	t.Setenv(backendsEnv, "go")
 	if ds := Decoders("image/jpeg"); len(ds) != 1 || ds[0].Name != gocodec.Name {
 		t.Errorf("with %s=go: %v", backendsEnv, ds)

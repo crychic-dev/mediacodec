@@ -45,7 +45,7 @@ func readPackets(t *testing.T, src mediacodec.PacketReader) []mediacodec.Packet 
 // into a WebM file, reads them back and decodes them: every picture must
 // match ffmpeg's decoding of the original stream bit for bit.
 func TestDecodeAV1FromWebM(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
+	requireDecoder(t, mediacodec.AV1)
 	s := testutil.GenerateStream(t, mediacodec.AV1, 320, 240, 60)
 	units := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, s.Path))
 

@@ -52,6 +52,17 @@ func RequireHardware(t testing.TB, c mediacodec.Codec, dir mediacodec.Direction)
 	}
 }
 
+// RequireDecoder skips the test unless NewDecoder opens a decoder for c on
+// this machine, in hardware or software, the Go codecs included.
+func RequireDecoder(t testing.TB, c mediacodec.Codec) {
+	t.Helper()
+	dec, err := mediacodec.NewDecoder(context.Background(), c)
+	if err != nil {
+		t.Skipf("no %s decoder on this machine: %v", c, err)
+	}
+	dec.Close()
+}
+
 // MP4Options describes a synthetic test movie.
 type MP4Options struct {
 	Codec   mediacodec.Codec // H264 or HEVC

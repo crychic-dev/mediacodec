@@ -56,7 +56,7 @@ func checksums(frames []decodedFrame) [][32]byte {
 // film grain is off. Each temporal unit yields exactly one frame, in
 // order, carrying the packet's PTS.
 func TestDecodeAV1MatchesReference(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
+	requireDecoder(t, mediacodec.AV1)
 	s := testutil.GenerateStream(t, mediacodec.AV1, 320, 240, 60)
 	stream := testutil.ReadFile(t, s.Path)
 	units := splitStream(t, mediacodec.AV1, stream)
@@ -94,7 +94,7 @@ func TestDecodeAV1MatchesReference(t *testing.T) {
 // temporal delimiter OBUs removed from every unit, as ISOBMFF samples have
 // them, and expects identical frames.
 func TestDecodeAV1WithoutTemporalDelimiters(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
+	requireDecoder(t, mediacodec.AV1)
 	s := testutil.GenerateStream(t, mediacodec.AV1, 160, 120, 30)
 	stream := testutil.ReadFile(t, s.Path)
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
@@ -118,7 +118,7 @@ func TestDecodeAV1WithoutTemporalDelimiters(t *testing.T) {
 // TestDecodeAV1DecodeOrderOption checks that WithDecodeOrder changes
 // nothing for AV1: temporal units are already in presentation order.
 func TestDecodeAV1DecodeOrderOption(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
+	requireDecoder(t, mediacodec.AV1)
 	s := testutil.GenerateStream(t, mediacodec.AV1, 160, 120, 30)
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
 	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1, mediacodec.WithDecodeOrder())
@@ -134,7 +134,7 @@ func TestDecodeAV1DecodeOrderOption(t *testing.T) {
 // temporal unit, and that units before the first sequence header are
 // skipped without error.
 func TestDecodeAV1InvalidData(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
+	requireDecoder(t, mediacodec.AV1)
 	ctx := context.Background()
 	dec, err := mediacodec.NewDecoder(ctx, mediacodec.AV1)
 	if err != nil {
@@ -172,8 +172,7 @@ func TestDecodeAV1InvalidData(t *testing.T) {
 // A browser converts 10-bit pictures to packed RGB only: NV12 is refused
 // there and BGRA works.
 func TestDecodeAV1TenBit(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.AV1)
-	backend := decodeBackend(t, mediacodec.AV1)
+	backend := requireDecoder(t, mediacodec.AV1)
 	if backend != "videotoolbox" && backend != "webcodecs" {
 		t.Skipf("the %s backend decodes 8-bit AV1 only and reports ErrUnsupported for 10-bit streams", backend)
 	}
