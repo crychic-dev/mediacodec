@@ -272,6 +272,31 @@ func (e *encoder) createSession() error {
 	return nil
 }
 
+// SetBitrate implements codec.Encoder: the running session takes the new
+// AverageBitRate (ConstantBitRate for CBR) from the next frame on. The
+// session sets no DataRateLimits, so there is no peak to move with it. An
+// encoder that refuses the change on a running session reports
+// ErrUnsupported, as does a session in constant-quality mode.
+func (e *encoder) SetBitrate(bitsPerSecond int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return codec.ErrClosed
+	}
+	if e.cfg.Quality > 0 || e.cfg.Bitrate == 0 || bitsPerSecond <= 0 || bitsPerSecond > math.MaxInt32 {
+		return codec.ErrUnsupported
+	}
+	name, key := "AverageBitRate", sys.KVTAverageBitRate
+	if e.cfg.RateControl == codec.CBR {
+		name, key = "ConstantBitRate", sys.KVTConstantBitRate
+	}
+	if err := e.setProperty(name, key, sys.CFNumberInt32(int32(bitsPerSecond)), true); err != nil {
+		return err
+	}
+	e.cfg.Bitrate = bitsPerSecond
+	return nil
+}
+
 // setProperty sets one session property. A value the encoder rejects as
 // unsupported is reported as ErrUnsupported. When release is true the value
 // is released afterwards.
