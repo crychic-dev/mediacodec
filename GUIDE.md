@@ -13,6 +13,7 @@ does on its platform ([macOS](REPORT_MACOS.md), [iOS](REPORT_IOS.md),
 - [WebM files](#webm-files)
 - [HEIC and AVIF images](#heic-and-avif-images)
 - [Still pictures](#still-pictures)
+- [Video frames](#video-frames)
 - [Environment variables](#environment-variables)
 
 ## Codec API
@@ -697,6 +698,61 @@ input, with ffmpeg writing the WebP and AVIF inputs and as the reference
 decoder. `scripts/glycin_test.sh` runs them with glycin from nixpkgs and
 `scripts/browser_test.sh ./picture` in Chrome.
 
+## Video frames
+
+`github.com/crychic-dev/mediacodec/videoframe` decodes one still frame of
+a video file, the picture a chat client shows before the video is played:
+
+```go
+f, b, err := videoframe.ExtractFrame(ctx, "clip.mov", videoframe.Options{MaxEdge: 640})
+// f.Image: *image.RGBA, upright, longer side at most 640
+// f.Width, f.Height: the display size, upright; f.Duration: the length (0 when unknown)
+// b: videoframe.BackendInfo{Name: "gstreamer", Device: "avdec_h264"}
+```
+
+The frame is the keyframe at or before a tenth of the length (the first
+one when the length is unknown), which skips the black or faded first
+frames many recordings start with. The platform's media stack goes first
+and reads whatever the system reads; the Go demuxers and the codec chain
+of this module follow:
+
+| Backend | Platform | Reads |
+| --- | --- | --- |
+| `avfoundation` | macOS, iOS | what AVFoundation plays (`AVAssetImageGenerator`, which turns and scales the picture) |
+| `mediaextractor` | Android | what the NDK `AMediaExtractor` demuxes, decoded by the codec chain (MediaCodec hardware, then its software codecs, then Go) |
+| `mediafoundation` | Windows | what the Media Foundation source reader opens (MP4, MOV; WebM and MKV with Microsoft's extensions) |
+| `gstreamer` | Linux | what the installed GStreamer plugins read (`decodebin`, `videoflip` turns the picture) |
+| `mediacodec` | everywhere | MP4 and MOV with H.264, HEVC or AV1, WebM and Matroska with VP8, VP9, AV1, H.264 or HEVC, decoded by the codec chain |
+
+- The `mediacodec` backend turns and mirrors the picture by the MP4
+  track header (`mp4.VideoTrack.Orientation`); Matroska has none.
+  `BackendInfo.Hardware` and `Device` name the decoder that took the
+  keyframe (`vaapi: ...`, `govpx`); GStreamer reports the decoder
+  `decodebin` picked and whether its class says Hardware, the other
+  stacks report no hardware because they do not tell.
+- `MaxEdge` scales by averaging the source pixels each output pixel
+  covers, after the turn. AVFoundation scales itself.
+- Any failure moves on to the next backend unless `ctx` is done. When none
+  succeeds, the error lists every backend's failure and matches
+  `ErrNoVideo` (no decodable video) or `ErrTooLarge` when a backend failed
+  for that reason.
+  `MEDIACODEC_FRAME_BACKENDS` restricts and orders the backends.
+- Files are untrusted input. `MaxPixels` (8192x8192) bounds the picture
+  size the container and then the keyframe's bitstream declare (SPS, AV1
+  sequence header, VP8 and VP9 frame header) before a decoder or image is
+  allocated, and the image the stacks return before it is copied. The MP4
+  and WebM demuxers apply their own limits (`mp4.MaxSamples`,
+  `mp4.MaxTracks`, `webm.MaxFrames`).
+- In a browser (`GOOS=js`) only the `mediacodec` backend exists, and it
+  needs a file system the program can open; WebCodecs has no demuxer and
+  an `HTMLVideoElement` is not reachable without the DOM.
+
+The tests make MP4, MOV, WebM and MKV files with ffmpeg (H.264, HEVC, AV1,
+VP8, VP9; turned and mirrored MP4 files too) and compare the frame of
+every backend with ffmpeg's frame at the same time by PSNR, scaled frames
+with ffmpeg's area scaling, and hand every backend truncated and
+corrupted files.
+
 ## Environment variables
 
 | Variable | Effect |
@@ -704,6 +760,7 @@ decoder. `scripts/glycin_test.sh` runs them with glycin from nixpkgs and
 | `MEDIACODEC_BACKENDS` | Restricts and orders the video backends, as a comma-separated list of the names `Probe` reports: `vaapi` bypasses Intel VPL to exercise VA-API on the same GPU, `vpl,nvidia` prefers the integrated Intel GPU on a machine that also has an NVIDIA card, `govpx` uses the Go VP8/VP9 codec alone. The order applies within each selection pass. Unknown names are ignored |
 | `MEDIACODEC_AUDIO_BACKENDS` | The same for the backends of `audiocodec` (on Linux `libopus`, `libavcodec`, `fdk-aac`; everywhere `gopus`): `libopus,fdk-aac` decodes AAC with the FDK library, `gopus` uses the Go Opus codec alone |
 | `MEDIACODEC_IMAGE_BACKENDS` | The same for the backends of `picture` (`imageio`, `wic`, `aimagedecoder`, `glycin`, `webcodecs`, `go`) |
+| `MEDIACODEC_FRAME_BACKENDS` | The same for `videoframe.ExtractFrame`: `avfoundation`, `mediaextractor`, `mediafoundation`, `gstreamer` and `mediacodec` (the Go demuxers with the codec chain); `mediacodec` alone skips the platform's media stack |
 | `MEDIACODEC_VAAPI_DEVICE` | Render node path for VA-API on multi-GPU machines (default: the first one libva can initialise) |
 | `MEDIACODEC_VPL_DEVICE` | Render node path for Intel VPL (default: the first Intel render node) |
 | `MEDIACODEC_NVIDIA_DEVICE` | CUDA device ordinal for NVDEC / NVENC |

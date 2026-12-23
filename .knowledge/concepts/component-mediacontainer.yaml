@@ -70,7 +70,9 @@ constraints:
   tracks are read and written; VP8, VP9 and Vorbis are listed by Demuxer.Tracks but not read (no hwmediacodec
   backend handles them). The author assumed Ogg needed a codec; Ogg is a container, not a codec, and WebM
   carries Opus packets directly (OpusHead in CodecPrivate), so no Ogg code was added. An Ogg Opus file
-  (.opus/.ogg) writer would be a separate container package if ever wanted.'
+  (.opus/.ogg) writer would be a separate container package if ever wanted. Since 2026-12-24 (component:videoframe)
+  the demuxer also reads V_VP8, V_VP9, V_MPEG4/ISO/AVC and V_MPEGH/ISO/HEVC; H.264/HEVC tracks keep decode
+  order and get DTS = the i-th presentation time less the reordering delay.'
 - 'webm has no dependency: the EBML reader/writer is in mediacontainer/webm/ebml.go, written from RFC
   9559 (Matroska) and the WebM container guidelines.'
 - 'webm demuxer: indexes every AV1/Opus frame at open (32 bytes per frame, MaxFrames 8 million) instead

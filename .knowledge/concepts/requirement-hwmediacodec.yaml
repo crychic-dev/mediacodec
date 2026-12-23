@@ -1081,6 +1081,8 @@ relations:
   to: component:audio
 - relation: has_component
   to: component:picture
+- relation: has_component
+  to: component:videoframe
 history:
   cleanup-2026-10-16:
     summary: 'With the feature set complete the author asked for the leftovers of incremental development

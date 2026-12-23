@@ -14,6 +14,8 @@ All packages share the module github.com/crychic-dev/mediacodec.
 - [mediaformat/...](mediaformat): packets, containers and elementary streams.
 - [image/avif](image/avif) and [image/heif](image/heif): AVIF and HEIC files.
 - [picture](picture): still pictures with the platform's image codecs, then Go's.
+- [videoframe](videoframe): a still frame of a video file, with the
+  platform's media stack or the Go demuxers and the codec chain.
 
 [API guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Fork history](FORK.md) · [Apache-2.0](LICENSE)
 
