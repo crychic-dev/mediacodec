@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/adts"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/adts"
 )
 
 // stream writes n access units of growing size through a Writer.

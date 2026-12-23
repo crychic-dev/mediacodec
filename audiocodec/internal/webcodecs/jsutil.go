@@ -10,7 +10,7 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 const (

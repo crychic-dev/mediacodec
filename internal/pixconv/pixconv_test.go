@@ -8,7 +8,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // reference converts with the BT.709 video-range equations in floating

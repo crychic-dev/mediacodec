@@ -18,7 +18,7 @@ import (
 	"hash/crc32"
 	"io"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // Header type flags of a page.

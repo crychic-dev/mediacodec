@@ -10,10 +10,10 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/aac"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audioutil"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/mediafoundation/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/mediafoundation/sys"
 )
 
 // What the AAC encoder of Media Foundation offers (the "AAC Encoder"

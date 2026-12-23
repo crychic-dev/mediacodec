@@ -5,8 +5,8 @@ package videotoolbox
 import (
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/videotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/videotoolbox/sys"
 )
 
 // vtPixelFormat maps a public pixel format to the Core Video pixel format

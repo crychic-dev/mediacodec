@@ -3,7 +3,7 @@ package mediafoundation
 import (
 	"math"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // Media Foundation timestamps are in 100-nanosecond units.

@@ -5,11 +5,11 @@ import (
 	"io"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // PacketSource reads a video track as a stream of packets: a
-// mediaformat.PacketSeeker, usable with hwmediacodec.DecodeReader. Seeking
+// mediaformat.PacketSeeker, usable with mediacodec.DecodeReader. Seeking
 // goes through the sync sample table.
 //
 // The packets' PTS and DTS are in the track's time scale with the edit

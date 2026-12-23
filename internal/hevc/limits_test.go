@@ -3,7 +3,7 @@ package hevc_test
 import (
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
 )
 
 func parseSlice(t *testing.T, sps *hevc.SPS, pps *hevc.PPS, h *hevc.SliceHeader) (*hevc.SliceHeader, error) {

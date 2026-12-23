@@ -5,8 +5,8 @@ package vaapi
 // tested on every platform.
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // hevcMaxReferenceFrames is the size of

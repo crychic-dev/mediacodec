@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 func TestParamSets(t *testing.T) {

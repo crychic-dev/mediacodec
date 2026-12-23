@@ -1,10 +1,10 @@
 //go:build js && wasm
 
-package hwmediacodec
+package mediacodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/webcodecs"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/webcodecs"
 )
 
 func init() {

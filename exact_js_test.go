@@ -1,8 +1,8 @@
 //go:build js && wasm
 
-package hwmediacodec_test
+package mediacodec_test
 
-import "github.com/shibukawa/hwmediacodec/internal/webcodecs"
+import "github.com/crychic-dev/mediacodec/internal/webcodecs"
 
 // exactNV12 reports whether decoded NV12 frames are the decoder's own
 // samples. A browser that hands over frames in another form (WebKit:

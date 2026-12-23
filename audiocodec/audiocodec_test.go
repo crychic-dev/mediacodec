@@ -9,9 +9,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/aac"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
 )
 
 // newAudioDecoderOrSkip opens an audio decoder and skips the test on a

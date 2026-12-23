@@ -9,11 +9,11 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/h264"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/pixconv"
 )
 
 // inflightFrame is what Send records about a packet until its frame

@@ -17,7 +17,7 @@
 // their tests run on any development machine.
 package vpl
 
-import "github.com/shibukawa/hwmediacodec/internal/codec"
+import "github.com/crychic-dev/mediacodec/internal/codec"
 
 // Name is the backend identifier reported in Capability.Backend.
 const Name = "vpl"

@@ -1,10 +1,10 @@
 //go:build windows && (amd64 || arm64)
 
-package hwmediacodec
+package mediacodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/mediafoundation"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/mediafoundation"
 )
 
 func init() {

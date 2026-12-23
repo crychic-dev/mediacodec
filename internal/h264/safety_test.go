@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/h264"
 )
 
 func TestParseSPSRejectsBitDepthOverflow(t *testing.T) {

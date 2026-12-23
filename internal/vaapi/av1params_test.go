@@ -5,8 +5,8 @@ package vaapi
 import (
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // TestAV1HeadersParse writes the headers of a key frame and two inter

@@ -20,9 +20,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 )
 
 // MaxSamples bounds the number of samples NewDemuxer indexes per track.

@@ -1,6 +1,6 @@
 package hevc
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // Profile identifiers (general_profile_idc).
 const (

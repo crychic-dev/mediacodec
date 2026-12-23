@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // The sequence header payloads SVT-AV1 4.2 wrote for a 320x240 8-bit and a

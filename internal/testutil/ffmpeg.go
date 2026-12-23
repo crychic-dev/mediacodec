@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // RequireFFmpeg skips the test when ffmpeg is not installed.

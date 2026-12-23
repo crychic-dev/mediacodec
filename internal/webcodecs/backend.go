@@ -6,7 +6,7 @@ import (
 	"context"
 	"syscall/js"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // Backend is the WebCodecs backend.

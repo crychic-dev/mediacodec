@@ -20,8 +20,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/nvidia/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/nvidia/sys"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

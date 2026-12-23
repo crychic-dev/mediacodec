@@ -4,7 +4,7 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
+	"github.com/crychic-dev/mediacodec"
 )
 
 // TestNV12Image converts flat pictures whose Y'CbCr values are known
@@ -29,7 +29,7 @@ func TestNV12Image(t *testing.T) {
 		{"full 709 of video white", nclx{matrix: 1, fullRange: true}, 235, 128, 128, color.RGBA{R: 235, G: 235, B: 235, A: 255}},
 	} {
 		const w, h = 6, 4
-		fr := &hwmediacodec.Frame{Width: w, Height: h, Format: hwmediacodec.NV12,
+		fr := &mediacodec.Frame{Width: w, Height: h, Format: mediacodec.NV12,
 			Planes: [][]byte{make([]byte, 8*h), make([]byte, 8*h/2)}, Strides: []int{8, 8}}
 		for i := range fr.Planes[0] {
 			fr.Planes[0][i] = tc.y

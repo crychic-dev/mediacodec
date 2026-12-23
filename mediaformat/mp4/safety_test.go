@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 func TestDemuxerRejectsTruncatedLazyMdat(t *testing.T) {

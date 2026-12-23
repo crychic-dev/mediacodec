@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec"
+	"github.com/crychic-dev/mediacodec"
 )
 
 // hdlr is a pict handler box payload.
@@ -159,15 +159,15 @@ func TestDecodeRefusesOversizedFiles(t *testing.T) {
 		"grid of big tiles": {gridAlias(tile, 16384, 16384, 2, 1), Limits{MaxPixels: 16384 * 16384}, 2 * 16384, 16384, 2},
 		"input size":        {singleItem(16, 16), Limits{MaxInputBytes: 64}, 16, 16, 1},
 	} {
-		info, err := DecodeInfo(tc.data, hwmediacodec.HEVC)
+		info, err := DecodeInfo(tc.data, mediacodec.HEVC)
 		if err != nil || info.Width != tc.w || info.Height != tc.h || info.Tiles != tc.tiles {
 			t.Errorf("%s: DecodeInfo = %+v, %v; want %dx%d with %d tiles", name, info, err, tc.w, tc.h, tc.tiles)
 		}
 		start := time.Now()
-		if _, _, err := DecodeBytes(tc.data, hwmediacodec.HEVC, tc.limits); !errors.Is(err, ErrTooLarge) {
+		if _, _, err := DecodeBytes(tc.data, mediacodec.HEVC, tc.limits); !errors.Is(err, ErrTooLarge) {
 			t.Errorf("%s: DecodeBytes = %v, want ErrTooLarge", name, err)
 		}
-		if _, _, err := Decode(bytes.NewReader(tc.data), hwmediacodec.HEVC, tc.limits); !errors.Is(err, ErrTooLarge) {
+		if _, _, err := Decode(bytes.NewReader(tc.data), mediacodec.HEVC, tc.limits); !errors.Is(err, ErrTooLarge) {
 			t.Errorf("%s: Decode = %v, want ErrTooLarge", name, err)
 		}
 		if d := time.Since(start); d > time.Second {
@@ -183,7 +183,7 @@ func TestDecodeUnderTheLimitsReachesTheDecoder(t *testing.T) {
 		"grid":   gridAlias([]byte{0, 0, 0, 0}, 256, 256, 12, 12),
 		"single": singleItem(16384, 16384),
 	} {
-		_, _, err := DecodeBytes(data, hwmediacodec.HEVC, Limits{})
+		_, _, err := DecodeBytes(data, mediacodec.HEVC, Limits{})
 		if err == nil || errors.Is(err, ErrTooLarge) || !strings.Contains(err.Error(), "hvcC") {
 			t.Errorf("%s: %v, want the missing hvcC", name, err)
 		}
@@ -286,7 +286,7 @@ func TestSeekableSourceReadsHeadersOnly(t *testing.T) {
 	tile := bytes.Repeat([]byte{7}, 1<<20)
 	data := gridAlias(tile, 256, 256, 2, 2)
 	src := &countingSeeker{Reader: bytes.NewReader(data)}
-	cfg, err := DecodeConfig(src, hwmediacodec.HEVC, Limits{})
+	cfg, err := DecodeConfig(src, mediacodec.HEVC, Limits{})
 	if err != nil || cfg.Width != 512 || cfg.Height != 512 {
 		t.Fatalf("DecodeConfig = %+v, %v", cfg, err)
 	}
@@ -295,7 +295,7 @@ func TestSeekableSourceReadsHeadersOnly(t *testing.T) {
 	}
 	// Decode gets as far as the tile's hvcC, reading the tile on the way.
 	src = &countingSeeker{Reader: bytes.NewReader(data)}
-	if _, _, err := Decode(src, hwmediacodec.HEVC, Limits{}); err == nil || !strings.Contains(err.Error(), "hvcC") {
+	if _, _, err := Decode(src, mediacodec.HEVC, Limits{}); err == nil || !strings.Contains(err.Error(), "hvcC") {
 		t.Fatalf("Decode = %v, want the missing hvcC", err)
 	}
 	if src.read < len(tile) || src.read > len(tile)+2048 {
@@ -306,18 +306,18 @@ func TestSeekableSourceReadsHeadersOnly(t *testing.T) {
 	if _, err := prefixed.Seek(12, io.SeekStart); err != nil {
 		t.Fatal(err)
 	}
-	if cfg, err := DecodeConfig(prefixed, hwmediacodec.HEVC, Limits{}); err != nil || cfg.Width != 512 {
+	if cfg, err := DecodeConfig(prefixed, mediacodec.HEVC, Limits{}); err != nil || cfg.Width != 512 {
 		t.Errorf("DecodeConfig after a prefix = %+v, %v", cfg, err)
 	}
 	// Without Seek the whole input is read, up to the limit.
-	if cfg, err := DecodeConfig(noSeek{bytes.NewReader(data)}, hwmediacodec.HEVC, Limits{}); err != nil || cfg.Width != 512 {
+	if cfg, err := DecodeConfig(noSeek{bytes.NewReader(data)}, mediacodec.HEVC, Limits{}); err != nil || cfg.Width != 512 {
 		t.Errorf("DecodeConfig of a plain reader = %+v, %v", cfg, err)
 	}
 	for name, r := range map[string]io.Reader{
 		"plain reader": noSeek{bytes.NewReader(data)},
 		"seeker":       bytes.NewReader(data),
 	} {
-		if _, err := DecodeConfig(r, hwmediacodec.HEVC, Limits{MaxInputBytes: 4096}); !errors.Is(err, ErrTooLarge) {
+		if _, err := DecodeConfig(r, mediacodec.HEVC, Limits{MaxInputBytes: 4096}); !errors.Is(err, ErrTooLarge) {
 			t.Errorf("DecodeConfig of a %s over MaxInputBytes = %v, want ErrTooLarge", name, err)
 		}
 	}
@@ -334,10 +334,10 @@ func TestIpmaWideIndexes(t *testing.T) {
 		coded[i] = codedItem{config: []byte{byte(i), byte(i >> 8), 1}, data: []byte{0, 0, 0, 1, 0}, width: 2, height: 2}
 	}
 	var buf bytes.Buffer
-	if err := writeFile(&buf, coded, n, 1, 2*n, 2, 2*n, 2, Options{Codec: hwmediacodec.HEVC}); err != nil {
+	if err := writeFile(&buf, coded, n, 1, 2*n, 2, 2*n, 2, Options{Codec: mediacodec.HEVC}); err != nil {
 		t.Fatal(err)
 	}
-	info, err := DecodeInfo(buf.Bytes(), hwmediacodec.HEVC)
+	info, err := DecodeInfo(buf.Bytes(), mediacodec.HEVC)
 	if err != nil || info.Tiles != n || info.Width != 2*n {
 		t.Fatalf("DecodeInfo = %+v, %v", info, err)
 	}
@@ -354,7 +354,7 @@ func TestIpmaWideIndexes(t *testing.T) {
 	for i := range coded {
 		coded[i] = codedItem{config: []byte{byte(i), byte(i >> 8), 2}, data: []byte{0}, width: 2, height: 2}
 	}
-	if err := writeFile(io.Discard, coded, 256, 128, 512, 256, 512, 256, Options{Codec: hwmediacodec.HEVC}); err == nil {
+	if err := writeFile(io.Discard, coded, 256, 128, 512, 256, 512, 256, Options{Codec: mediacodec.HEVC}); err == nil {
 		t.Error("more properties than ipma can index were written")
 	}
 }

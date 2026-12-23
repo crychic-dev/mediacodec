@@ -25,10 +25,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/audiocodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // RequireFFmpeg skips the test when ffmpeg or ffprobe is missing.
@@ -48,16 +48,16 @@ func HasEncoder(t testing.TB, name string) bool {
 
 // RequireHardware skips the test unless the machine has a hardware engine
 // for the codec in the given direction.
-func RequireHardware(t testing.TB, c hwmediacodec.Codec, dir hwmediacodec.Direction) {
+func RequireHardware(t testing.TB, c mediacodec.Codec, dir mediacodec.Direction) {
 	t.Helper()
-	if !hwmediacodec.HasHardware(context.Background(), c, dir) {
+	if !mediacodec.HasHardware(context.Background(), c, dir) {
 		t.Skipf("no hardware %s %s on this machine", c, dir)
 	}
 }
 
 // MP4Options describes a synthetic test movie.
 type MP4Options struct {
-	Codec   hwmediacodec.Codec // H264 or HEVC
+	Codec   mediacodec.Codec // H264 or HEVC
 	Width   int
 	Height  int
 	Frames  int
@@ -86,12 +86,12 @@ func GenerateMP4(t testing.TB, dir string, o MP4Options) string {
 	args = append(args, "-frames:v", fmt.Sprint(o.Frames), "-pix_fmt", "yuv420p")
 	name := fmt.Sprintf("test_%s_%dx%d_%d_b%d", o.Codec, o.Width, o.Height, o.Frames, o.BFrames)
 	switch o.Codec {
-	case hwmediacodec.H264:
+	case mediacodec.H264:
 		if !HasEncoder(t, "libx264") {
 			t.Skip("ffmpeg has no libx264")
 		}
 		args = append(args, "-c:v", "libx264", "-preset", "veryfast", "-bf", fmt.Sprint(o.BFrames), "-g", fmt.Sprint(o.GOP))
-	case hwmediacodec.HEVC:
+	case mediacodec.HEVC:
 		if !HasEncoder(t, "libx265") {
 			t.Skip("ffmpeg has no libx265")
 		}
@@ -294,7 +294,7 @@ func AudioStream(t testing.TB, path string) Stream {
 
 // DecodeAudio runs the Send/Receive loop of dec over every packet of src
 // and returns the frames in order.
-func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src hwmediacodec.PacketReader) []*audiocodec.Frame {
+func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src mediacodec.PacketReader) []*audiocodec.Frame {
 	t.Helper()
 	ctx := context.Background()
 	var frames []*audiocodec.Frame
@@ -342,7 +342,7 @@ func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src hwmediacodec.PacketRe
 // samples per channel, the first at PTS pts (counted in samples), and
 // writes every packet to w, the ones Flush brings out included. It returns
 // the number of packets.
-func EncodeAudio(t testing.TB, enc audiocodec.Encoder, pcm []int16, chunk int, pts int64, w hwmediacodec.PacketWriter) int {
+func EncodeAudio(t testing.TB, enc audiocodec.Encoder, pcm []int16, chunk int, pts int64, w mediacodec.PacketWriter) int {
 	t.Helper()
 	ctx := context.Background()
 	format := enc.Format()

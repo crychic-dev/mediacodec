@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"bytes"
@@ -8,14 +8,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 const (
 	testFPS      = 30
-	testPTSStep  = int64(hwmediacodec.DefaultTimeScale) / testFPS
+	testPTSStep  = int64(mediacodec.DefaultTimeScale) / testFPS
 	minPSNR      = 30.0 // dB; the hardware encoder at the test bitrates stays well above this
 	encodeWidth  = 320
 	encodeHeight = 240
@@ -23,14 +23,14 @@ const (
 
 // encodeAll feeds every raw frame to enc and returns the packets in output
 // order. forceAt lists frame indexes that request a keyframe.
-func encodeAll(t *testing.T, enc hwmediacodec.Encoder, frames [][]byte, width, height int, forceAt ...int) []hwmediacodec.Packet {
+func encodeAll(t *testing.T, enc mediacodec.Encoder, frames [][]byte, width, height int, forceAt ...int) []mediacodec.Packet {
 	t.Helper()
 	ctx := context.Background()
-	var pkts []hwmediacodec.Packet
+	var pkts []mediacodec.Packet
 	drain := func(final bool) {
 		for {
 			p, err := enc.Receive(ctx)
-			if errors.Is(err, hwmediacodec.ErrAgain) {
+			if errors.Is(err, mediacodec.ErrAgain) {
 				if final {
 					t.Fatal("Receive returned ErrAgain after Flush")
 				}
@@ -70,7 +70,7 @@ func encodeAll(t *testing.T, enc hwmediacodec.Encoder, frames [][]byte, width, h
 	return pkts
 }
 
-func writeStream(t *testing.T, name string, pkts []hwmediacodec.Packet) string {
+func writeStream(t *testing.T, name string, pkts []mediacodec.Packet) string {
 	t.Helper()
 	path := filepath.Join(testutil.TempDir(t), name)
 	var buf bytes.Buffer
@@ -82,7 +82,7 @@ func writeStream(t *testing.T, name string, pkts []hwmediacodec.Packet) string {
 }
 
 // nalTypes returns the NAL unit types of an access unit in order.
-func nalTypes(c hwmediacodec.Codec, au []byte) []int {
+func nalTypes(c mediacodec.Codec, au []byte) []int {
 	var out []int
 	for _, nal := range annexb.Split(au) {
 		out = append(out, annexb.NALUnitType(c, nal))
@@ -101,7 +101,7 @@ func hasNAL(types []int, want int) bool {
 
 // checkParameterSets verifies that every keyframe carries in-band parameter
 // sets and that no other packet is marked as a keyframe.
-func checkParameterSets(t *testing.T, c hwmediacodec.Codec, pkts []hwmediacodec.Packet) {
+func checkParameterSets(t *testing.T, c mediacodec.Codec, pkts []mediacodec.Packet) {
 	t.Helper()
 	for i, p := range pkts {
 		types := nalTypes(c, p.Data)
@@ -118,11 +118,11 @@ func checkParameterSets(t *testing.T, c hwmediacodec.Codec, pkts []hwmediacodec.
 			continue
 		}
 		switch c {
-		case hwmediacodec.H264:
+		case mediacodec.H264:
 			if !hasNAL(types, annexb.H264NALSPS) || !hasNAL(types, annexb.H264NALPPS) {
 				t.Errorf("packet %d is a keyframe without SPS/PPS: %v", i, types)
 			}
-		case hwmediacodec.HEVC:
+		case mediacodec.HEVC:
 			if !hasNAL(types, annexb.HEVCNALVPS) || !hasNAL(types, annexb.HEVCNALSPS) || !hasNAL(types, annexb.HEVCNALPPS) {
 				t.Errorf("packet %d is a keyframe without VPS/SPS/PPS: %v", i, types)
 			}
@@ -132,7 +132,7 @@ func checkParameterSets(t *testing.T, c hwmediacodec.Codec, pkts []hwmediacodec.
 
 // checkTimestamps verifies that PTS values are the ones sent and, without
 // B-frames, that packets arrive in presentation order with DTS == PTS.
-func checkTimestamps(t *testing.T, pkts []hwmediacodec.Packet, bframes bool) {
+func checkTimestamps(t *testing.T, pkts []mediacodec.Packet, bframes bool) {
 	t.Helper()
 	seen := map[int64]bool{}
 	for i, p := range pkts {
@@ -155,7 +155,7 @@ func checkTimestamps(t *testing.T, pkts []hwmediacodec.Packet, bframes bool) {
 
 // checkQuality decodes the stream with ffmpeg and compares every frame to the
 // source by luma PSNR.
-func checkQuality(t *testing.T, path string, c hwmediacodec.Codec, src [][]byte, width, height int) {
+func checkQuality(t *testing.T, path string, c mediacodec.Codec, src [][]byte, width, height int) {
 	t.Helper()
 	got := testutil.ReferenceNV12Frames(t, path, c, width, height)
 	if len(got) != len(src) {
@@ -177,12 +177,12 @@ func checkQuality(t *testing.T, path string, c hwmediacodec.Codec, src [][]byte,
 // machine does not offer (constant quality, CBR, B-frames, low latency, a
 // profile) makes the test skip rather than fail, so a run reports what the
 // driver supports.
-func newTestEncoder(t *testing.T, c hwmediacodec.Codec, opts ...hwmediacodec.EncoderOption) hwmediacodec.Encoder {
+func newTestEncoder(t *testing.T, c mediacodec.Codec, opts ...mediacodec.EncoderOption) mediacodec.Encoder {
 	t.Helper()
 	requireHardwareEncode(t, c)
-	opts = append([]hwmediacodec.EncoderOption{hwmediacodec.WithFrameRate(testFPS)}, opts...)
-	enc, err := hwmediacodec.NewEncoder(context.Background(), c, encodeWidth, encodeHeight, opts...)
-	if errors.Is(err, hwmediacodec.ErrUnsupported) && len(opts) > 1 {
+	opts = append([]mediacodec.EncoderOption{mediacodec.WithFrameRate(testFPS)}, opts...)
+	enc, err := mediacodec.NewEncoder(context.Background(), c, encodeWidth, encodeHeight, opts...)
+	if errors.Is(err, mediacodec.ErrUnsupported) && len(opts) > 1 {
 		t.Skipf("encoder control not supported on this backend: %v", err)
 	}
 	if err != nil {
@@ -193,10 +193,10 @@ func newTestEncoder(t *testing.T, c hwmediacodec.Codec, opts ...hwmediacodec.Enc
 }
 
 func TestEncodeMatchesSource(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 60)
-			enc := newTestEncoder(t, c, hwmediacodec.WithBitrate(1_000_000))
+			enc := newTestEncoder(t, c, mediacodec.WithBitrate(1_000_000))
 			pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 			if len(pkts) != len(src) {
 				t.Fatalf("got %d packets for %d frames", len(pkts), len(src))
@@ -230,11 +230,11 @@ func TestEncodeMatchesSource(t *testing.T) {
 // while declaring the full width.
 func TestEncodeOddWidth(t *testing.T) {
 	const w, h = 500, 300
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			requireHardwareEncode(t, c)
 			src := gradientNV12(w, h, 10)
-			enc, err := hwmediacodec.NewEncoder(context.Background(), c, w, h, hwmediacodec.WithFrameRate(testFPS), hwmediacodec.WithBitrate(2_000_000))
+			enc, err := mediacodec.NewEncoder(context.Background(), c, w, h, mediacodec.WithFrameRate(testFPS), mediacodec.WithBitrate(2_000_000))
 			if err != nil {
 				t.Fatalf("NewEncoder: %v", err)
 			}
@@ -249,7 +249,7 @@ func TestEncodeOddWidth(t *testing.T) {
 			t.Setenv("HWMEDIACODEC_BACKENDS", "")
 			dec := newDecoderOrSkip(t, c)
 			defer dec.Close()
-			frames := decodeFrames(t, dec, c, stream, hwmediacodec.NV12)
+			frames := decodeFrames(t, dec, c, stream, mediacodec.NV12)
 			if len(frames) != len(src) {
 				t.Fatalf("decoded %d frames, want %d", len(frames), len(src))
 			}
@@ -284,14 +284,14 @@ func TestEncodeOddWidth(t *testing.T) {
 // TestTranscodeRoundTrip runs the end-to-end batch transcode path: hardware
 // encode, then hardware decode, compared to the source.
 func TestTranscodeRoundTrip(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 30)
-			enc := newTestEncoder(t, c, hwmediacodec.WithBitrate(1_500_000))
+			enc := newTestEncoder(t, c, mediacodec.WithBitrate(1_500_000))
 			pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 
 			ctx := context.Background()
-			dec, err := hwmediacodec.NewDecoder(ctx, c)
+			dec, err := mediacodec.NewDecoder(ctx, c)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -310,15 +310,15 @@ func TestTranscodeRoundTrip(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := dec.Send(ctx, hwmediacodec.Packet{Data: au}); err != nil {
+				if err := dec.Send(ctx, mediacodec.Packet{Data: au}); err != nil {
 					t.Fatalf("decoder Send: %v", err)
 				}
 				for {
 					f, err := dec.Receive(ctx)
-					if errors.Is(err, hwmediacodec.ErrAgain) {
+					if errors.Is(err, mediacodec.ErrAgain) {
 						break
 					}
-					if errors.Is(err, hwmediacodec.ErrUnsupported) {
+					if errors.Is(err, mediacodec.ErrUnsupported) {
 						t.Skipf("configuration not available on this backend: %v", err)
 					}
 					if err != nil {
@@ -370,21 +370,21 @@ func TestTranscodeRoundTrip(t *testing.T) {
 // TestDecodeRGBA).
 func TestEncodeRGBAInput(t *testing.T) {
 	const minRGBPSNR = 35.0
-	for _, f := range []hwmediacodec.PixelFormat{hwmediacodec.RGBA, hwmediacodec.BGRA} {
+	for _, f := range []mediacodec.PixelFormat{mediacodec.RGBA, mediacodec.BGRA} {
 		t.Run(f.String(), func(t *testing.T) {
 			src := testutil.GenerateRawFrames(t, f, encodeWidth, encodeHeight, 30)
-			requireHardwareEncode(t, hwmediacodec.H264)
+			requireHardwareEncode(t, mediacodec.H264)
 			ctx := context.Background()
-			enc, err := hwmediacodec.NewEncoder(ctx, hwmediacodec.H264, encodeWidth, encodeHeight,
-				hwmediacodec.WithFrameRate(testFPS), hwmediacodec.WithBitrate(1_500_000), hwmediacodec.WithInputFormat(f))
-			if errors.Is(err, hwmediacodec.ErrUnsupported) {
+			enc, err := mediacodec.NewEncoder(ctx, mediacodec.H264, encodeWidth, encodeHeight,
+				mediacodec.WithFrameRate(testFPS), mediacodec.WithBitrate(1_500_000), mediacodec.WithInputFormat(f))
+			if errors.Is(err, mediacodec.ErrUnsupported) {
 				t.Skipf("%s input not available on this backend: %v", f, err)
 			}
 			if err != nil {
 				t.Fatalf("NewEncoder: %v", err)
 			}
 			defer enc.Close()
-			var pkts []hwmediacodec.Packet
+			var pkts []mediacodec.Packet
 			for i, raw := range src {
 				fr := testutil.RawFrame(raw, f, encodeWidth, encodeHeight, int64(i)*testPTSStep)
 				if err := enc.Send(ctx, fr); err != nil {
@@ -392,7 +392,7 @@ func TestEncodeRGBAInput(t *testing.T) {
 				}
 				for {
 					p, err := enc.Receive(ctx)
-					if errors.Is(err, hwmediacodec.ErrAgain) {
+					if errors.Is(err, mediacodec.ErrAgain) {
 						break
 					}
 					if err != nil {
@@ -418,12 +418,12 @@ func TestEncodeRGBAInput(t *testing.T) {
 				t.Fatalf("got %d packets for %d frames", len(pkts), len(src))
 			}
 			path := writeStream(t, "rgb.h264", pkts)
-			switch cs := testutil.ProbeStreamField(t, path, hwmediacodec.H264, "color_space"); cs {
+			switch cs := testutil.ProbeStreamField(t, path, mediacodec.H264, "color_space"); cs {
 			case "bt709", "bt470bg", "smpte170m":
 			default:
 				t.Errorf("stream declares colour matrix %q, want bt709 or a BT.601 matrix", cs)
 			}
-			got := testutil.ReferenceFrames(t, path, hwmediacodec.H264, f, encodeWidth, encodeHeight)
+			got := testutil.ReferenceFrames(t, path, mediacodec.H264, f, encodeWidth, encodeHeight)
 			if len(got) != len(src) {
 				t.Fatalf("ffmpeg decoded %d frames, want %d", len(got), len(src))
 			}
@@ -443,9 +443,9 @@ func TestEncodeRGBAInput(t *testing.T) {
 
 func TestEncodeKeyframeInterval(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 45)
-	enc := newTestEncoder(t, hwmediacodec.H264, hwmediacodec.WithBitrate(800_000), hwmediacodec.WithKeyframeInterval(10))
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(800_000), mediacodec.WithKeyframeInterval(10))
 	pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
-	checkParameterSets(t, hwmediacodec.H264, pkts)
+	checkParameterSets(t, mediacodec.H264, pkts)
 	for i, p := range pkts {
 		if i%10 == 0 && !p.Keyframe {
 			t.Errorf("packet %d should be a keyframe", i)
@@ -465,9 +465,9 @@ func TestEncodeKeyframeInterval(t *testing.T) {
 
 func TestEncodeForceKeyframe(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 20)
-	enc := newTestEncoder(t, hwmediacodec.H264, hwmediacodec.WithBitrate(800_000))
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(800_000))
 	pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight, 7, 13)
-	checkParameterSets(t, hwmediacodec.H264, pkts)
+	checkParameterSets(t, mediacodec.H264, pkts)
 	for _, i := range []int{0, 7, 13} {
 		if !pkts[i].Keyframe {
 			t.Errorf("packet %d should be a forced keyframe", i)
@@ -481,10 +481,10 @@ func TestEncodeForceKeyframe(t *testing.T) {
 }
 
 func TestEncodeBFrames(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 60)
-			enc := newTestEncoder(t, c, hwmediacodec.WithBitrate(1_000_000), hwmediacodec.WithBFrames())
+			enc := newTestEncoder(t, c, mediacodec.WithBitrate(1_000_000), mediacodec.WithBFrames())
 			pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 			if len(pkts) != len(src) {
 				t.Fatalf("got %d packets for %d frames", len(pkts), len(src))
@@ -514,8 +514,8 @@ func TestEncodeBFrames(t *testing.T) {
 
 func TestEncodeBitrateControl(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 90)
-	size := func(opts ...hwmediacodec.EncoderOption) int {
-		enc := newTestEncoder(t, hwmediacodec.H264, opts...)
+	size := func(opts ...mediacodec.EncoderOption) int {
+		enc := newTestEncoder(t, mediacodec.H264, opts...)
 		n := 0
 		for _, p := range encodeAll(t, enc, src, encodeWidth, encodeHeight) {
 			n += len(p.Data)
@@ -523,9 +523,9 @@ func TestEncodeBitrateControl(t *testing.T) {
 		return n
 	}
 	seconds := float64(len(src)) / testFPS
-	low := size(hwmediacodec.WithBitrate(400_000))
-	high := size(hwmediacodec.WithBitrate(2_000_000))
-	cbr := size(hwmediacodec.WithBitrate(1_000_000), hwmediacodec.WithRateControl(hwmediacodec.CBR))
+	low := size(mediacodec.WithBitrate(400_000))
+	high := size(mediacodec.WithBitrate(2_000_000))
+	cbr := size(mediacodec.WithBitrate(1_000_000), mediacodec.WithRateControl(mediacodec.CBR))
 	t.Logf("VBR 400k: %d bytes (%.0f kbit/s), VBR 2M: %d bytes (%.0f kbit/s), CBR 1M: %d bytes (%.0f kbit/s)",
 		low, float64(low)*8/seconds/1000, high, float64(high)*8/seconds/1000, cbr, float64(cbr)*8/seconds/1000)
 	if high < low*2 {
@@ -539,10 +539,10 @@ func TestEncodeBitrateControl(t *testing.T) {
 func TestEncodeQuality(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 30)
 	size := func(q float64) int {
-		enc := newTestEncoder(t, hwmediacodec.H264, hwmediacodec.WithQuality(q))
+		enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithQuality(q))
 		pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 		path := writeStream(t, "out.h264", pkts)
-		checkQuality(t, path, hwmediacodec.H264, src, encodeWidth, encodeHeight)
+		checkQuality(t, path, mediacodec.H264, src, encodeWidth, encodeHeight)
 		n := 0
 		for _, p := range pkts {
 			n += len(p.Data)
@@ -558,12 +558,12 @@ func TestEncodeQuality(t *testing.T) {
 
 func TestEncodeLowLatency(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 45)
-	enc := newTestEncoder(t, hwmediacodec.H264, hwmediacodec.WithLowLatency(), hwmediacodec.WithBitrate(1_000_000), hwmediacodec.WithKeyframeInterval(15))
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithLowLatency(), mediacodec.WithBitrate(1_000_000), mediacodec.WithKeyframeInterval(15))
 	pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 	if len(pkts) != len(src) {
 		t.Fatalf("got %d packets for %d frames", len(pkts), len(src))
 	}
-	checkParameterSets(t, hwmediacodec.H264, pkts)
+	checkParameterSets(t, mediacodec.H264, pkts)
 	checkTimestamps(t, pkts, false)
 	for i, p := range pkts {
 		if i%15 == 0 && !p.Keyframe {
@@ -571,24 +571,24 @@ func TestEncodeLowLatency(t *testing.T) {
 		}
 	}
 	path := writeStream(t, "out.h264", pkts)
-	checkQuality(t, path, hwmediacodec.H264, src, encodeWidth, encodeHeight)
+	checkQuality(t, path, mediacodec.H264, src, encodeWidth, encodeHeight)
 }
 
 func TestEncodeProfiles(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 10)
 	cases := []struct {
-		codec   hwmediacodec.Codec
-		profile hwmediacodec.Profile
+		codec   mediacodec.Codec
+		profile mediacodec.Profile
 		want    string
 	}{
-		{hwmediacodec.H264, hwmediacodec.ProfileBaseline, "Baseline"},
-		{hwmediacodec.H264, hwmediacodec.ProfileMain, "Main"},
-		{hwmediacodec.H264, hwmediacodec.ProfileHigh, "High"},
-		{hwmediacodec.HEVC, hwmediacodec.ProfileMain, "Main"},
+		{mediacodec.H264, mediacodec.ProfileBaseline, "Baseline"},
+		{mediacodec.H264, mediacodec.ProfileMain, "Main"},
+		{mediacodec.H264, mediacodec.ProfileHigh, "High"},
+		{mediacodec.HEVC, mediacodec.ProfileMain, "Main"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.codec+"/"+tc.profile.String(), func(t *testing.T) {
-			enc := newTestEncoder(t, tc.codec, hwmediacodec.WithProfile(tc.profile), hwmediacodec.WithBitrate(800_000))
+			enc := newTestEncoder(t, tc.codec, mediacodec.WithProfile(tc.profile), mediacodec.WithBitrate(800_000))
 			pkts := encodeAll(t, enc, src, encodeWidth, encodeHeight)
 			path := writeStream(t, "out."+tc.codec, pkts)
 			if got := testutil.ProbeProfile(t, path, tc.codec); !bytes.Contains([]byte(got), []byte(tc.want)) {
@@ -596,15 +596,15 @@ func TestEncodeProfiles(t *testing.T) {
 			}
 		})
 	}
-	_, err := hwmediacodec.NewEncoder(context.Background(), hwmediacodec.HEVC, encodeWidth, encodeHeight, hwmediacodec.WithProfile(hwmediacodec.ProfileBaseline))
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	_, err := mediacodec.NewEncoder(context.Background(), mediacodec.HEVC, encodeWidth, encodeHeight, mediacodec.WithProfile(mediacodec.ProfileBaseline))
+	if !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Errorf("HEVC baseline: got %v, want ErrUnsupported", err)
 	}
 }
 
 func TestEncodeFlushAndReuse(t *testing.T) {
 	src := testutil.GenerateNV12Frames(t, encodeWidth, encodeHeight, 20)
-	enc := newTestEncoder(t, hwmediacodec.H264, hwmediacodec.WithBitrate(800_000))
+	enc := newTestEncoder(t, mediacodec.H264, mediacodec.WithBitrate(800_000))
 	first := encodeAll(t, enc, src[:10], encodeWidth, encodeHeight)
 	if len(first) != 10 {
 		t.Fatalf("first run: %d packets, want 10", len(first))
@@ -620,29 +620,29 @@ func TestEncodeFlushAndReuse(t *testing.T) {
 	if !second[0].Keyframe {
 		t.Error("the first packet after Flush is not a keyframe")
 	}
-	checkParameterSets(t, hwmediacodec.H264, second)
+	checkParameterSets(t, mediacodec.H264, second)
 }
 
 func TestEncodeInvalidInput(t *testing.T) {
-	enc := newTestEncoder(t, hwmediacodec.H264)
+	enc := newTestEncoder(t, mediacodec.H264)
 	ctx := context.Background()
 	raw := make([]byte, testutil.NV12FrameSize(160, 120))
 	err := enc.Send(ctx, testutil.NV12Frame(raw, 160, 120, 0))
-	if !errors.Is(err, hwmediacodec.ErrInvalidData) {
+	if !errors.Is(err, mediacodec.ErrInvalidData) {
 		t.Fatalf("wrong size: got %v, want ErrInvalidData", err)
 	}
 	short := testutil.NV12Frame(make([]byte, testutil.NV12FrameSize(encodeWidth, encodeHeight)), encodeWidth, encodeHeight, 0)
 	short.Planes[1] = short.Planes[1][:10]
-	if err := enc.Send(ctx, short); !errors.Is(err, hwmediacodec.ErrInvalidData) {
+	if err := enc.Send(ctx, short); !errors.Is(err, mediacodec.ErrInvalidData) {
 		t.Fatalf("short plane: got %v, want ErrInvalidData", err)
 	}
 	if err := enc.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := enc.Receive(ctx); !errors.Is(err, hwmediacodec.ErrClosed) {
+	if _, err := enc.Receive(ctx); !errors.Is(err, mediacodec.ErrClosed) {
 		t.Fatalf("Receive after Close = %v, want ErrClosed", err)
 	}
-	if err := enc.Send(ctx, short); !errors.Is(err, hwmediacodec.ErrClosed) {
+	if err := enc.Send(ctx, short); !errors.Is(err, mediacodec.ErrClosed) {
 		t.Fatalf("Send after Close = %v, want ErrClosed", err)
 	}
 }

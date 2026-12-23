@@ -1,10 +1,10 @@
 //go:build darwin
 
-package hwmediacodec
+package mediacodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/videotoolbox"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/videotoolbox"
 )
 
 func init() {

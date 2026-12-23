@@ -4,12 +4,12 @@
 // package registers the format with the image package, so that
 // image.Decode understands AVIF files:
 //
-//	import _ "github.com/shibukawa/hwmediacodec/image/avif"
+//	import _ "github.com/crychic-dev/mediacodec/image/avif"
 //
 //	img, format, err := image.Decode(file) // format is "avif"
 //
 // Decoding needs a hardware AV1 decoder on the machine and fails with an
-// error that wraps hwmediacodec.ErrUnsupported without one; encoding needs
+// error that wraps mediacodec.ErrUnsupported without one; encoding needs
 // a hardware AV1 encoder in the same way (no Apple Silicon
 // chip has one). DecodeConfig and DecodeInfo
 // only read the file structure and work everywhere. Pictures are 8-bit
@@ -29,11 +29,11 @@ import (
 	"image"
 	"io"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/imageitem"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/imageitem"
 )
 
-const codec = hwmediacodec.AV1
+const codec = mediacodec.AV1
 
 func init() {
 	// The major brand follows the box size and "ftyp".
@@ -139,9 +139,9 @@ func Decode(r io.Reader) (image.Image, error) {
 }
 
 // DecodeWithLimits is Decode with the bounds of l for this call, and
-// options for the decoder (hwmediacodec.WithSoftwareFallback, for
+// options for the decoder (mediacodec.WithSoftwareFallback, for
 // example). It reports the same Info as DecodeBytes.
-func DecodeWithLimits(r io.Reader, l Limits, opts ...hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func DecodeWithLimits(r io.Reader, l Limits, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	img, info, err := imageitem.Decode(r, codec, l.internal(), opts...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("avif: %w", err)
@@ -164,14 +164,14 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 // DecodeBytes decodes the primary image of an AVIF file held in data.
 // Grid images are decoded tile by tile and stitched; clap, irot and imir
 // are applied. The options are passed to the decoder
-// (hwmediacodec.WithSoftwareFallback, for example). A file beyond the
+// (mediacodec.WithSoftwareFallback, for example). A file beyond the
 // package limits is refused with an error wrapping ErrTooLarge.
-func DecodeBytes(data []byte, opts ...hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func DecodeBytes(data []byte, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	return DecodeBytesWithLimits(data, Limits{}, opts...)
 }
 
 // DecodeBytesWithLimits is DecodeBytes with the bounds of l for this call.
-func DecodeBytesWithLimits(data []byte, l Limits, opts ...hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func DecodeBytesWithLimits(data []byte, l Limits, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	img, info, err := imageitem.DecodeBytes(data, codec, l.internal(), opts...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("avif: %w", err)

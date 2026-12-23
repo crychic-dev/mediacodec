@@ -11,10 +11,10 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/aac"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audioutil"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/opus"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
 
 // audioTraits is what the API does not tell about the browser's encoder

@@ -8,9 +8,9 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 func frame(pts int64, seq uint32, poc int32, reorder uint8, released *[]int64) *codec.Frame {

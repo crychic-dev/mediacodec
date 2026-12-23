@@ -2,7 +2,7 @@
 
 package audiocodec_test
 
-import "github.com/shibukawa/hwmediacodec/audiocodec/internal/webcodecs"
+import "github.com/crychic-dev/mediacodec/audiocodec/internal/webcodecs"
 
 // telephonyOpus reports whether the Opus encoder runs in its mode for
 // telephony, which filters the low end, so that what it codes compares

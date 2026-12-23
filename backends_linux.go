@@ -1,12 +1,12 @@
 //go:build linux && !android
 
-package hwmediacodec
+package mediacodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/nvidia"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi"
-	"github.com/shibukawa/hwmediacodec/internal/vpl"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/nvidia"
+	"github.com/crychic-dev/mediacodec/internal/vaapi"
+	"github.com/crychic-dev/mediacodec/internal/vpl"
 )
 
 func init() {

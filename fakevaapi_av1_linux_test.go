@@ -1,6 +1,6 @@
 //go:build !android
 
-package hwmediacodec_test
+package mediacodec_test
 
 // AV1 tests of the vaapi backend against the fake VA driver; see
 // fakevaapi_linux_test.go. Besides checking the buffers through the libva
@@ -20,12 +20,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/ivf"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 // av1Shown is the frame a temporal unit shows: its number in decode order
@@ -236,7 +236,7 @@ func TestFakeVAAPIDecodeAV1(t *testing.T) {
 		t.Run(s.name, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			path := s.gen(t)
-			units := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, path))
+			units := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, path))
 			shown, decoded := simulateAV1(t, units)
 			if len(shown) != len(units) {
 				t.Fatalf("the stream shows %d frames in %d temporal units", len(shown), len(units))
@@ -258,11 +258,11 @@ func TestFakeVAAPIDecodeAV1(t *testing.T) {
 				}
 			}
 
-			dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1)
+			dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1)
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
 			}
-			frames := decodePackets(t, dec, units, hwmediacodec.NV12)
+			frames := decodePackets(t, dec, units, mediacodec.NV12)
 			if err := dec.Close(); err != nil {
 				t.Fatal(err)
 			}
@@ -323,16 +323,16 @@ func TestFakeVAAPIDecodeAV1Unsupported(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			path := testutil.GenerateAV1With(t, "libaom-av1", 320, 240, 4, tc.args...)
-			units := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, path))
+			units := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, path))
 			ctx := context.Background()
-			dec, err := hwmediacodec.NewDecoder(ctx, hwmediacodec.AV1)
+			dec, err := mediacodec.NewDecoder(ctx, mediacodec.AV1)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer dec.Close()
-			err = dec.Send(ctx, hwmediacodec.Packet{Data: units[0]})
-			var ue *hwmediacodec.UnsupportedError
-			if !errors.As(err, &ue) || ue.Backend != "vaapi" || ue.Codec != hwmediacodec.AV1 {
+			err = dec.Send(ctx, mediacodec.Packet{Data: units[0]})
+			var ue *mediacodec.UnsupportedError
+			if !errors.As(err, &ue) || ue.Backend != "vaapi" || ue.Codec != mediacodec.AV1 {
 				t.Fatalf("Send = %v, want an UnsupportedError from vaapi", err)
 			}
 			t.Log(err)
@@ -459,7 +459,7 @@ func TestFakeVAAPIDecodeAV1ShortSignaling(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			src := testutil.GenerateAV1With(t, "libsvtav1", 320, 240, 50, tc.args...)
-			units, changed := shortSignaling(t, splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, src)))
+			units, changed := shortSignaling(t, splitStream(t, mediacodec.AV1, testutil.ReadFile(t, src)))
 			if changed < 5 {
 				t.Fatalf("only %d frames have derived references that differ from the signalled ones", changed)
 			}
@@ -481,11 +481,11 @@ func TestFakeVAAPIDecodeAV1ShortSignaling(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1)
+			dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1)
 			if err != nil {
 				t.Fatal(err)
 			}
-			frames := decodePackets(t, dec, units, hwmediacodec.NV12)
+			frames := decodePackets(t, dec, units, mediacodec.NV12)
 			if err := dec.Close(); err != nil {
 				t.Fatal(err)
 			}
@@ -503,14 +503,14 @@ func TestFakeVAAPIDecodeAV1ShortSignaling(t *testing.T) {
 // sequence and decoding resumes at the key frame after a flush.
 func TestFakeVAAPIDecodeAV1SequenceChange(t *testing.T) {
 	requireFakeVAAPI(t)
-	u1 := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, testutil.GenerateAV1(t, 320, 240, 30)))
-	u2 := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, testutil.GenerateAV1(t, 160, 120, 30)))
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1)
+	u1 := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, testutil.GenerateAV1(t, 320, 240, 30)))
+	u2 := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, testutil.GenerateAV1(t, 160, 120, 30)))
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer dec.Close()
-	frames := decodePackets(t, dec, append(append([][]byte{}, u1...), u2...), hwmediacodec.NV12)
+	frames := decodePackets(t, dec, append(append([][]byte{}, u1...), u2...), mediacodec.NV12)
 	if len(frames) != 60 {
 		t.Fatalf("decoded %d frames, want 60", len(frames))
 	}
@@ -527,14 +527,14 @@ func TestFakeVAAPIDecodeAV1SequenceChange(t *testing.T) {
 	// the first stream (frame 25).
 	ctx := context.Background()
 	for i := 5; i < 8; i++ {
-		if err := dec.Send(ctx, hwmediacodec.Packet{Data: u1[i]}); err != nil {
+		if err := dec.Send(ctx, mediacodec.Packet{Data: u1[i]}); err != nil {
 			t.Fatalf("Send non-keyframe after flush: %v", err)
 		}
-		if _, err := dec.Receive(ctx); !errors.Is(err, hwmediacodec.ErrAgain) {
+		if _, err := dec.Receive(ctx); !errors.Is(err, mediacodec.ErrAgain) {
 			t.Fatalf("Receive after a skipped unit: %v", err)
 		}
 	}
-	again := decodePackets(t, dec, u1[25:], hwmediacodec.NV12)
+	again := decodePackets(t, dec, u1[25:], mediacodec.NV12)
 	if len(again) != 5 {
 		t.Fatalf("decoded %d frames after the seek, want 5", len(again))
 	}

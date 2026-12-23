@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
 )
 
 func main() {

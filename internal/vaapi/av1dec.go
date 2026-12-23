@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // av1Profiles lists the VA profiles that decode the 8-bit 4:2:0 AV1 streams

@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
 )
 
 // A frame of a minute of PCM is encoded in parts and the queue stays

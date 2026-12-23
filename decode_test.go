@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"bytes"
@@ -13,66 +13,66 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
-	"github.com/shibukawa/hwmediacodec/mediaformat/ivf"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 // requireHardware skips the test unless Probe reports a hardware engine for
 // c in the given direction on this machine. Intel Macs are out of scope.
-func requireHardware(t *testing.T, c hwmediacodec.Codec, dir hwmediacodec.Direction) {
+func requireHardware(t *testing.T, c mediacodec.Codec, dir mediacodec.Direction) {
 	t.Helper()
 	if runtime.GOOS == "darwin" && runtime.GOARCH != "arm64" {
 		t.Skip("hardware tests target Apple Silicon (Intel Macs are out of scope)")
 	}
-	if !hwmediacodec.HasHardware(context.Background(), c, dir) {
+	if !mediacodec.HasHardware(context.Background(), c, dir) {
 		t.Skipf("no hardware %s %s on this machine (%s/%s)", c, dir, runtime.GOOS, runtime.GOARCH)
 	}
 }
 
 // hasHardware reports whether Probe lists a hardware engine for c.
-func hasHardware(t *testing.T, c hwmediacodec.Codec, dir hwmediacodec.Direction) bool {
+func hasHardware(t *testing.T, c mediacodec.Codec, dir mediacodec.Direction) bool {
 	t.Helper()
 	if runtime.GOOS == "darwin" && runtime.GOARCH != "arm64" {
 		return false
 	}
-	return hwmediacodec.HasHardware(context.Background(), c, dir)
+	return mediacodec.HasHardware(context.Background(), c, dir)
 }
 
 // decodeBackend names the backend that serves hardware decoding of c: the
 // first one Probe lists, which is the one NewDecoder tries first.
-func decodeBackend(t *testing.T, c hwmediacodec.Codec) string {
+func decodeBackend(t *testing.T, c mediacodec.Codec) string {
 	t.Helper()
-	caps, err := hwmediacodec.Probe(context.Background())
+	caps, err := mediacodec.Probe(context.Background())
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
 	for _, cap := range caps {
-		if cap.Codec == c && cap.Direction == hwmediacodec.Decode && cap.Hardware {
+		if cap.Codec == c && cap.Direction == mediacodec.Decode && cap.Hardware {
 			return cap.Backend
 		}
 	}
 	return ""
 }
 
-func requireHardwareDecode(t *testing.T, c hwmediacodec.Codec) {
+func requireHardwareDecode(t *testing.T, c mediacodec.Codec) {
 	t.Helper()
-	requireHardware(t, c, hwmediacodec.Decode)
+	requireHardware(t, c, mediacodec.Decode)
 }
 
-func requireHardwareEncode(t *testing.T, c hwmediacodec.Codec) {
+func requireHardwareEncode(t *testing.T, c mediacodec.Codec) {
 	t.Helper()
-	requireHardware(t, c, hwmediacodec.Encode)
+	requireHardware(t, c, mediacodec.Encode)
 }
 
 // newDecoderOrSkip opens a decoder and skips the test when the backend on
 // this machine does not offer the requested configuration (for example an
 // output format a backend does not convert to).
-func newDecoderOrSkip(t *testing.T, c hwmediacodec.Codec, opts ...hwmediacodec.DecoderOption) hwmediacodec.Decoder {
+func newDecoderOrSkip(t *testing.T, c mediacodec.Codec, opts ...mediacodec.DecoderOption) mediacodec.Decoder {
 	t.Helper()
-	dec, err := hwmediacodec.NewDecoder(context.Background(), c, opts...)
-	if errors.Is(err, hwmediacodec.ErrUnsupported) {
+	dec, err := mediacodec.NewDecoder(context.Background(), c, opts...)
+	if errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Skipf("configuration not available on this backend: %v", err)
 	}
 	if err != nil {
@@ -83,9 +83,9 @@ func newDecoderOrSkip(t *testing.T, c hwmediacodec.Codec, opts ...hwmediacodec.D
 
 // decodeAll feeds every access unit of an Annex-B stream and returns the
 // decoded frames' checksums and sizes in output order.
-func decodeAll(t *testing.T, dec hwmediacodec.Decoder, c hwmediacodec.Codec, stream []byte) (sums [][32]byte, sizes [][2]int) {
+func decodeAll(t *testing.T, dec mediacodec.Decoder, c mediacodec.Codec, stream []byte) (sums [][32]byte, sizes [][2]int) {
 	t.Helper()
-	frames := decodeFrames(t, dec, c, stream, hwmediacodec.NV12)
+	frames := decodeFrames(t, dec, c, stream, mediacodec.NV12)
 	for _, f := range frames {
 		sums = append(sums, sha256.Sum256(f.pix))
 		sizes = append(sizes, [2]int{f.width, f.height})
@@ -103,10 +103,10 @@ type decodedFrame struct {
 // splitStream splits an elementary stream into the packets a decoder
 // consumes: Annex-B access units for H.264 and HEVC, IVF frames (temporal
 // units) for AV1.
-func splitStream(t *testing.T, c hwmediacodec.Codec, stream []byte) [][]byte {
+func splitStream(t *testing.T, c mediacodec.Codec, stream []byte) [][]byte {
 	t.Helper()
 	var out [][]byte
-	if c == hwmediacodec.AV1 {
+	if c == mediacodec.AV1 {
 		r, err := ivf.NewReader(bytes.NewReader(stream))
 		if err != nil {
 			t.Fatalf("ivf: %v", err)
@@ -138,9 +138,9 @@ func splitStream(t *testing.T, c hwmediacodec.Codec, stream []byte) [][]byte {
 // concatStreams joins two elementary streams of the same codec into one:
 // by appending for Annex-B, by rewriting the frames of both IVF files into
 // one IVF file for AV1.
-func concatStreams(t *testing.T, c hwmediacodec.Codec, a, b []byte) []byte {
+func concatStreams(t *testing.T, c mediacodec.Codec, a, b []byte) []byte {
 	t.Helper()
-	if c != hwmediacodec.AV1 {
+	if c != mediacodec.AV1 {
 		return append(append([]byte(nil), a...), b...)
 	}
 	var buf bytes.Buffer
@@ -163,14 +163,14 @@ func concatStreams(t *testing.T, c hwmediacodec.Codec, a, b []byte) []byte {
 // decodeFrames feeds every packet of an elementary stream (see splitStream),
 // checks that the frames come back in format f with tight strides, and
 // returns copies in output order.
-func decodeFrames(t *testing.T, dec hwmediacodec.Decoder, c hwmediacodec.Codec, stream []byte, format hwmediacodec.PixelFormat) []decodedFrame {
+func decodeFrames(t *testing.T, dec mediacodec.Decoder, c mediacodec.Codec, stream []byte, format mediacodec.PixelFormat) []decodedFrame {
 	t.Helper()
 	return decodePackets(t, dec, splitStream(t, c, stream), format)
 }
 
 // decodePackets is decodeFrames for packets already split. Packet i is sent
 // with PTS 3000*i.
-func decodePackets(t *testing.T, dec hwmediacodec.Decoder, packets [][]byte, format hwmediacodec.PixelFormat) []decodedFrame {
+func decodePackets(t *testing.T, dec mediacodec.Decoder, packets [][]byte, format mediacodec.PixelFormat) []decodedFrame {
 	t.Helper()
 	var out []decodedFrame
 	ctx := context.Background()
@@ -178,7 +178,7 @@ func decodePackets(t *testing.T, dec hwmediacodec.Decoder, packets [][]byte, for
 	drain := func(final bool) {
 		for {
 			f, err := dec.Receive(ctx)
-			if errors.Is(err, hwmediacodec.ErrAgain) {
+			if errors.Is(err, mediacodec.ErrAgain) {
 				if final {
 					t.Fatal("Receive returned ErrAgain after Flush")
 				}
@@ -190,7 +190,7 @@ func decodePackets(t *testing.T, dec hwmediacodec.Decoder, packets [][]byte, for
 				}
 				return
 			}
-			if errors.Is(err, hwmediacodec.ErrUnsupported) {
+			if errors.Is(err, mediacodec.ErrUnsupported) {
 				// A browser whose decoders hand over RGB has no NV12.
 				t.Skipf("configuration not available on this backend: %v", err)
 			}
@@ -210,7 +210,7 @@ func decodePackets(t *testing.T, dec hwmediacodec.Decoder, packets [][]byte, for
 		}
 	}
 	for _, p := range packets {
-		if err := dec.Send(ctx, hwmediacodec.Packet{Data: p, PTS: pts}); err != nil {
+		if err := dec.Send(ctx, mediacodec.Packet{Data: p, PTS: pts}); err != nil {
 			t.Fatalf("Send: %v", err)
 		}
 		pts += 3000
@@ -257,18 +257,18 @@ func compareChecksums(t *testing.T, got, want [][32]byte) {
 // equal ffmpeg's output frame for frame, in display order.
 func TestDecodeMatchesReference(t *testing.T) {
 	cases := []struct {
-		codec   hwmediacodec.Codec
+		codec   mediacodec.Codec
 		bframes int
 	}{
-		{hwmediacodec.H264, 0}, {hwmediacodec.H264, 3}, {hwmediacodec.H264, 8},
-		{hwmediacodec.HEVC, 0}, {hwmediacodec.HEVC, 3}, {hwmediacodec.HEVC, 6},
+		{mediacodec.H264, 0}, {mediacodec.H264, 3}, {mediacodec.H264, 8},
+		{mediacodec.HEVC, 0}, {mediacodec.HEVC, 3}, {mediacodec.HEVC, 6},
 	}
 	for _, c := range cases {
 		t.Run(fmt.Sprintf("%s-bf%d", c.codec, c.bframes), func(t *testing.T) {
 			requireHardwareDecode(t, c.codec)
 			s := testutil.GenerateStreamBFrames(t, c.codec, 320, 240, 60, c.bframes)
 			want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
-			dec, err := hwmediacodec.NewDecoder(context.Background(), c.codec)
+			dec, err := mediacodec.NewDecoder(context.Background(), c.codec)
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
 			}
@@ -287,8 +287,8 @@ func TestDecodeMatchesReference(t *testing.T) {
 // TestDecodeOrderOption checks that WithDecodeOrder returns the frames as
 // the hardware produces them: the same set of frames, not in display order.
 func TestDecodeOrderOption(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.H264)
-	switch decodeBackend(t, hwmediacodec.H264) {
+	requireHardwareDecode(t, mediacodec.H264)
+	switch decodeBackend(t, mediacodec.H264) {
 	case "mediafoundation":
 		t.Skip("the Media Foundation decoders reorder natively; WithDecodeOrder has no effect on that backend")
 	case "vpl":
@@ -296,14 +296,14 @@ func TestDecodeOrderOption(t *testing.T) {
 	case "webcodecs":
 		t.Skip("a WebCodecs decoder emits presentation order; WithDecodeOrder returns the browser's order")
 	}
-	s := testutil.GenerateStreamBFrames(t, hwmediacodec.H264, 320, 240, 60, 3)
+	s := testutil.GenerateStreamBFrames(t, mediacodec.H264, 320, 240, 60, 3)
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.H264, hwmediacodec.WithDecodeOrder())
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.H264, mediacodec.WithDecodeOrder())
 	if err != nil {
 		t.Fatalf("NewDecoder: %v", err)
 	}
 	defer dec.Close()
-	got, _ := decodeAll(t, dec, hwmediacodec.H264, testutil.ReadFile(t, s.Path))
+	got, _ := decodeAll(t, dec, mediacodec.H264, testutil.ReadFile(t, s.Path))
 	if len(got) != len(want) {
 		t.Fatalf("frame count: got %d want %d", len(got), len(want))
 	}
@@ -329,17 +329,17 @@ func TestDecodeOrderOption(t *testing.T) {
 // channels 4 dB). RGBA and BGRA must be exact mirrors of each other.
 func TestDecodeRGBA(t *testing.T) {
 	const minPSNR = 30.0
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC, hwmediacodec.AV1} {
-		if !hasHardware(t, c, hwmediacodec.Decode) {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
+		if !hasHardware(t, c, mediacodec.Decode) {
 			continue
 		}
 		s := testutil.GenerateStreamBFrames(t, c, 320, 240, 20, 2)
 		stream := testutil.ReadFile(t, s.Path)
-		decoded := map[hwmediacodec.PixelFormat][]decodedFrame{}
-		for _, f := range []hwmediacodec.PixelFormat{hwmediacodec.RGBA, hwmediacodec.BGRA} {
+		decoded := map[mediacodec.PixelFormat][]decodedFrame{}
+		for _, f := range []mediacodec.PixelFormat{mediacodec.RGBA, mediacodec.BGRA} {
 			t.Run(c+"-"+f.String(), func(t *testing.T) {
 				want := testutil.ReferenceFrames(t, s.Path, c, f, s.Width, s.Height)
-				dec := newDecoderOrSkip(t, c, hwmediacodec.WithOutputFormat(f))
+				dec := newDecoderOrSkip(t, c, mediacodec.WithOutputFormat(f))
 				defer dec.Close()
 				got := decodeFrames(t, dec, c, stream, f)
 				if len(got) != len(want) {
@@ -366,7 +366,7 @@ func TestDecodeRGBA(t *testing.T) {
 				decoded[f] = got
 			})
 		}
-		rgba, bgra := decoded[hwmediacodec.RGBA], decoded[hwmediacodec.BGRA]
+		rgba, bgra := decoded[mediacodec.RGBA], decoded[mediacodec.BGRA]
 		if len(rgba) == 0 || len(rgba) != len(bgra) {
 			continue
 		}
@@ -389,7 +389,7 @@ func sortChecksums(s [][32]byte) {
 // joined into one: the parameter sets (or AV1 sequence header) change in
 // the middle and the decoder has to start a new session.
 func TestDecodeParameterSetChange(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC, hwmediacodec.AV1} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
 			requireHardwareDecode(t, c)
 			s1 := testutil.GenerateStream(t, c, 320, 240, 30)
@@ -398,7 +398,7 @@ func TestDecodeParameterSetChange(t *testing.T) {
 				testutil.ReferenceNV12(t, s2.Path, s2.Codec, s2.Width, s2.Height)...)
 			stream := concatStreams(t, c, testutil.ReadFile(t, s1.Path), testutil.ReadFile(t, s2.Path))
 
-			dec, err := hwmediacodec.NewDecoder(context.Background(), c)
+			dec, err := mediacodec.NewDecoder(context.Background(), c)
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
 			}
@@ -422,7 +422,7 @@ func TestDecodeParameterSetChange(t *testing.T) {
 }
 
 func TestFlushResumesAtKeyframe(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC, hwmediacodec.AV1} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
 			requireHardwareDecode(t, c)
 			s := testutil.GenerateStream(t, c, 160, 120, 20)
@@ -432,7 +432,7 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 			}
 
 			ctx := context.Background()
-			dec, err := hwmediacodec.NewDecoder(ctx, c)
+			dec, err := mediacodec.NewDecoder(ctx, c)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -442,10 +442,10 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 				n := 0
 				for {
 					f, err := dec.Receive(ctx)
-					if errors.Is(err, hwmediacodec.ErrAgain) || err == io.EOF {
+					if errors.Is(err, mediacodec.ErrAgain) || err == io.EOF {
 						return n
 					}
-					if errors.Is(err, hwmediacodec.ErrUnsupported) {
+					if errors.Is(err, mediacodec.ErrUnsupported) {
 						t.Skipf("configuration not available on this backend: %v", err)
 					}
 					if err != nil {
@@ -458,7 +458,7 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 
 			// Decode the first five pictures, then flush (seek).
 			for i := 0; i < 5; i++ {
-				if err := dec.Send(ctx, hwmediacodec.Packet{Data: aus[i]}); err != nil {
+				if err := dec.Send(ctx, mediacodec.Packet{Data: aus[i]}); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -473,7 +473,7 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 			}
 
 			// A non-keyframe after the flush must be skipped without error.
-			if err := dec.Send(ctx, hwmediacodec.Packet{Data: aus[7]}); err != nil {
+			if err := dec.Send(ctx, mediacodec.Packet{Data: aus[7]}); err != nil {
 				t.Fatalf("Send non-keyframe after flush: %v", err)
 			}
 			if n := count(); n != 0 {
@@ -482,7 +482,7 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 			// Decoding resumes at the next keyframe (the stream starts with an IDR).
 			// A backend may hold the picture until more input or a flush arrives, so
 			// drain before counting.
-			if err := dec.Send(ctx, hwmediacodec.Packet{Data: aus[0]}); err != nil {
+			if err := dec.Send(ctx, mediacodec.Packet{Data: aus[0]}); err != nil {
 				t.Fatal(err)
 			}
 			n := count()
@@ -497,20 +497,20 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 }
 
 func TestInvalidData(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.H264)
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.H264)
+	requireHardwareDecode(t, mediacodec.H264)
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.H264)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer dec.Close()
-	err = dec.Send(context.Background(), hwmediacodec.Packet{Data: []byte("not a bitstream")})
-	if !errors.Is(err, hwmediacodec.ErrInvalidData) {
+	err = dec.Send(context.Background(), mediacodec.Packet{Data: []byte("not a bitstream")})
+	if !errors.Is(err, mediacodec.ErrInvalidData) {
 		t.Fatalf("got %v want ErrInvalidData", err)
 	}
 	if err := dec.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := dec.Receive(context.Background()); !errors.Is(err, hwmediacodec.ErrClosed) {
+	if _, err := dec.Receive(context.Background()); !errors.Is(err, mediacodec.ErrClosed) {
 		t.Fatalf("Receive after Close = %v, want ErrClosed", err)
 	}
 }
@@ -521,7 +521,7 @@ func TestInvalidData(t *testing.T) {
 // prediction tables, several slices and wavefront entry points, scaling
 // lists, and a conformance window.
 func TestDecodeHEVCCodingTools(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.HEVC)
+	requireHardwareDecode(t, mediacodec.HEVC)
 	fade := []string{"-vf", "fade=t=in:st=0:d=0.8,fade=t=out:st=1.0:d=0.6"}
 	for _, tc := range []struct {
 		name   string
@@ -540,10 +540,10 @@ func TestDecodeHEVCCodingTools(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := testutil.GenerateHEVC(t, tc.w, tc.h, 48, tc.params, tc.extra...)
-			want := testutil.ReferenceNV12(t, path, hwmediacodec.HEVC, tc.w, tc.h)
-			dec := newDecoderOrSkip(t, hwmediacodec.HEVC)
+			want := testutil.ReferenceNV12(t, path, mediacodec.HEVC, tc.w, tc.h)
+			dec := newDecoderOrSkip(t, mediacodec.HEVC)
 			defer dec.Close()
-			got, sizes := decodeAll(t, dec, hwmediacodec.HEVC, testutil.ReadFile(t, path))
+			got, sizes := decodeAll(t, dec, mediacodec.HEVC, testutil.ReadFile(t, path))
 			for i, sz := range sizes {
 				if sz != [2]int{tc.w, tc.h} {
 					t.Fatalf("frame %d size %v, want %dx%d", i, sz, tc.w, tc.h)
@@ -560,18 +560,18 @@ func TestDecodeHEVCCodingTools(t *testing.T) {
 // refer to pictures before it and must be dropped, exactly as the reference
 // decoder does.
 func TestDecodeHEVCOpenGOP(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.HEVC)
+	requireHardwareDecode(t, mediacodec.HEVC)
 	const w, h = 320, 240
 	path := testutil.GenerateHEVC(t, w, h, 40, "bframes=3:b-pyramid=1:keyint=10:min-keyint=10:open-gop=1")
 	data := testutil.ReadFile(t, path)
 
-	dec := newDecoderOrSkip(t, hwmediacodec.HEVC)
-	got, _ := decodeAll(t, dec, hwmediacodec.HEVC, data)
+	dec := newDecoderOrSkip(t, mediacodec.HEVC)
+	got, _ := decodeAll(t, dec, mediacodec.HEVC, data)
 	dec.Close()
-	compareChecksums(t, got, testutil.ReferenceNV12(t, path, hwmediacodec.HEVC, w, h))
+	compareChecksums(t, got, testutil.ReferenceNV12(t, path, mediacodec.HEVC, w, h))
 
 	// Find the first CRA picture after the start and cut the stream there.
-	r := annexb.NewReader(bytes.NewReader(data), hwmediacodec.HEVC)
+	r := annexb.NewReader(bytes.NewReader(data), mediacodec.HEVC)
 	var tail []byte
 	for index := 0; ; index++ {
 		au, err := r.Next()
@@ -584,7 +584,7 @@ func TestDecodeHEVCOpenGOP(t *testing.T) {
 		if tail == nil {
 			cra := false
 			for _, nal := range annexb.Split(au) {
-				if annexb.NALUnitType(hwmediacodec.HEVC, nal) == 21 { // CRA_NUT
+				if annexb.NALUnitType(mediacodec.HEVC, nal) == 21 { // CRA_NUT
 					cra = true
 				}
 			}
@@ -593,12 +593,12 @@ func TestDecodeHEVCOpenGOP(t *testing.T) {
 			}
 			// The cut needs the parameter sets, which the first access
 			// unit carries.
-			first, err := annexb.NewReader(bytes.NewReader(data), hwmediacodec.HEVC).Next()
+			first, err := annexb.NewReader(bytes.NewReader(data), mediacodec.HEVC).Next()
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, nal := range annexb.Split(first) {
-				if annexb.IsParameterSet(hwmediacodec.HEVC, annexb.NALUnitType(hwmediacodec.HEVC, nal)) {
+				if annexb.IsParameterSet(mediacodec.HEVC, annexb.NALUnitType(mediacodec.HEVC, nal)) {
 					tail = append(append(tail, 0, 0, 0, 1), nal...)
 				}
 			}
@@ -610,10 +610,10 @@ func TestDecodeHEVCOpenGOP(t *testing.T) {
 	}
 	cut := filepath.Join(testutil.TempDir(t), "tail.hevc")
 	testutil.WriteFile(t, cut, tail)
-	want := testutil.ReferenceNV12(t, cut, hwmediacodec.HEVC, w, h)
-	dec = newDecoderOrSkip(t, hwmediacodec.HEVC)
+	want := testutil.ReferenceNV12(t, cut, mediacodec.HEVC, w, h)
+	dec = newDecoderOrSkip(t, mediacodec.HEVC)
 	defer dec.Close()
-	got, _ = decodeAll(t, dec, hwmediacodec.HEVC, tail)
+	got, _ = decodeAll(t, dec, mediacodec.HEVC, tail)
 	if len(got) >= len(data) || len(want) == 0 {
 		t.Fatalf("decoded %d frames after the cut, reference has %d", len(got), len(want))
 	}

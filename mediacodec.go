@@ -1,4 +1,4 @@
-// Package hwmediacodec drives the operating system's hardware video decode and
+// Package mediacodec drives the operating system's hardware video decode and
 // encode engines from Go without cgo.
 //
 // Native libraries are loaded at run time (dlopen on macOS, iOS, Linux and
@@ -51,11 +51,10 @@
 // (8-bit Main profile, GPUs with an AV1 encoder such as the AMD RX 7000 series
 // and Radeon 700M/800M); the other backends do not encode AV1 yet.
 //
-// Two modules of the repository work alongside and need nothing of this
-// one: github.com/shibukawa/hwmediacodec/mediaformat splits and assembles
+// Related packages: github.com/crychic-dev/mediacodec/mediaformat splits and assembles
 // the files (MP4, WebM, Ogg, ADTS, IVF) whose packets the decoders take
 // and the encoders produce (Packet and Codec here are its types), and
-// github.com/shibukawa/hwmediacodec/audiocodec decodes and encodes AAC
+// github.com/crychic-dev/mediacodec/audiocodec decodes and encodes AAC
 // and Opus with the codecs of the platform.
 //
 // On Linux the VA-API backend opens the first usable DRM render node and the
@@ -72,16 +71,16 @@
 //
 // # Decoding
 //
-//	dec, err := hwmediacodec.NewDecoder(ctx, hwmediacodec.H264)
+//	dec, err := mediacodec.NewDecoder(ctx, mediacodec.H264)
 //	...
-//	r := annexb.NewReader(file, hwmediacodec.H264)
+//	r := annexb.NewReader(file, mediacodec.H264)
 //	for {
 //		au, err := r.Next()
 //		if err == io.EOF { break }
-//		if err := dec.Send(ctx, hwmediacodec.Packet{Data: au}); err != nil { ... }
+//		if err := dec.Send(ctx, mediacodec.Packet{Data: au}); err != nil { ... }
 //		for {
 //			f, err := dec.Receive(ctx)
-//			if errors.Is(err, hwmediacodec.ErrAgain) { break }
+//			if errors.Is(err, mediacodec.ErrAgain) { break }
 //			... use f ...
 //			f.Release()
 //		}
@@ -91,21 +90,21 @@
 //
 // # Encoding
 //
-//	enc, err := hwmediacodec.NewEncoder(ctx, hwmediacodec.H264, 1920, 1080,
-//		hwmediacodec.WithFrameRate(30), hwmediacodec.WithBitrate(4_000_000))
+//	enc, err := mediacodec.NewEncoder(ctx, mediacodec.H264, 1920, 1080,
+//		mediacodec.WithFrameRate(30), mediacodec.WithBitrate(4_000_000))
 //	...
-//	for i, f := range frames { // *hwmediacodec.Frame in NV12
-//		f.PTS = int64(i) * int64(hwmediacodec.DefaultTimeScale) / 30
+//	for i, f := range frames { // *mediacodec.Frame in NV12
+//		f.PTS = int64(i) * int64(mediacodec.DefaultTimeScale) / 30
 //		if err := enc.Send(ctx, f); err != nil { ... }
 //		for {
 //			p, err := enc.Receive(ctx)
-//			if errors.Is(err, hwmediacodec.ErrAgain) { break }
+//			if errors.Is(err, mediacodec.ErrAgain) { break }
 //			out.Write(p.Data) // Annex-B access unit
 //		}
 //	}
 //	enc.Flush(ctx)
 //	// Receive until io.EOF, then Close.
-package hwmediacodec
+package mediacodec
 
 import (
 	"context"
@@ -116,9 +115,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/pixconv"
-	"github.com/shibukawa/hwmediacodec/internal/reorder"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/reorder"
 )
 
 // Re-exported core types. See the documentation on each in package codec.
@@ -221,7 +220,7 @@ func Probe(ctx context.Context) ([]Capability, error) {
 	for _, b := range backends() {
 		caps, err := b.Probe(ctx)
 		if err != nil {
-			return out, fmt.Errorf("hwmediacodec: probe %s: %w", b.Name(), err)
+			return out, fmt.Errorf("mediacodec: probe %s: %w", b.Name(), err)
 		}
 		out = append(out, caps...)
 	}
@@ -243,10 +242,10 @@ func NewDecoder(ctx context.Context, c Codec, opts ...DecoderOption) (Decoder, e
 		o.ApplyDecoder(&cfg)
 	}
 	if !codec.IsVideo(c) {
-		return nil, &UnsupportedError{Codec: c, Direction: Decode, Reason: "not a video codec (audio is github.com/shibukawa/hwmediacodec/audiocodec's)"}
+		return nil, &UnsupportedError{Codec: c, Direction: Decode, Reason: "not a video codec (audio is github.com/crychic-dev/mediacodec/audiocodec's)"}
 	}
 	if cfg.TimeScale <= 0 {
-		return nil, fmt.Errorf("hwmediacodec: time scale must be positive, got %d", cfg.TimeScale)
+		return nil, fmt.Errorf("mediacodec: time scale must be positive, got %d", cfg.TimeScale)
 	}
 	return newDecoder(ctx, backends(), cfg)
 }
@@ -312,25 +311,25 @@ func NewEncoder(ctx context.Context, c Codec, width, height int, opts ...Encoder
 	}
 	switch {
 	case !codec.IsVideo(c):
-		return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "not a video codec (audio is github.com/shibukawa/hwmediacodec/audiocodec's)"}
+		return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "not a video codec (audio is github.com/crychic-dev/mediacodec/audiocodec's)"}
 	case width <= 0 || height <= 0:
-		return nil, fmt.Errorf("hwmediacodec: picture size must be positive, got %dx%d", width, height)
+		return nil, fmt.Errorf("mediacodec: picture size must be positive, got %dx%d", width, height)
 	case width > math.MaxInt32 || height > math.MaxInt32 || cfg.InputFormat.PlaneCount() > 0 && cfg.InputFormat.FrameSize(width, height) == 0:
-		return nil, fmt.Errorf("hwmediacodec: picture size cannot be represented by the backend, got %dx%d", width, height)
+		return nil, fmt.Errorf("mediacodec: picture size cannot be represented by the backend, got %dx%d", width, height)
 	case cfg.TimeScale <= 0:
-		return nil, fmt.Errorf("hwmediacodec: time scale must be positive, got %d", cfg.TimeScale)
+		return nil, fmt.Errorf("mediacodec: time scale must be positive, got %d", cfg.TimeScale)
 	case cfg.FrameRate < 0 || math.IsNaN(cfg.FrameRate) || math.IsInf(cfg.FrameRate, 0) || cfg.FrameRate > math.MaxInt32 || cfg.FrameRate > 0 && float64(cfg.TimeScale)/cfg.FrameRate >= math.MaxInt64:
-		return nil, fmt.Errorf("hwmediacodec: frame rate is out of range, got %g", cfg.FrameRate)
+		return nil, fmt.Errorf("mediacodec: frame rate is out of range, got %g", cfg.FrameRate)
 	case cfg.Bitrate < 0 || cfg.Bitrate > math.MaxInt32:
-		return nil, fmt.Errorf("hwmediacodec: bitrate is out of range, got %d", cfg.Bitrate)
+		return nil, fmt.Errorf("mediacodec: bitrate is out of range, got %d", cfg.Bitrate)
 	case cfg.Quality < 0 || cfg.Quality > 1 || math.IsNaN(cfg.Quality):
-		return nil, fmt.Errorf("hwmediacodec: quality must be within [0, 1], got %g", cfg.Quality)
+		return nil, fmt.Errorf("mediacodec: quality must be within [0, 1], got %g", cfg.Quality)
 	case cfg.Quality > 0 && cfg.Bitrate > 0:
-		return nil, errors.New("hwmediacodec: WithQuality and WithBitrate are mutually exclusive")
+		return nil, errors.New("mediacodec: WithQuality and WithBitrate are mutually exclusive")
 	case cfg.KeyframeInterval < 0 || cfg.KeyframeInterval > math.MaxInt32:
-		return nil, fmt.Errorf("hwmediacodec: keyframe interval is out of range, got %d", cfg.KeyframeInterval)
+		return nil, fmt.Errorf("mediacodec: keyframe interval is out of range, got %d", cfg.KeyframeInterval)
 	case cfg.RateControl != VBR && cfg.RateControl != CBR:
-		return nil, fmt.Errorf("hwmediacodec: unknown rate control %s", cfg.RateControl)
+		return nil, fmt.Errorf("mediacodec: unknown rate control %s", cfg.RateControl)
 	}
 	return newEncoder(ctx, backends(), cfg)
 }

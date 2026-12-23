@@ -5,8 +5,8 @@ package vpl
 import (
 	"context"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
 )
 
 // Backend is the Intel VPL backend.

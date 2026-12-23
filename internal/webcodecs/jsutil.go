@@ -10,7 +10,7 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 const (
@@ -94,7 +94,7 @@ func (e *stallError) Error() string {
 	if limit == 0 {
 		limit = stallTimeout
 	}
-	return fmt.Sprintf("hwmediacodec: %s: %s: the browser made no progress within %s", Name, e.op, limit)
+	return fmt.Sprintf("mediacodec: %s: %s: the browser made no progress within %s", Name, e.op, limit)
 }
 
 // try runs fn and turns the JavaScript exception it throws, if any, into

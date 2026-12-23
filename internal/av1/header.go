@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math/bits"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // Sizes and special values of the frame header (Section 3).

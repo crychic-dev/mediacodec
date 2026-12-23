@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/audiocodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 // These tests take the audio codecs through MP4 files, with ffmpeg on the
@@ -63,7 +63,7 @@ func (f *memFile) Seek(offset int64, whence int) (int64, error) {
 
 // trackPackets reads every packet of an audio track with the edit list
 // applied, and returns the track's time scale and length with them.
-func trackPackets(t *testing.T, a *mp4.AudioTrack) (packets []hwmediacodec.Packet, timeScale int32, length time.Duration) {
+func trackPackets(t *testing.T, a *mp4.AudioTrack) (packets []mediacodec.Packet, timeScale int32, length time.Duration) {
 	t.Helper()
 	src := a.PacketSource()
 	for {
@@ -105,7 +105,7 @@ func presented(frames []*audiocodec.Frame, timeScale int32, length time.Duration
 func TestAudioTrackDecode(t *testing.T) {
 	cases := []struct {
 		name                 string
-		codec                hwmediacodec.Codec
+		codec                mediacodec.Codec
 		sampleRate, channels int
 		args                 []string
 		decoder              string
@@ -193,7 +193,7 @@ func TestAudioTrackDecode(t *testing.T) {
 func TestAudioMuxRoundTrip(t *testing.T) {
 	testutil.RequireFFmpeg(t)
 	cases := []struct {
-		codec                hwmediacodec.Codec
+		codec                mediacodec.Codec
 		sampleRate, channels int
 		name                 string
 		minSNR               float64
@@ -335,7 +335,7 @@ func TestAudioTrackDecodeHEAAC(t *testing.T) {
 			}
 			packets, _, _ := trackPackets(t, a)
 			dec := newAudioDecoderOrSkip(t, format)
-			decode := func(packets []hwmediacodec.Packet) []int16 {
+			decode := func(packets []mediacodec.Packet) []int16 {
 				frames := decodeAudioOrSkip(t, dec, packets)
 				if len(frames) != len(packets) {
 					t.Fatalf("got %d frames for %d packets", len(frames), len(packets))

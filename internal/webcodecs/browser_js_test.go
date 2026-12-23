@@ -10,12 +10,12 @@ import (
 	"syscall/js"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/pixconv"
-	"github.com/shibukawa/hwmediacodec/internal/reorder"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
-	"github.com/shibukawa/hwmediacodec/mediaformat/ivf"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/reorder"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 // These tests need a browser (scripts/browser_test.sh ./internal/webcodecs);

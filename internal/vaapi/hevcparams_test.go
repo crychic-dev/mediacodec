@@ -7,11 +7,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Capability words as drivers report them.
@@ -67,7 +67,7 @@ func TestHEVCDriverPadding(t *testing.T) {
 	if w, h := radeonsiTools().alignW, radeonsiTools().alignH; w != 64 || h != 16 {
 		t.Errorf("radeonsi padding %dx%d, want 64x16", w, h)
 	}
-	for _, vendor := range []string{"Intel iHD driver for Intel(R) Gen Graphics - 24.1.0", "hwmediacodec fake VA driver"} {
+	for _, vendor := range []string{"Intel iHD driver for Intel(R) Gen Graphics - 24.1.0", "mediacodec fake VA driver"} {
 		if w, h := hevcDriverPadding(vendor); w != 0 || h != 0 {
 			t.Errorf("%q: padding %dx%d, want none", vendor, w, h)
 		}

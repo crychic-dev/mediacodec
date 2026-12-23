@@ -12,16 +12,16 @@ import (
 	"github.com/Eyevinn/mp4ff/av1"
 	"github.com/Eyevinn/mp4ff/mp4"
 
-	"github.com/shibukawa/hwmediacodec"
-	hevcps "github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec"
+	hevcps "github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Options control Encode.
 type Options struct {
 	// Codec is HEVC (default, writes HEIC) or AV1 (writes AVIF, where a
 	// hardware AV1 encoder exists; none does on Apple Silicon).
-	Codec hwmediacodec.Codec
+	Codec mediacodec.Codec
 	// Quality in (0, 1]; 0 uses the encoder's default.
 	Quality float64
 	// TileSize splits pictures larger than it into a grid of square tiles,
@@ -83,9 +83,9 @@ func hevcColours(sps []byte) nclx {
 // unless encoding succeeded.
 func Encode(w io.Writer, img image.Image, o Options) error {
 	if o.Codec == "" {
-		o.Codec = hwmediacodec.HEVC
+		o.Codec = mediacodec.HEVC
 	}
-	if o.Codec != hwmediacodec.HEVC && o.Codec != hwmediacodec.AV1 {
+	if o.Codec != mediacodec.HEVC && o.Codec != mediacodec.AV1 {
 		return fmt.Errorf("cannot write %s pictures", o.Codec)
 	}
 	if o.Rotation%90 != 0 {
@@ -165,31 +165,31 @@ func tile(src *image.RGBA, x0, y0, w, h int) *image.RGBA {
 // encodeTiles encodes every tile as one keyframe with a single encoder.
 func encodeTiles(tiles []*image.RGBA, o Options) ([]codedItem, error) {
 	w, h := tiles[0].Rect.Dx(), tiles[0].Rect.Dy()
-	opts := []hwmediacodec.EncoderOption{
-		hwmediacodec.WithInputFormat(hwmediacodec.RGBA),
-		hwmediacodec.WithKeyframeInterval(1),
-		hwmediacodec.WithFrameRate(1),
+	opts := []mediacodec.EncoderOption{
+		mediacodec.WithInputFormat(mediacodec.RGBA),
+		mediacodec.WithKeyframeInterval(1),
+		mediacodec.WithFrameRate(1),
 	}
 	if o.Quality > 0 {
-		opts = append(opts, hwmediacodec.WithQuality(o.Quality))
+		opts = append(opts, mediacodec.WithQuality(o.Quality))
 	}
 	if o.Software {
-		opts = append(opts, hwmediacodec.WithSoftwareFallback())
+		opts = append(opts, mediacodec.WithSoftwareFallback())
 	}
 	ctx := context.Background()
-	enc, err := hwmediacodec.NewEncoder(ctx, o.Codec, w, h, opts...)
+	enc, err := mediacodec.NewEncoder(ctx, o.Codec, w, h, opts...)
 	if err != nil {
 		return nil, err
 	}
 	defer enc.Close()
 
-	var packets []hwmediacodec.Packet
-	ew := hwmediacodec.NewEncodeWriter(enc, hwmediacodec.PacketWriterFunc(func(p hwmediacodec.Packet) error {
+	var packets []mediacodec.Packet
+	ew := mediacodec.NewEncodeWriter(enc, mediacodec.PacketWriterFunc(func(p mediacodec.Packet) error {
 		packets = append(packets, p)
 		return nil
 	}))
 	for i, t := range tiles {
-		f := hwmediacodec.RGBAFrame(t, int64(i)*int64(hwmediacodec.DefaultTimeScale))
+		f := mediacodec.RGBAFrame(t, int64(i)*int64(mediacodec.DefaultTimeScale))
 		f.ForceKeyframe = true
 		if err := ew.WriteFrame(ctx, f); err != nil {
 			return nil, err
@@ -208,9 +208,9 @@ func encodeTiles(tiles []*image.RGBA, o Options) ([]codedItem, error) {
 		}
 		var err error
 		switch o.Codec {
-		case hwmediacodec.HEVC:
+		case mediacodec.HEVC:
 			out[i], err = hevcItem(p.Data)
-		case hwmediacodec.AV1:
+		case mediacodec.AV1:
 			out[i], err = av1Item(p.Data)
 		}
 		if err != nil {
@@ -227,7 +227,7 @@ func hevcItem(au []byte) (codedItem, error) {
 	var vps, sps, pps [][]byte
 	var data []byte
 	for _, nal := range annexb.Split(au) {
-		t := annexb.NALUnitType(hwmediacodec.HEVC, nal)
+		t := annexb.NALUnitType(mediacodec.HEVC, nal)
 		switch t {
 		case annexb.HEVCNALVPS:
 			vps = append(vps, nal)
@@ -317,7 +317,7 @@ func writeFile(w io.Writer, coded []codedItem, cols, rows, width, height, codedW
 		primary = gridID
 	}
 	configType, brand, compatible := "hvcC", "heic", []string{"mif1", "heic"}
-	if o.Codec == hwmediacodec.AV1 {
+	if o.Codec == mediacodec.AV1 {
 		configType, brand, compatible = "av1C", "avif", []string{"avif", "mif1", "miaf"}
 	}
 
@@ -458,7 +458,7 @@ func writeFile(w io.Writer, coded []codedItem, cols, rows, width, height, codedW
 					y.u16(uint16(items))
 					for id := 1; id <= items; id++ {
 						typ, flags := "hvc1", uint32(0)
-						if o.Codec == hwmediacodec.AV1 {
+						if o.Codec == mediacodec.AV1 {
 							typ = "av01"
 						}
 						if n > 1 && uint32(id) == gridID {

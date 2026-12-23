@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // Encoder takes packed RGB frames, converts them to NV12 and feeds an NV12

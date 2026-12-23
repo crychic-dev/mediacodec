@@ -3,7 +3,7 @@ package av1_test
 import (
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/av1"
 )
 
 func FuzzParseSequenceAndFrame(f *testing.F) {

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
 )
 
 func pocsOf(l []*hevc.Picture) []int32 {

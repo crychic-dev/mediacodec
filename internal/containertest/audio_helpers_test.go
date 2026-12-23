@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec"
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // Helpers the audio tests share, as audiocodec's own tests have them.

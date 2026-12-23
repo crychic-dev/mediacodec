@@ -6,9 +6,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/h264"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 type retryDecoder struct {

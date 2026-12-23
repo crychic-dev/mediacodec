@@ -8,9 +8,9 @@
 // IVF (ivf), convert H.264/HEVC between Annex-B and MP4 framing (annexb)
 // and read and write the AAC AudioSpecificConfig and esds (aac) and the
 // OpusHead (opus). Packets come from and go to whatever codec the caller
-// uses: github.com/shibukawa/hwmediacodec for video and
-// github.com/shibukawa/hwmediacodec/audiocodec for sound share these
-// types (the hwmediacodec types are aliases of them, and audiocodec's
+// uses: github.com/crychic-dev/mediacodec for video and
+// github.com/crychic-dev/mediacodec/audiocodec for sound share these
+// types (the mediacodec types are aliases of them, and audiocodec's
 // Packet and Format convert to and from Packet and AudioFormat).
 package mediaformat
 

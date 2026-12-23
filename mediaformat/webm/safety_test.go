@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // buildFile assembles a WebM file with one Opus track (number 1, 20 ms

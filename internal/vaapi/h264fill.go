@@ -3,8 +3,8 @@
 package vaapi
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/h264"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // vaPicture converts a DPB picture to a VAPictureH264 entry.

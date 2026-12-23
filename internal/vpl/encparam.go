@@ -5,8 +5,8 @@ import (
 	"math"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
 )
 
 const (

@@ -7,9 +7,9 @@ import (
 	"github.com/Eyevinn/mp4ff/avc"
 	mp4hevc "github.com/Eyevinn/mp4ff/hevc"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // splitSets separates the parameter sets of a stream's first access unit

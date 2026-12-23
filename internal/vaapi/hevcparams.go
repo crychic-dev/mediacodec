@@ -7,8 +7,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // encLog2MaxHEVCPOCLsb sizes slice_pic_order_cnt_lsb in the HEVC streams

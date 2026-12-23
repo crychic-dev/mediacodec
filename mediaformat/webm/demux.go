@@ -26,10 +26,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/av1"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/av1"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // MaxFrames bounds the number of frames NewDemuxer indexes over all the

@@ -5,10 +5,10 @@ import (
 	"io"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/fftest"
-	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/fftest"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 func TestElementaryStream(t *testing.T) {

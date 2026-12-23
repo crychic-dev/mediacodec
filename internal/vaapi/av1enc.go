@@ -7,9 +7,9 @@ import (
 	"math"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // defaultQIndex is the AV1 quantiser index used when neither a bitrate nor

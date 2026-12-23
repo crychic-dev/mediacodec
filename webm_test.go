@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"bytes"
@@ -8,9 +8,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/webm"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/webm"
 )
 
 // These tests take AV1 and Opus through WebM files, with ffmpeg on the
@@ -26,9 +26,9 @@ func openWebM(t *testing.T, data []byte) *webm.Demuxer {
 	return d
 }
 
-func readPackets(t *testing.T, src hwmediacodec.PacketReader) []hwmediacodec.Packet {
+func readPackets(t *testing.T, src mediacodec.PacketReader) []mediacodec.Packet {
 	t.Helper()
-	var out []hwmediacodec.Packet
+	var out []mediacodec.Packet
 	for {
 		p, err := src.ReadPacket()
 		if err == io.EOF {
@@ -45,21 +45,21 @@ func readPackets(t *testing.T, src hwmediacodec.PacketReader) []hwmediacodec.Pac
 // into a WebM file, reads them back and decodes them: every picture must
 // match ffmpeg's decoding of the original stream bit for bit.
 func TestDecodeAV1FromWebM(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
-	s := testutil.GenerateStream(t, hwmediacodec.AV1, 320, 240, 60)
-	units := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, s.Path))
+	requireHardwareDecode(t, mediacodec.AV1)
+	s := testutil.GenerateStream(t, mediacodec.AV1, 320, 240, 60)
+	units := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, s.Path))
 
 	var file memFile
 	m, err := webm.NewMuxer(&file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	vw, err := m.AddVideoTrack(hwmediacodec.AV1, 30)
+	vw, err := m.AddVideoTrack(mediacodec.AV1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, u := range units {
-		if err := vw.WritePacket(hwmediacodec.Packet{Data: u, PTS: int64(i), DTS: int64(i), Keyframe: i%25 == 0}); err != nil {
+		if err := vw.WritePacket(mediacodec.Packet{Data: u, PTS: int64(i), DTS: int64(i), Keyframe: i%25 == 0}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -82,12 +82,12 @@ func TestDecodeAV1FromWebM(t *testing.T) {
 		}
 		data[i] = p.Data
 	}
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1)
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1)
 	if err != nil {
 		t.Fatalf("NewDecoder: %v", err)
 	}
 	defer dec.Close()
-	got := checksums(decodePackets(t, dec, data, hwmediacodec.NV12))
+	got := checksums(decodePackets(t, dec, data, mediacodec.NV12))
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
 	if len(got) != len(want) {
 		t.Fatalf("decoded %d frames, ffmpeg %d", len(got), len(want))

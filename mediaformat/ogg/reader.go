@@ -8,9 +8,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // MaxHeaderSize bounds the size of the two header packets (OpusTags may

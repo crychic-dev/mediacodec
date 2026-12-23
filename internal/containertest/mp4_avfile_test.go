@@ -7,16 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/mediatest"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/mediatest"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 func TestAVFileRecordsVideoAndSound(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
-	mediatest.RequireHardware(t, mediaformat.H264, hwmediacodec.Encode)
+	mediatest.RequireHardware(t, mediaformat.H264, mediacodec.Encode)
 	const sampleRate, channels = 48000, 2
 	enc := audioEncoderOrSkip(t, mediaformat.AAC, sampleRate, channels)
 	out := filepath.Join(t.TempDir(), "rec.mp4")

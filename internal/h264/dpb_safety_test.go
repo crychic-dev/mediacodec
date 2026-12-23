@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // A stream that marks every picture as a new long-term reference must not

@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/audiocodec"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/webm"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/webm"
 )
 
 // These tests take AV1 and Opus through WebM files, with ffmpeg on the
@@ -26,9 +26,9 @@ func openWebM(t *testing.T, data []byte) *webm.Demuxer {
 	return d
 }
 
-func readPackets(t *testing.T, src hwmediacodec.PacketReader) []hwmediacodec.Packet {
+func readPackets(t *testing.T, src mediacodec.PacketReader) []mediacodec.Packet {
 	t.Helper()
-	var out []hwmediacodec.Packet
+	var out []mediacodec.Packet
 	for {
 		p, err := src.ReadPacket()
 		if err == io.EOF {

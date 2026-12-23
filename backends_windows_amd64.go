@@ -1,8 +1,8 @@
-package hwmediacodec
+package mediacodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/nvidia"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/nvidia"
 )
 
 func registerNVIDIA() { codec.Register(nvidia.Backend{}) }

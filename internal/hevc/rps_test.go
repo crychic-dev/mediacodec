@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // rpsList returns the S0 and S1 deltas of a set with their "used" flags.

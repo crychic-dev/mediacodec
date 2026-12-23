@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"context"
@@ -6,11 +6,11 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
+	"github.com/crychic-dev/mediacodec"
 )
 
 func TestProbe(t *testing.T) {
-	caps, err := hwmediacodec.Probe(context.Background())
+	caps, err := mediacodec.Probe(context.Background())
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -23,13 +23,13 @@ func TestProbe(t *testing.T) {
 	switch {
 	case runtime.GOOS == "darwin" && runtime.GOARCH == "arm64":
 		type key struct {
-			codec hwmediacodec.Codec
-			dir   hwmediacodec.Direction
+			codec mediacodec.Codec
+			dir   mediacodec.Direction
 		}
 		want := map[key]bool{}
-		for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
-			want[key{c, hwmediacodec.Decode}] = false
-			want[key{c, hwmediacodec.Encode}] = false
+		for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
+			want[key{c, mediacodec.Decode}] = false
+			want[key{c, mediacodec.Encode}] = false
 		}
 		for _, c := range caps {
 			if c.Backend == "videotoolbox" && c.Hardware {
@@ -87,54 +87,54 @@ func TestUnsupportedCodec(t *testing.T) {
 	// unsupported wherever Probe lists no hardware for it (an Apple chip
 	// older than the M3, a GPU without an AV1 decoder), and AV1 encoding
 	// everywhere.
-	unknown := hwmediacodec.Codec("vp8")
-	_, err := hwmediacodec.NewDecoder(ctx, unknown)
+	unknown := mediacodec.Codec("vp8")
+	_, err := mediacodec.NewDecoder(ctx, unknown)
 	if err == nil {
 		t.Fatal("expected an error for decoding an unknown codec")
 	}
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	if !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Fatalf("error does not match ErrUnsupported: %v", err)
 	}
-	var ue *hwmediacodec.UnsupportedError
+	var ue *mediacodec.UnsupportedError
 	if !errors.As(err, &ue) {
 		t.Fatalf("error is not *UnsupportedError: %T %v", err, err)
 	}
-	if ue.Codec != unknown || ue.Direction != hwmediacodec.Decode || ue.Reason == "" {
+	if ue.Codec != unknown || ue.Direction != mediacodec.Decode || ue.Reason == "" {
 		t.Fatalf("unexpected UnsupportedError contents: %+v", ue)
 	}
 	t.Log(err)
 
-	if !hasHardware(t, hwmediacodec.AV1, hwmediacodec.Decode) {
-		_, err = hwmediacodec.NewDecoder(ctx, hwmediacodec.AV1)
-		if !errors.As(err, &ue) || !errors.Is(err, hwmediacodec.ErrUnsupported) || ue.Codec != hwmediacodec.AV1 || ue.Direction != hwmediacodec.Decode {
+	if !hasHardware(t, mediacodec.AV1, mediacodec.Decode) {
+		_, err = mediacodec.NewDecoder(ctx, mediacodec.AV1)
+		if !errors.As(err, &ue) || !errors.Is(err, mediacodec.ErrUnsupported) || ue.Codec != mediacodec.AV1 || ue.Direction != mediacodec.Decode {
 			t.Fatalf("AV1 decode without hardware: unexpected error %v", err)
 		}
 		t.Log(err)
 	}
 
-	if hasHardware(t, hwmediacodec.AV1, hwmediacodec.Encode) {
+	if hasHardware(t, mediacodec.AV1, mediacodec.Encode) {
 		return
 	}
-	_, err = hwmediacodec.NewEncoder(ctx, hwmediacodec.AV1, 640, 480)
+	_, err = mediacodec.NewEncoder(ctx, mediacodec.AV1, 640, 480)
 	if !errors.As(err, &ue) {
 		t.Fatalf("AV1 encode: error is not *UnsupportedError: %T %v", err, err)
 	}
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) || ue.Codec != hwmediacodec.AV1 || ue.Direction != hwmediacodec.Encode {
+	if !errors.Is(err, mediacodec.ErrUnsupported) || ue.Codec != mediacodec.AV1 || ue.Direction != mediacodec.Encode {
 		t.Fatalf("AV1 encode: unexpected error %v", err)
 	}
 	t.Log(err)
 }
 
 func TestUnsupportedOutputFormat(t *testing.T) {
-	_, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.H264, hwmediacodec.WithOutputFormat(hwmediacodec.PixelFormat(200)))
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	_, err := mediacodec.NewDecoder(context.Background(), mediacodec.H264, mediacodec.WithOutputFormat(mediacodec.PixelFormat(200)))
+	if !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Fatalf("expected ErrUnsupported for an unknown output format, got %v", err)
 	}
 }
 
 func TestUnsupportedInputFormat(t *testing.T) {
-	_, err := hwmediacodec.NewEncoder(context.Background(), hwmediacodec.H264, 640, 480, hwmediacodec.WithInputFormat(hwmediacodec.PixelFormat(200)))
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	_, err := mediacodec.NewEncoder(context.Background(), mediacodec.H264, 640, 480, mediacodec.WithInputFormat(mediacodec.PixelFormat(200)))
+	if !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Fatalf("expected ErrUnsupported for an unknown input format, got %v", err)
 	}
 }
@@ -146,23 +146,23 @@ func TestEncoderOptionValidation(t *testing.T) {
 	cases := []struct {
 		name          string
 		width, height int
-		opts          []hwmediacodec.EncoderOption
+		opts          []mediacodec.EncoderOption
 	}{
 		{"zero size", 0, 480, nil},
-		{"negative bitrate", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithBitrate(-1)}},
-		{"quality out of range", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithQuality(1.5)}},
-		{"quality and bitrate", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithQuality(0.5), hwmediacodec.WithBitrate(1000)}},
-		{"negative keyframe interval", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithKeyframeInterval(-1)}},
-		{"bad time scale", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithTimeScale(0)}},
-		{"bad rate control", 640, 480, []hwmediacodec.EncoderOption{hwmediacodec.WithRateControl(hwmediacodec.RateControl(9))}},
+		{"negative bitrate", 640, 480, []mediacodec.EncoderOption{mediacodec.WithBitrate(-1)}},
+		{"quality out of range", 640, 480, []mediacodec.EncoderOption{mediacodec.WithQuality(1.5)}},
+		{"quality and bitrate", 640, 480, []mediacodec.EncoderOption{mediacodec.WithQuality(0.5), mediacodec.WithBitrate(1000)}},
+		{"negative keyframe interval", 640, 480, []mediacodec.EncoderOption{mediacodec.WithKeyframeInterval(-1)}},
+		{"bad time scale", 640, 480, []mediacodec.EncoderOption{mediacodec.WithTimeScale(0)}},
+		{"bad rate control", 640, 480, []mediacodec.EncoderOption{mediacodec.WithRateControl(mediacodec.RateControl(9))}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := hwmediacodec.NewEncoder(ctx, hwmediacodec.H264, tc.width, tc.height, tc.opts...)
+			_, err := mediacodec.NewEncoder(ctx, mediacodec.H264, tc.width, tc.height, tc.opts...)
 			if err == nil {
 				t.Fatal("expected an error")
 			}
-			if errors.Is(err, hwmediacodec.ErrUnsupported) {
+			if errors.Is(err, mediacodec.ErrUnsupported) {
 				t.Fatalf("option validation should not report ErrUnsupported: %v", err)
 			}
 			t.Log(err)
@@ -173,21 +173,21 @@ func TestEncoderOptionValidation(t *testing.T) {
 // TestSharedOptions checks that the options accepted by both constructors
 // satisfy both option interfaces.
 func TestSharedOptions(t *testing.T) {
-	var _ hwmediacodec.DecoderOption = hwmediacodec.WithSoftwareFallback()
-	var _ hwmediacodec.EncoderOption = hwmediacodec.WithSoftwareFallback()
-	var _ hwmediacodec.DecoderOption = hwmediacodec.WithTimeScale(1000)
-	var _ hwmediacodec.EncoderOption = hwmediacodec.WithTimeScale(1000)
+	var _ mediacodec.DecoderOption = mediacodec.WithSoftwareFallback()
+	var _ mediacodec.EncoderOption = mediacodec.WithSoftwareFallback()
+	var _ mediacodec.DecoderOption = mediacodec.WithTimeScale(1000)
+	var _ mediacodec.EncoderOption = mediacodec.WithTimeScale(1000)
 }
 
 func TestPixelFormatLayout(t *testing.T) {
 	cases := []struct {
-		f      hwmediacodec.PixelFormat
+		f      mediacodec.PixelFormat
 		planes int
 		size   int
 	}{
-		{hwmediacodec.NV12, 2, 321*241 + 322*121},
-		{hwmediacodec.RGBA, 1, 321 * 241 * 4},
-		{hwmediacodec.BGRA, 1, 321 * 241 * 4},
+		{mediacodec.NV12, 2, 321*241 + 322*121},
+		{mediacodec.RGBA, 1, 321 * 241 * 4},
+		{mediacodec.BGRA, 1, 321 * 241 * 4},
 	}
 	for _, c := range cases {
 		if got := c.f.PlaneCount(); got != c.planes {
@@ -200,10 +200,10 @@ func TestPixelFormatLayout(t *testing.T) {
 			t.Errorf("%s: plane %d should not exist", c.f, c.planes)
 		}
 	}
-	if rows, rowBytes := hwmediacodec.NV12.PlaneLayout(1, 321, 241); rows != 121 || rowBytes != 322 {
+	if rows, rowBytes := mediacodec.NV12.PlaneLayout(1, 321, 241); rows != 121 || rowBytes != 322 {
 		t.Errorf("NV12 chroma plane = %dx%d", rowBytes, rows)
 	}
-	if s := hwmediacodec.PixelFormat(200).String(); s != "pixelformat(200)" {
+	if s := mediacodec.PixelFormat(200).String(); s != "pixelformat(200)" {
 		t.Errorf("unknown format string %q", s)
 	}
 }

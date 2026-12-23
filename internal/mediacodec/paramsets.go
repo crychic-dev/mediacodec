@@ -3,8 +3,8 @@ package mediacodec
 import (
 	"sort"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // paramSets (shared in spirit with the Intel VPL backend) remembers the latest VPS/SPS/PPS NAL units by id. Decoding

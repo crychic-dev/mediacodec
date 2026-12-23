@@ -8,8 +8,8 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // DeviceEnv names the environment variable that selects the DRM render node

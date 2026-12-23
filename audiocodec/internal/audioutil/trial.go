@@ -11,7 +11,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // An encoder starts a few samples early (its delay, or priming) and the

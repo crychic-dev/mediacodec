@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/fftest"
-	"github.com/shibukawa/hwmediacodec/mediaformat/ivf"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/fftest"
+	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 type shortWriter struct{}

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/fftest"
-	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/fftest"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 // These tests need ffmpeg but no hardware: they check the container layer

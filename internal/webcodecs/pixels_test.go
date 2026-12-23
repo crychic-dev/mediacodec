@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // ramp fills b with distinct, position-dependent values.

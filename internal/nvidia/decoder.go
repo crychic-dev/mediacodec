@@ -8,11 +8,11 @@ import (
 	"io"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/nvidia/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 	"github.com/ebitengine/purego"
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/nvidia/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
 )
 
 // extraSurfaces is added to the parser's minimum decode surface count. The

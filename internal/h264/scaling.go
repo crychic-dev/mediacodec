@@ -1,6 +1,6 @@
 package h264
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // Zigzag scan orders (Rec. ITU-T H.264 8.5.6 and 8.5.7, frame scan): the
 // position in raster order of the i-th coefficient of the scan.

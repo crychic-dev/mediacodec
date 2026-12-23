@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
 )
 
 func TestCookie(t *testing.T) {

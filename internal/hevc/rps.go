@@ -1,6 +1,6 @@
 package hevc
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // maxRPSPics bounds the pictures of one short-term reference picture set
 // (sps_max_dec_pic_buffering_minus1 is at most 15).

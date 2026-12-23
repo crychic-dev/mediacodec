@@ -6,10 +6,10 @@ import (
 	"math"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/aac"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/aac"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // opusPreroll is how far before a seek target an Opus decoder has to start

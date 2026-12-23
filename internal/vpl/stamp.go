@@ -1,6 +1,6 @@
 package vpl
 
-import "github.com/shibukawa/hwmediacodec/internal/vpl/sys"
+import "github.com/crychic-dev/mediacodec/internal/vpl/sys"
 
 // stampBias is added to a PTS before it travels through the runtime as an
 // mfxU64 time stamp. The runtime reserves the all-ones value for "no time

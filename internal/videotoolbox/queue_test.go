@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/videotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/videotoolbox/sys"
 )
 
 func TestVideoSendBoundsPendingAndInflight(t *testing.T) {

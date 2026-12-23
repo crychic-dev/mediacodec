@@ -6,10 +6,10 @@ import (
 	"math/bits"
 	"strings"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/h264"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

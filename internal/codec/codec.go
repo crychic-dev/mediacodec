@@ -1,5 +1,5 @@
-// Package codec holds the core types shared by the public hwmediacodec API and
-// its platform backends. It is internal; import github.com/shibukawa/hwmediacodec
+// Package codec holds the core types shared by the public mediacodec API and
+// its platform backends. It is internal; import github.com/crychic-dev/mediacodec
 // instead, which re-exports these types.
 package codec
 
@@ -10,12 +10,12 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // Codec identifies a coding format by name, as mediaformat does: the video
 // formats H264, HEVC and AV1 are the ones the backends handle (the audio
-// formats are github.com/shibukawa/hwmediacodec/audiocodec's).
+// formats are github.com/crychic-dev/mediacodec/audiocodec's).
 type Codec = mediaformat.Codec
 
 const (
@@ -366,9 +366,9 @@ var (
 	// ErrAgain means "nothing to do right now": Receive has no output and the
 	// caller should Send more input, or Send cannot accept input until
 	// Receive has drained output.
-	ErrAgain = errors.New("hwmediacodec: try again")
+	ErrAgain = errors.New("mediacodec: try again")
 	// ErrClosed is returned after Close.
-	ErrClosed = errors.New("hwmediacodec: closed")
+	ErrClosed = errors.New("mediacodec: closed")
 	// ErrInvalidData is returned for input that is not a usable bitstream or
 	// frame. It is mediaformat.ErrInvalidData, so that a damaged file and a
 	// damaged packet are caught by one test.
@@ -388,7 +388,7 @@ func (e *UnsupportedError) Error() string {
 	if b == "" {
 		b = "any backend"
 	}
-	return fmt.Sprintf("hwmediacodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
+	return fmt.Sprintf("mediacodec: %s %s is unsupported by %s: %s", e.Codec, e.Direction, b, e.Reason)
 }
 
 // Is reports true for ErrUnsupported so errors.Is(err, ErrUnsupported) works.
@@ -404,9 +404,9 @@ type BackendError struct {
 
 func (e *BackendError) Error() string {
 	if e.Message != "" {
-		return fmt.Sprintf("hwmediacodec: %s: %s failed: %s (status %d)", e.Backend, e.Op, e.Message, e.Status)
+		return fmt.Sprintf("mediacodec: %s: %s failed: %s (status %d)", e.Backend, e.Op, e.Message, e.Status)
 	}
-	return fmt.Sprintf("hwmediacodec: %s: %s failed with status %d", e.Backend, e.Op, e.Status)
+	return fmt.Sprintf("mediacodec: %s: %s failed with status %d", e.Backend, e.Op, e.Status)
 }
 
 // DecoderConfig is the resolved set of decoder options handed to a backend.

@@ -9,8 +9,8 @@ import (
 
 	"github.com/ebitengine/purego"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audiotoolbox/sys"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audiotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // statusNoData is what the input callback answers when it has nothing to

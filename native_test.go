@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
+	"github.com/crychic-dev/mediacodec"
 )
 
 // TestNativeFormatOutsideTheBrowser: frames that stay with the decoder
@@ -16,19 +16,19 @@ func TestNativeFormatOutsideTheBrowser(t *testing.T) {
 	if runtime.GOOS == "js" {
 		t.Skip("the browser backend offers the Native format; see internal/webcodecs TestNativeFrames")
 	}
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC, hwmediacodec.AV1} {
-		dec, err := hwmediacodec.NewDecoder(context.Background(), c, hwmediacodec.WithOutputFormat(hwmediacodec.Native))
-		if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
+		dec, err := mediacodec.NewDecoder(context.Background(), c, mediacodec.WithOutputFormat(mediacodec.Native))
+		if !errors.Is(err, mediacodec.ErrUnsupported) {
 			if dec != nil {
 				dec.Close()
 			}
 			t.Errorf("%s: NewDecoder with the Native format = %v, want ErrUnsupported", c, err)
 		}
 	}
-	if hwmediacodec.Native.String() != "native" || hwmediacodec.Native.PlaneCount() != 0 || hwmediacodec.Native.FrameSize(640, 480) != 0 {
-		t.Errorf("Native: %s, %d planes, %d bytes", hwmediacodec.Native, hwmediacodec.Native.PlaneCount(), hwmediacodec.Native.FrameSize(640, 480))
+	if mediacodec.Native.String() != "native" || mediacodec.Native.PlaneCount() != 0 || mediacodec.Native.FrameSize(640, 480) != 0 {
+		t.Errorf("Native: %s, %d planes, %d bytes", mediacodec.Native, mediacodec.Native.PlaneCount(), mediacodec.Native.FrameSize(640, 480))
 	}
-	if _, err := hwmediacodec.NewEncoder(context.Background(), hwmediacodec.H264, 640, 480, hwmediacodec.WithInputFormat(hwmediacodec.Native)); !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	if _, err := mediacodec.NewEncoder(context.Background(), mediacodec.H264, 640, 480, mediacodec.WithInputFormat(mediacodec.Native)); !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Errorf("NewEncoder with the Native format = %v, want ErrUnsupported", err)
 	}
 }

@@ -88,7 +88,7 @@ func EncodeAudio(t testing.TB, pcm []int16, sampleRate, channels int, name strin
 // DecodeAudio decodes the audio of path with ffmpeg into interleaved 16-bit
 // PCM at the stream's own rate and channel count. With all set, ffmpeg
 // keeps the samples a player drops (the encoder delay a container
-// records), which is what a hwmediacodec audio decoder returns too.
+// records), which is what a mediacodec audio decoder returns too.
 // decoder names the ffmpeg decoder to use, or is empty for the default.
 func DecodeAudio(t testing.TB, path string, all bool, decoder string) []int16 {
 	t.Helper()

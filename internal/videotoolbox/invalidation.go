@@ -5,8 +5,8 @@ package videotoolbox
 import (
 	"errors"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/videotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/videotoolbox/sys"
 )
 
 // errSessionInvalid is returned by decodePacket when VideoToolbox reports

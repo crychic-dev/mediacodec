@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	hw "github.com/shibukawa/hwmediacodec"
+	hw "github.com/crychic-dev/mediacodec"
 )
 
 func TestEncoderRejectsUnrepresentableOptions(t *testing.T) {

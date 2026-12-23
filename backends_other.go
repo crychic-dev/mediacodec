@@ -1,6 +1,6 @@
 //go:build !darwin && !linux && !(windows && (amd64 || arm64)) && !(js && wasm)
 
-package hwmediacodec
+package mediacodec
 
 // No backend is implemented for this platform (this includes 32-bit
 // Windows, which is out of scope). Probe returns an empty list and

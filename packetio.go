@@ -1,9 +1,9 @@
-package hwmediacodec
+package mediacodec
 
 import (
 	"context"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // The packet interfaces are mediaformat's: a demuxed track is a

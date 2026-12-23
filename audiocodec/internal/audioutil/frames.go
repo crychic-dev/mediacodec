@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"math"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // Frames hands a decoder's samples out one frame per packet. Not every

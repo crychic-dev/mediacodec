@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/image/heif"
-	"github.com/shibukawa/hwmediacodec/internal/mediatest"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/image/heif"
+	"github.com/crychic-dev/mediacodec/internal/mediatest"
 )
 
 // testImage is a smooth picture with hard edges: gradients, a few flat
@@ -147,7 +147,7 @@ func checkImagePackage(t *testing.T, data []byte, want *image.RGBA, wantInfo *he
 }
 
 func TestEncodeHEICReadBySips(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
 	if !mediatest.HasSips() {
 		t.Skip("sips (macOS ImageIO) not available")
 	}
@@ -229,7 +229,7 @@ func TestEncodeHEICReadBySips(t *testing.T) {
 }
 
 func TestDecodeHEICFromSips(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Decode)
 	if !mediatest.HasSips() {
 		t.Skip("sips (macOS ImageIO) not available")
 	}
@@ -276,8 +276,8 @@ func TestDecodeRejectsGarbage(t *testing.T) {
 // TestEncodeDefaults writes with nil options, as jpeg.Encode allows, and
 // reads the file back through the image package alone.
 func TestEncodeDefaults(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Decode)
 	src := testImage(320, 240)
 	var buf bytes.Buffer
 	if err := heif.Encode(&buf, src, nil); err != nil {
@@ -300,7 +300,7 @@ func TestEncodeDefaults(t *testing.T) {
 // after rotation, the tile count and the codec of a rotated grid come from
 // the boxes, and only an encoder is needed to make the file.
 func TestDecodeConfigNeedsNoDecoder(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
 	var buf bytes.Buffer
 	if err := heif.Encode(&buf, testImage(500, 300), &heif.Options{TileSize: 192, Rotation: 90}); err != nil {
 		t.Fatal(err)
@@ -319,8 +319,8 @@ func TestDecodeConfigNeedsNoDecoder(t *testing.T) {
 // does not name the codec: the image package then reports "heif" and the
 // picture is decoded all the same.
 func TestGenericBrand(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Decode)
 	var buf bytes.Buffer
 	if err := heif.Encode(&buf, testImage(320, 240), nil); err != nil {
 		t.Fatal(err)
@@ -393,8 +393,8 @@ func third[T, U any](_ T, _ U, err error) error { return err }
 // readers still report its size, and a per-call Limits lifts the bound
 // for that call alone.
 func TestLimits(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Decode)
 	var buf bytes.Buffer
 	if err := heif.Encode(&buf, testImage(500, 300), &heif.Options{TileSize: 192}); err != nil {
 		t.Fatal(err)
@@ -446,8 +446,8 @@ func TestLimits(t *testing.T) {
 // headers come first and the pictures when they are decoded, and the
 // result is what DecodeBytes gives.
 func TestDecodeFromFile(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Encode)
-	mediatest.RequireHardware(t, hwmediacodec.HEVC, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Encode)
+	mediatest.RequireHardware(t, mediacodec.HEVC, mediacodec.Decode)
 	path := filepath.Join(t.TempDir(), "grid.heic")
 	encodeFile(t, path, testImage(500, 300), heif.Options{TileSize: 192, Rotation: 90})
 	data, err := os.ReadFile(path)

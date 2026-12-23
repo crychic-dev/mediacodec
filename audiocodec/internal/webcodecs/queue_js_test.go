@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 func TestSendBoundsOutstandingBrowserWork(t *testing.T) {

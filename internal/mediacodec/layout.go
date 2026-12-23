@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
 )
 
 // plane describes one plane of a YUV buffer: where it starts in the buffer

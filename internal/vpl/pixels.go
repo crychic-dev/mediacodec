@@ -3,7 +3,7 @@ package vpl
 import (
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
 )
 
 // surfaceAlign is the alignment of the coded picture size VPL expects for

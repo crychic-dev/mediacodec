@@ -1,6 +1,6 @@
 package hevc
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // reader wraps a bitstream.Reader with a sticky error so that the syntax
 // functions read like the tables of the specification. After the first

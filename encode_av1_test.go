@@ -1,11 +1,11 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
 )
 
 // TestEncodeAV1RoundTrip encodes with each rate control mode, checks the
@@ -17,17 +17,17 @@ func TestEncodeAV1RoundTrip(t *testing.T) {
 	const w, h = 320, 240
 	for _, tc := range []struct {
 		name string
-		opts []hwmediacodec.EncoderOption
+		opts []mediacodec.EncoderOption
 	}{
 		{"default", nil},
-		{"bitrate", []hwmediacodec.EncoderOption{hwmediacodec.WithBitrate(1_000_000)}},
-		{"cbr", []hwmediacodec.EncoderOption{hwmediacodec.WithBitrate(1_000_000), hwmediacodec.WithRateControl(hwmediacodec.CBR)}},
-		{"quality", []hwmediacodec.EncoderOption{hwmediacodec.WithQuality(0.8)}},
+		{"bitrate", []mediacodec.EncoderOption{mediacodec.WithBitrate(1_000_000)}},
+		{"cbr", []mediacodec.EncoderOption{mediacodec.WithBitrate(1_000_000), mediacodec.WithRateControl(mediacodec.CBR)}},
+		{"quality", []mediacodec.EncoderOption{mediacodec.WithQuality(0.8)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			requireHardwareEncode(t, hwmediacodec.AV1)
-			opts := append([]hwmediacodec.EncoderOption{hwmediacodec.WithFrameRate(testFPS), hwmediacodec.WithKeyframeInterval(10)}, tc.opts...)
-			enc, err := hwmediacodec.NewEncoder(t.Context(), hwmediacodec.AV1, w, h, opts...)
+			requireHardwareEncode(t, mediacodec.AV1)
+			opts := append([]mediacodec.EncoderOption{mediacodec.WithFrameRate(testFPS), mediacodec.WithKeyframeInterval(10)}, tc.opts...)
+			enc, err := mediacodec.NewEncoder(t.Context(), mediacodec.AV1, w, h, opts...)
 			if err != nil {
 				t.Fatalf("NewEncoder: %v", err)
 			}
@@ -68,9 +68,9 @@ func TestEncodeAV1RoundTrip(t *testing.T) {
 			}
 
 			t.Setenv("HWMEDIACODEC_BACKENDS", "")
-			dec := newDecoderOrSkip(t, hwmediacodec.AV1)
+			dec := newDecoderOrSkip(t, mediacodec.AV1)
 			defer dec.Close()
-			frames := decodePackets(t, dec, units, hwmediacodec.NV12)
+			frames := decodePackets(t, dec, units, mediacodec.NV12)
 			if len(frames) != len(src) {
 				t.Fatalf("decoded %d frames, want %d", len(frames), len(src))
 			}

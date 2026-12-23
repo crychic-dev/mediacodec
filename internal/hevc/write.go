@@ -1,6 +1,6 @@
 package hevc
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // NALUnit wraps an RBSP into a NAL unit of layer 0: the two-byte header
 // followed by the payload with emulation prevention bytes inserted.

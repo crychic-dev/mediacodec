@@ -6,9 +6,9 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vpl/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 func baseConfig(c codec.Codec) codec.EncoderConfig {

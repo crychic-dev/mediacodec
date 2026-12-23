@@ -9,10 +9,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/av1"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/av1"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // The writer's TimestampScale: block timestamps in milliseconds, as every
@@ -174,7 +174,7 @@ type VideoWriter struct {
 // AddVideoTrack adds an AV1 track whose packets are written with
 // WritePacket. The codec configuration and the picture size are taken
 // from the sequence header, so the first packet must be a keyframe that
-// carries one (hwmediacodec encoders always put it in-band, and
+// carries one (mediacodec encoders always put it in-band, and
 // mp4.VideoTrack and ivf frames have it too). The time scale is the unit
 // of Packet.PTS.
 func (m *Muxer) AddVideoTrack(c mediaformat.Codec, timeScale uint32) (*VideoWriter, error) {
@@ -398,8 +398,8 @@ func (m *Muxer) writeHeader() error {
 	m.infoPos = m.pos
 	var info []byte
 	info = appendUint(info, idTimestScale, tickNs)
-	info = appendString(info, idMuxingApp, "hwmediacodec")
-	info = appendString(info, idWritingApp, "hwmediacodec")
+	info = appendString(info, idMuxingApp, "mediacodec")
+	info = appendString(info, idWritingApp, "mediacodec")
 	durationAt := len(info) + 3 // after the Duration element's ID and size
 	info = appendFloat(info, idDuration, 0)
 	b := appendElement(nil, idInfo, info)

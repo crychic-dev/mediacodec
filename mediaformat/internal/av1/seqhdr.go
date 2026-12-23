@@ -3,7 +3,7 @@ package av1
 import (
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/bitstream"
 )
 
 // Values of seq_force_screen_content_tools and seq_force_integer_mv that

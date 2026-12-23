@@ -1,4 +1,4 @@
-package hwmediacodec
+package mediacodec
 
 import (
 	"context"

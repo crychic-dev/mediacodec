@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audiotoolbox/sys"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audiotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

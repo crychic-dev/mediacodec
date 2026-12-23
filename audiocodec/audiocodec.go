@@ -17,7 +17,7 @@
 //
 // The package knows nothing about files. Packets and the stream format
 // come from a container library such as
-// github.com/shibukawa/hwmediacodec/mediaformat, whose Packet and
+// github.com/crychic-dev/mediacodec/mediaformat, whose Packet and
 // AudioFormat have the same fields as Packet and Format here, so a plain
 // conversion carries them across:
 //
@@ -44,7 +44,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // Codec names a compressed audio format. It is a plain string, like the

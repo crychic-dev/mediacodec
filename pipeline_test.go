@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec"
+	"github.com/crychic-dev/mediacodec"
 )
 
 // fakeDecoder turns every packet into a frame with the packet's PTS. It
@@ -23,11 +23,11 @@ type fakeDecoder struct {
 	flushes       int
 }
 
-func (d *fakeDecoder) Send(_ context.Context, p hwmediacodec.Packet) error {
+func (d *fakeDecoder) Send(_ context.Context, p mediacodec.Packet) error {
 	d.sends++
 	if len(d.queue) >= d.capacity {
 		d.again++
-		return hwmediacodec.ErrAgain
+		return mediacodec.ErrAgain
 	}
 	d.flushed = false
 	d.queue = append(d.queue, p.PTS)
@@ -37,17 +37,17 @@ func (d *fakeDecoder) Send(_ context.Context, p hwmediacodec.Packet) error {
 	return nil
 }
 
-func (d *fakeDecoder) Receive(context.Context) (*hwmediacodec.Frame, error) {
+func (d *fakeDecoder) Receive(context.Context) (*mediacodec.Frame, error) {
 	if d.ready == 0 {
 		if d.flushed {
 			return nil, io.EOF
 		}
-		return nil, hwmediacodec.ErrAgain
+		return nil, mediacodec.ErrAgain
 	}
 	pts := d.queue[0]
 	d.queue = d.queue[1:]
 	d.ready--
-	return &hwmediacodec.Frame{Width: 2, Height: 2, PTS: pts}, nil
+	return &mediacodec.Frame{Width: 2, Height: 2, PTS: pts}, nil
 }
 
 func (d *fakeDecoder) Flush(context.Context) error {
@@ -65,17 +65,17 @@ type fakeReader struct {
 	fail    error
 }
 
-func (r *fakeReader) Codec() hwmediacodec.Codec { return hwmediacodec.H264 }
-func (r *fakeReader) TimeScale() int32          { return 1000 }
-func (r *fakeReader) ReadPacket() (hwmediacodec.Packet, error) {
+func (r *fakeReader) Codec() mediacodec.Codec { return mediacodec.H264 }
+func (r *fakeReader) TimeScale() int32        { return 1000 }
+func (r *fakeReader) ReadPacket() (mediacodec.Packet, error) {
 	if r.fail != nil && r.next == r.n/2 {
-		return hwmediacodec.Packet{}, r.fail
+		return mediacodec.Packet{}, r.fail
 	}
 	if r.next >= r.n {
-		return hwmediacodec.Packet{}, io.EOF
+		return mediacodec.Packet{}, io.EOF
 	}
 	r.next++
-	return hwmediacodec.Packet{Data: []byte{1}, PTS: int64(r.next-1) * 10}, nil
+	return mediacodec.Packet{Data: []byte{1}, PTS: int64(r.next-1) * 10}, nil
 }
 func (r *fakeReader) SeekKeyframe(t time.Duration) (time.Duration, error) {
 	r.next = int(t / (10 * time.Millisecond))
@@ -83,9 +83,9 @@ func (r *fakeReader) SeekKeyframe(t time.Duration) (time.Duration, error) {
 }
 func (r *fakeReader) Length() time.Duration { return time.Duration(r.n) * 10 * time.Millisecond }
 
-var _ hwmediacodec.PacketSeeker = (*fakeReader)(nil)
+var _ mediacodec.PacketSeeker = (*fakeReader)(nil)
 
-func readAll(t *testing.T, r hwmediacodec.FrameReader) []int64 {
+func readAll(t *testing.T, r mediacodec.FrameReader) []int64 {
 	t.Helper()
 	var pts []int64
 	for {
@@ -121,7 +121,7 @@ func TestDecodeReader(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dec := &fakeDecoder{capacity: tc.capacity, lag: tc.lag}
 			src := &fakeReader{n: 25}
-			r := hwmediacodec.NewDecodeReader(dec, src)
+			r := mediacodec.NewDecodeReader(dec, src)
 			if got := readAll(t, r); !slices.Equal(got, wantPTS(0, 25)) {
 				t.Errorf("frames %v", got)
 			}
@@ -142,7 +142,7 @@ func TestDecodeReader(t *testing.T) {
 func TestDecodeReaderReset(t *testing.T) {
 	dec := &fakeDecoder{capacity: 8, lag: 3}
 	src := &fakeReader{n: 30}
-	r := hwmediacodec.NewDecodeReader(dec, src)
+	r := mediacodec.NewDecodeReader(dec, src)
 	ctx := context.Background()
 	for i := 0; i < 5; i++ {
 		f, err := r.ReadFrame(ctx)
@@ -173,7 +173,7 @@ func TestDecodeReaderReset(t *testing.T) {
 
 func TestDecodeReaderErrors(t *testing.T) {
 	boom := errors.New("boom")
-	r := hwmediacodec.NewDecodeReader(&fakeDecoder{capacity: 4}, &fakeReader{n: 10, fail: boom})
+	r := mediacodec.NewDecodeReader(&fakeDecoder{capacity: 4}, &fakeReader{n: 10, fail: boom})
 	var n int
 	for {
 		f, err := r.ReadFrame(context.Background())
@@ -191,7 +191,7 @@ func TestDecodeReaderErrors(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := hwmediacodec.NewDecodeReader(&fakeDecoder{capacity: 4}, &fakeReader{n: 10}).ReadFrame(ctx); !errors.Is(err, context.Canceled) {
+	if _, err := mediacodec.NewDecodeReader(&fakeDecoder{capacity: 4}, &fakeReader{n: 10}).ReadFrame(ctx); !errors.Is(err, context.Canceled) {
 		t.Errorf("cancelled context: %v", err)
 	}
 }
@@ -207,11 +207,11 @@ type fakeEncoder struct {
 	sends, again  int
 }
 
-func (e *fakeEncoder) Send(_ context.Context, f *hwmediacodec.Frame) error {
+func (e *fakeEncoder) Send(_ context.Context, f *mediacodec.Frame) error {
 	e.sends++
 	if e.ready >= e.capacity {
 		e.again++
-		return hwmediacodec.ErrAgain
+		return mediacodec.ErrAgain
 	}
 	e.flushed = false
 	e.queue = append(e.queue, f.PTS)
@@ -221,17 +221,17 @@ func (e *fakeEncoder) Send(_ context.Context, f *hwmediacodec.Frame) error {
 	return nil
 }
 
-func (e *fakeEncoder) Receive(context.Context) (hwmediacodec.Packet, error) {
+func (e *fakeEncoder) Receive(context.Context) (mediacodec.Packet, error) {
 	if e.ready == 0 {
 		if e.flushed {
-			return hwmediacodec.Packet{}, io.EOF
+			return mediacodec.Packet{}, io.EOF
 		}
-		return hwmediacodec.Packet{}, hwmediacodec.ErrAgain
+		return mediacodec.Packet{}, mediacodec.ErrAgain
 	}
 	pts := e.queue[0]
 	e.queue = e.queue[1:]
 	e.ready--
-	return hwmediacodec.Packet{Data: []byte{2}, PTS: pts}, nil
+	return mediacodec.Packet{Data: []byte{2}, PTS: pts}, nil
 }
 
 func (e *fakeEncoder) Flush(context.Context) error {
@@ -247,12 +247,12 @@ func TestEncodeWriter(t *testing.T) {
 	for _, lag := range []int{0, 4} {
 		enc := &fakeEncoder{capacity: 2, lag: lag}
 		var got []int64
-		w := hwmediacodec.NewEncodeWriter(enc, hwmediacodec.PacketWriterFunc(func(p hwmediacodec.Packet) error {
+		w := mediacodec.NewEncodeWriter(enc, mediacodec.PacketWriterFunc(func(p mediacodec.Packet) error {
 			got = append(got, p.PTS)
 			return nil
 		}))
 		for i := 0; i < 20; i++ {
-			if err := w.WriteFrame(ctx, &hwmediacodec.Frame{PTS: int64(i) * 10}); err != nil {
+			if err := w.WriteFrame(ctx, &mediacodec.Frame{PTS: int64(i) * 10}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -269,22 +269,22 @@ func TestEncodeWriter(t *testing.T) {
 
 	// The writer's error stops the frame that caused it.
 	boom := errors.New("disk full")
-	w := hwmediacodec.NewEncodeWriter(&fakeEncoder{capacity: 2}, hwmediacodec.PacketWriterFunc(func(hwmediacodec.Packet) error { return boom }))
-	if err := w.WriteFrame(ctx, &hwmediacodec.Frame{}); !errors.Is(err, boom) {
+	w := mediacodec.NewEncodeWriter(&fakeEncoder{capacity: 2}, mediacodec.PacketWriterFunc(func(mediacodec.Packet) error { return boom }))
+	if err := w.WriteFrame(ctx, &mediacodec.Frame{}); !errors.Is(err, boom) {
 		t.Errorf("WriteFrame: %v, want the writer's error", err)
 	}
 }
 
 func TestCopyFrames(t *testing.T) {
 	ctx := context.Background()
-	r := hwmediacodec.NewDecodeReader(&fakeDecoder{capacity: 4, lag: 2}, &fakeReader{n: 40})
+	r := mediacodec.NewDecodeReader(&fakeDecoder{capacity: 4, lag: 2}, &fakeReader{n: 40})
 	enc := &fakeEncoder{capacity: 3, lag: 1}
 	var got []int64
-	w := hwmediacodec.NewEncodeWriter(enc, hwmediacodec.PacketWriterFunc(func(p hwmediacodec.Packet) error {
+	w := mediacodec.NewEncodeWriter(enc, mediacodec.PacketWriterFunc(func(p mediacodec.Packet) error {
 		got = append(got, p.PTS)
 		return nil
 	}))
-	n, err := hwmediacodec.CopyFrames(ctx, w, r)
+	n, err := mediacodec.CopyFrames(ctx, w, r)
 	if err != nil || n != 40 {
 		t.Fatalf("CopyFrames: %d %v", n, err)
 	}

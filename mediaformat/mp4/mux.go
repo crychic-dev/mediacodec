@@ -9,7 +9,7 @@ import (
 	"math/bits"
 	"os"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 const movieTimeScale = 1000
@@ -98,7 +98,7 @@ type VideoWriter struct {
 
 // AddVideoTrack adds an H.264 or HEVC track whose samples are written with
 // WritePacket. Parameter sets are taken from the packets themselves, so the
-// first packet must be a keyframe carrying SPS/PPS (hwmediacodec encoders
+// first packet must be a keyframe carrying SPS/PPS (mediacodec encoders
 // always emit them in-band). The time scale is the unit of Packet.PTS and
 // Packet.DTS.
 func (m *Muxer) AddVideoTrack(c mediaformat.Codec, timeScale uint32) (*VideoWriter, error) {

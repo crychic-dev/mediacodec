@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/fftest"
-	"github.com/shibukawa/hwmediacodec/mediaformat/ivf"
-	"github.com/shibukawa/hwmediacodec/mediaformat/webm"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/fftest"
+	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
+	"github.com/crychic-dev/mediacodec/mediaformat/webm"
 )
 
 // These tests need ffmpeg (with libsvtav1 and libopus) but no hardware:

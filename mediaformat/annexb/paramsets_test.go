@@ -3,8 +3,8 @@ package annexb
 import (
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/bitstream"
 )
 
 func TestParameterSetID(t *testing.T) {

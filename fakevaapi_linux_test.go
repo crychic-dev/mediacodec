@@ -1,6 +1,6 @@
 //go:build !android
 
-package hwmediacodec_test
+package mediacodec_test
 
 // End-to-end tests of the vaapi backend against the fake VA driver in
 // internal/vaapi/testdata/fakedriver. They run the real backend through the
@@ -22,12 +22,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/h264"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/pixconv"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // requireFakeVAAPI skips unless the process runs against the fake driver,
@@ -103,7 +103,7 @@ func logInt(t *testing.T, m map[string]string, key string) int {
 
 func TestFakeVAAPIProbe(t *testing.T) {
 	requireFakeVAAPI(t)
-	caps, err := hwmediacodec.Probe(context.Background())
+	caps, err := mediacodec.Probe(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,12 +182,12 @@ func TestFakeVAAPIDecode(t *testing.T) {
 	fade := []string{"-vf", "fade=t=in:st=0:d=0.8,fade=t=out:st=1.0:d=0.6"}
 	type stream struct {
 		name   string
-		codec  hwmediacodec.Codec
+		codec  mediacodec.Codec
 		w, h   int
 		frames int
 		gen    func(t *testing.T) string
 	}
-	generic := func(c hwmediacodec.Codec, w, h, frames, bframes int) func(*testing.T) string {
+	generic := func(c mediacodec.Codec, w, h, frames, bframes int) func(*testing.T) string {
 		return func(t *testing.T) string { return testutil.GenerateStreamBFrames(t, c, w, h, frames, bframes).Path }
 	}
 	x265 := func(w, h, frames int, params string, extra ...string) func(*testing.T) string {
@@ -197,31 +197,31 @@ func TestFakeVAAPIDecode(t *testing.T) {
 		return func(t *testing.T) string { return testutil.GenerateH264(t, w, h, frames, extra...) }
 	}
 	streams := []stream{
-		{"h264/ip", hwmediacodec.H264, 320, 240, 30, generic(hwmediacodec.H264, 320, 240, 30, 0)},
-		{"h264/bframes", hwmediacodec.H264, 320, 240, 60, generic(hwmediacodec.H264, 320, 240, 60, 3)},
-		{"h264/cropped", hwmediacodec.H264, 322, 242, 30, generic(hwmediacodec.H264, 322, 242, 30, 2)},
-		{"h264/refs-slices", hwmediacodec.H264, 320, 240, 48, x264(320, 240, 48, "-preset", "slow", "-bf", "3", "-b-pyramid", "normal", "-refs", "6", "-g", "24",
+		{"h264/ip", mediacodec.H264, 320, 240, 30, generic(mediacodec.H264, 320, 240, 30, 0)},
+		{"h264/bframes", mediacodec.H264, 320, 240, 60, generic(mediacodec.H264, 320, 240, 60, 3)},
+		{"h264/cropped", mediacodec.H264, 322, 242, 30, generic(mediacodec.H264, 322, 242, 30, 2)},
+		{"h264/refs-slices", mediacodec.H264, 320, 240, 48, x264(320, 240, 48, "-preset", "slow", "-bf", "3", "-b-pyramid", "normal", "-refs", "6", "-g", "24",
 			"-x264-params", "slices=3:weightp=2:scenecut=0")},
-		{"hevc/ip", hwmediacodec.HEVC, 320, 240, 30, generic(hwmediacodec.HEVC, 320, 240, 30, 0)},
-		{"hevc/bframes", hwmediacodec.HEVC, 320, 240, 60, generic(hwmediacodec.HEVC, 320, 240, 60, 3)},
-		{"hevc/cropped", hwmediacodec.HEVC, 322, 242, 30, generic(hwmediacodec.HEVC, 322, 242, 30, 2)},
+		{"hevc/ip", mediacodec.HEVC, 320, 240, 30, generic(mediacodec.HEVC, 320, 240, 30, 0)},
+		{"hevc/bframes", mediacodec.HEVC, 320, 240, 60, generic(mediacodec.HEVC, 320, 240, 60, 3)},
+		{"hevc/cropped", mediacodec.HEVC, 322, 242, 30, generic(mediacodec.HEVC, 322, 242, 30, 2)},
 		// No multi-slice HEVC here: libx265 4.1 as packaged by Debian
 		// writes corrupt streams (or crashes) with slices > 1. Slice
 		// segments are covered by TestHEVCDecodeBuffers and, on hardware,
 		// by TestDecodeHEVCCodingTools.
-		{"hevc/bpyramid-refs", hwmediacodec.HEVC, 320, 240, 48, x265(320, 240, 48, "bframes=4:b-pyramid=1:ref=5:keyint=24:min-keyint=24:open-gop=0")},
-		{"hevc/weights-scaling", hwmediacodec.HEVC, 320, 240, 48, x265(320, 240, 48, "bframes=3:ref=3:weightp=1:weightb=1:scaling-list=default:keyint=48:open-gop=0", fade...)},
-		{"hevc/open-gop", hwmediacodec.HEVC, 320, 240, 40, x265(320, 240, 40, "bframes=3:b-pyramid=1:keyint=10:min-keyint=10:open-gop=1")},
+		{"hevc/bpyramid-refs", mediacodec.HEVC, 320, 240, 48, x265(320, 240, 48, "bframes=4:b-pyramid=1:ref=5:keyint=24:min-keyint=24:open-gop=0")},
+		{"hevc/weights-scaling", mediacodec.HEVC, 320, 240, 48, x265(320, 240, 48, "bframes=3:ref=3:weightp=1:weightb=1:scaling-list=default:keyint=48:open-gop=0", fade...)},
+		{"hevc/open-gop", mediacodec.HEVC, 320, 240, 40, x265(320, 240, 40, "bframes=3:b-pyramid=1:keyint=10:min-keyint=10:open-gop=1")},
 	}
 	for _, s := range streams {
 		t.Run(s.name, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			data := testutil.ReadFile(t, s.gen(t))
-			dec, err := hwmediacodec.NewDecoder(context.Background(), s.codec)
+			dec, err := mediacodec.NewDecoder(context.Background(), s.codec)
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
 			}
-			frames := decodeFrames(t, dec, s.codec, data, hwmediacodec.NV12)
+			frames := decodeFrames(t, dec, s.codec, data, mediacodec.NV12)
 			if err := dec.Close(); err != nil {
 				t.Fatal(err)
 			}
@@ -233,7 +233,7 @@ func TestFakeVAAPIDecode(t *testing.T) {
 				pocs = append(pocs, checkFakeFrame(t, i, f, s.w, s.h))
 			}
 			step := 1
-			if s.codec == hwmediacodec.H264 {
+			if s.codec == mediacodec.H264 {
 				step = 2 // frames count two fields
 			}
 			checkFakeOrder(t, pocs, step)
@@ -269,16 +269,16 @@ func TestFakeVAAPIDecode(t *testing.T) {
 func TestFakeVAAPIDecodeRGB(t *testing.T) {
 	requireFakeVAAPI(t)
 	for _, s := range []struct {
-		codec        hwmediacodec.Codec
+		codec        mediacodec.Codec
 		w, h, frames int
 	}{
-		{hwmediacodec.H264, 320, 240, 30},
-		{hwmediacodec.HEVC, 322, 242, 30},
+		{mediacodec.H264, 320, 240, 30},
+		{mediacodec.HEVC, 322, 242, 30},
 	} {
 		data := testutil.ReadFile(t, testutil.GenerateStreamBFrames(t, s.codec, s.w, s.h, s.frames, 2).Path)
-		decode := func(t *testing.T, f hwmediacodec.PixelFormat) []decodedFrame {
+		decode := func(t *testing.T, f mediacodec.PixelFormat) []decodedFrame {
 			t.Helper()
-			dec, err := hwmediacodec.NewDecoder(context.Background(), s.codec, hwmediacodec.WithOutputFormat(f))
+			dec, err := mediacodec.NewDecoder(context.Background(), s.codec, mediacodec.WithOutputFormat(f))
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
 			}
@@ -289,10 +289,10 @@ func TestFakeVAAPIDecodeRGB(t *testing.T) {
 			}
 			return frames
 		}
-		for _, f := range []hwmediacodec.PixelFormat{hwmediacodec.RGBA, hwmediacodec.BGRA} {
+		for _, f := range []mediacodec.PixelFormat{mediacodec.RGBA, mediacodec.BGRA} {
 			t.Run(s.codec+"/"+f.String(), func(t *testing.T) {
 				requireFakeVAAPI(t)
-				nv12 := decode(t, hwmediacodec.NV12)
+				nv12 := decode(t, mediacodec.NV12)
 				rgb := decode(t, f)
 				want := make([]byte, 4*s.w*s.h)
 				for i := range rgb {
@@ -302,7 +302,7 @@ func TestFakeVAAPIDecodeRGB(t *testing.T) {
 					checkFakeFrame(t, i, nv12[i], s.w, s.h)
 					pix := nv12[i].pix
 					pixconv.NV12ToRGB(want, 4*s.w, pix[:s.w*s.h], s.w, pix[s.w*s.h:], (s.w+1)/2*2, s.w, s.h,
-						pixconv.Color{Matrix: pixconv.BT601}, f == hwmediacodec.BGRA)
+						pixconv.Color{Matrix: pixconv.BT601}, f == mediacodec.BGRA)
 					if !bytes.Equal(rgb[i].pix, want) {
 						t.Fatalf("frame %d is not the BT.601 conversion of the NV12 frame", i)
 					}
@@ -316,18 +316,18 @@ func TestFakeVAAPIDecodeRGB(t *testing.T) {
 // back to back and a seek: the surface pool is rebuilt at the new sequence
 // and decoding resumes at the keyframe after a flush.
 func TestFakeVAAPIDecodeSequenceChange(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			s1 := testutil.GenerateStreamBFrames(t, c, 320, 240, 30, 2)
 			s2 := testutil.GenerateStreamBFrames(t, c, 160, 120, 30, 2)
 			stream := append(testutil.ReadFile(t, s1.Path), testutil.ReadFile(t, s2.Path)...)
-			dec, err := hwmediacodec.NewDecoder(context.Background(), c)
+			dec, err := mediacodec.NewDecoder(context.Background(), c)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer dec.Close()
-			frames := decodeFrames(t, dec, c, stream, hwmediacodec.NV12)
+			frames := decodeFrames(t, dec, c, stream, mediacodec.NV12)
 			if len(frames) != 60 {
 				t.Fatalf("decoded %d frames, want 60", len(frames))
 			}
@@ -343,13 +343,13 @@ func TestFakeVAAPIDecodeSequenceChange(t *testing.T) {
 			// skipped, then the first stream decodes again from its start.
 			ctx := context.Background()
 			aus := accessUnits(t, c, testutil.ReadFile(t, s1.Path))
-			if err := dec.Send(ctx, hwmediacodec.Packet{Data: aus[5]}); err != nil {
+			if err := dec.Send(ctx, mediacodec.Packet{Data: aus[5]}); err != nil {
 				t.Fatalf("Send non-keyframe after flush: %v", err)
 			}
-			if _, err := dec.Receive(ctx); !errors.Is(err, hwmediacodec.ErrAgain) {
+			if _, err := dec.Receive(ctx); !errors.Is(err, mediacodec.ErrAgain) {
 				t.Fatalf("Receive after a skipped picture: %v", err)
 			}
-			again := decodeFrames(t, dec, c, testutil.ReadFile(t, s1.Path), hwmediacodec.NV12)
+			again := decodeFrames(t, dec, c, testutil.ReadFile(t, s1.Path), mediacodec.NV12)
 			if len(again) != 30 {
 				t.Fatalf("decoded %d frames after the seek, want 30", len(again))
 			}
@@ -363,7 +363,7 @@ func TestFakeVAAPIDecodeSequenceChange(t *testing.T) {
 	}
 }
 
-func accessUnits(t *testing.T, c hwmediacodec.Codec, data []byte) [][]byte {
+func accessUnits(t *testing.T, c mediacodec.Codec, data []byte) [][]byte {
 	t.Helper()
 	r := annexb.NewReader(bytes.NewReader(data), c)
 	var out [][]byte
@@ -427,21 +427,21 @@ func TestFakeVAAPIEncode(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		w, h int
-		opts []hwmediacodec.EncoderOption
+		opts []mediacodec.EncoderOption
 		rc   int
 		bps  int
 		qp   int
 	}{
 		{"constant-qp", 322, 242, nil, 0x10, 0, 26},
-		{"quality", 320, 240, []hwmediacodec.EncoderOption{hwmediacodec.WithQuality(0.5)}, 0x10, 0, 29},
-		{"cbr", 320, 240, []hwmediacodec.EncoderOption{hwmediacodec.WithBitrate(1_000_000), hwmediacodec.WithRateControl(hwmediacodec.CBR)}, 0x2, 1_000_000, 26},
-		{"vbr", 1280, 720, []hwmediacodec.EncoderOption{hwmediacodec.WithBitrate(3_000_000)}, 0x4, 6_000_000, 26},
+		{"quality", 320, 240, []mediacodec.EncoderOption{mediacodec.WithQuality(0.5)}, 0x10, 0, 29},
+		{"cbr", 320, 240, []mediacodec.EncoderOption{mediacodec.WithBitrate(1_000_000), mediacodec.WithRateControl(mediacodec.CBR)}, 0x2, 1_000_000, 26},
+		{"vbr", 1280, 720, []mediacodec.EncoderOption{mediacodec.WithBitrate(3_000_000)}, 0x4, 6_000_000, 26},
 	} {
-		for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+		for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 			t.Run(c+"/"+tc.name, func(t *testing.T) {
 				requireFakeVAAPI(t)
-				opts := append([]hwmediacodec.EncoderOption{hwmediacodec.WithFrameRate(30), hwmediacodec.WithKeyframeInterval(gop)}, tc.opts...)
-				enc, err := hwmediacodec.NewEncoder(context.Background(), c, tc.w, tc.h, opts...)
+				opts := append([]mediacodec.EncoderOption{mediacodec.WithFrameRate(30), mediacodec.WithKeyframeInterval(gop)}, tc.opts...)
+				enc, err := mediacodec.NewEncoder(context.Background(), c, tc.w, tc.h, opts...)
 				if err != nil {
 					t.Fatalf("NewEncoder: %v", err)
 				}
@@ -470,12 +470,12 @@ func TestFakeVAAPIEncode(t *testing.T) {
 				// the driver's minimum coding block for HEVC (8 when it
 				// reports block sizes, a guessed 16 otherwise).
 				align := 16
-				if c == hwmediacodec.HEVC && fakeEnvInt("FAKE_VA_HEVC_ATTRS", 1) != 0 {
+				if c == mediacodec.HEVC && fakeEnvInt("FAKE_VA_HEVC_ATTRS", 1) != 0 {
 					align = 8
 				}
 				codedW, codedH := (tc.w+align-1)/align*align, (tc.h+align-1)/align*align
 				pocStep := 2
-				if c == hwmediacodec.HEVC {
+				if c == mediacodec.HEVC {
 					pocStep = 1
 				}
 				log := fakeLog(t, "enc")
@@ -526,18 +526,18 @@ func TestFakeVAAPIEncodeRGB(t *testing.T) {
 	const width, height, frames = 64, 48, 3
 	// Pure red is Y 63, Cb 102, Cr 240 in BT.709 video range.
 	const wantSum = width*height*63 + width/2*height/2*(102+240)
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
-		for _, f := range []hwmediacodec.PixelFormat{hwmediacodec.RGBA, hwmediacodec.BGRA} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
+		for _, f := range []mediacodec.PixelFormat{mediacodec.RGBA, mediacodec.BGRA} {
 			t.Run(c+"/"+f.String(), func(t *testing.T) {
 				requireFakeVAAPI(t)
 				ctx := context.Background()
-				enc, err := hwmediacodec.NewEncoder(ctx, c, width, height, hwmediacodec.WithFrameRate(30), hwmediacodec.WithInputFormat(f))
+				enc, err := mediacodec.NewEncoder(ctx, c, width, height, mediacodec.WithFrameRate(30), mediacodec.WithInputFormat(f))
 				if err != nil {
 					t.Fatalf("NewEncoder: %v", err)
 				}
 				defer enc.Close()
 				red := []byte{255, 0, 0, 255}
-				if f == hwmediacodec.BGRA {
+				if f == mediacodec.BGRA {
 					red = []byte{0, 0, 255, 255}
 				}
 				pix := bytes.Repeat(red, width*height)
@@ -548,7 +548,7 @@ func TestFakeVAAPIEncodeRGB(t *testing.T) {
 					}
 					for {
 						p, err := enc.Receive(ctx)
-						if errors.Is(err, hwmediacodec.ErrAgain) {
+						if errors.Is(err, mediacodec.ErrAgain) {
 							break
 						}
 						if err != nil {
@@ -572,7 +572,7 @@ func TestFakeVAAPIEncodeRGB(t *testing.T) {
 				var fullRange, described bool
 				for _, nal := range annexb.Split(stream) {
 					switch c {
-					case hwmediacodec.H264:
+					case mediacodec.H264:
 						if _, typ, _ := h264.NALHeader(nal); typ == h264.NALSPS {
 							s, err := h264.NewParameterSets().AddSPS(nal)
 							if err != nil {
@@ -582,7 +582,7 @@ func TestFakeVAAPIEncodeRGB(t *testing.T) {
 							described = v.VideoSignalTypePresent && v.ColourDescriptionPresent
 							colour, fullRange = [3]uint8{v.ColourPrimaries, v.TransferCharacteristics, v.MatrixCoefficients}, v.VideoFullRange
 						}
-					case hwmediacodec.HEVC:
+					case mediacodec.HEVC:
 						if hevc.Type(nal) == hevc.NALSPS {
 							s, err := hevc.NewParameterSets().AddSPS(nal)
 							if err != nil {
@@ -613,14 +613,14 @@ func b2int(b bool) int {
 // and runs it through the decoder-side bookkeeping: every picture must be
 // an IDR picture where a keyframe was produced and otherwise a P picture
 // that references exactly the picture before it.
-func walkEncodedStream(t *testing.T, c hwmediacodec.Codec, stream []byte, width, height int, keyframes map[int]bool) {
+func walkEncodedStream(t *testing.T, c mediacodec.Codec, stream []byte, width, height int, keyframes map[int]bool) {
 	t.Helper()
 	aus := accessUnits(t, c, stream)
 	if len(aus) != 26 {
 		t.Fatalf("stream has %d access units", len(aus))
 	}
 	switch c {
-	case hwmediacodec.HEVC:
+	case mediacodec.HEVC:
 		ps := hevc.NewParameterSets()
 		dpb := hevc.NewDPB()
 		for i, au := range aus {
@@ -658,7 +658,7 @@ func walkEncodedStream(t *testing.T, c hwmediacodec.Codec, stream []byte, width,
 				}
 			}
 		}
-	case hwmediacodec.H264:
+	case mediacodec.H264:
 		ps := h264.NewParameterSets()
 		dpb := h264.NewDPB(discardSurfaces{})
 		for i, au := range aus {
@@ -710,12 +710,12 @@ func (discardSurfaces) Release(*h264.Picture)  {}
 // TestFakeVAAPIEncodeFlushAndTranscode reuses an encoder after Flush and
 // feeds a decoder's frames to an encoder, the batch transcode path.
 func TestFakeVAAPIEncodeFlushAndTranscode(t *testing.T) {
-	for _, c := range []hwmediacodec.Codec{hwmediacodec.H264, hwmediacodec.HEVC} {
+	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC} {
 		t.Run(c, func(t *testing.T) {
 			requireFakeVAAPI(t)
 			ctx := context.Background()
 			const w, h = 320, 240
-			enc, err := hwmediacodec.NewEncoder(ctx, c, w, h, hwmediacodec.WithKeyframeInterval(100))
+			enc, err := mediacodec.NewEncoder(ctx, c, w, h, mediacodec.WithKeyframeInterval(100))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -733,12 +733,12 @@ func TestFakeVAAPIEncodeFlushAndTranscode(t *testing.T) {
 
 			// Decode a stream and re-encode its frames as they come out.
 			s := testutil.GenerateStreamBFrames(t, c, w, h, 20, 2)
-			dec, err := hwmediacodec.NewDecoder(ctx, c)
+			dec, err := mediacodec.NewDecoder(ctx, c)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer dec.Close()
-			frames := decodeFrames(t, dec, c, testutil.ReadFile(t, s.Path), hwmediacodec.NV12)
+			frames := decodeFrames(t, dec, c, testutil.ReadFile(t, s.Path), mediacodec.NV12)
 			var raw [][]byte
 			for _, f := range frames {
 				raw = append(raw, f.pix)
@@ -754,7 +754,7 @@ func TestFakeVAAPIEncodeFlushAndTranscode(t *testing.T) {
 			// The encoder saw the decoder's frames in display order: the
 			// first luma sample is the picture order count.
 			step := 1
-			if c == hwmediacodec.H264 {
+			if c == mediacodec.H264 {
 				step = 2
 			}
 			for i, l := range log[12:] {

@@ -7,8 +7,8 @@ package videotoolbox
 import (
 	"context"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/videotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/videotoolbox/sys"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"math/bits"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // ErrMissingSPS is returned when a PPS or slice refers to a sequence

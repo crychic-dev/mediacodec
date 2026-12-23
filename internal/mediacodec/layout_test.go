@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
 )
 
 // mediaImage2 serialises a MediaImage2 for the parser.

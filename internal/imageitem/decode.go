@@ -13,14 +13,14 @@ import (
 	"github.com/Eyevinn/mp4ff/av1"
 	"github.com/Eyevinn/mp4ff/hevc"
 
-	"github.com/shibukawa/hwmediacodec"
-	hevcps "github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec"
+	hevcps "github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Info describes a decoded file.
 type Info struct {
-	Codec    hwmediacodec.Codec
+	Codec    mediacodec.Codec
 	Width    int // of the displayed picture, after rotation
 	Height   int
 	Tiles    int // 1 for a single coded picture, more for a grid
@@ -171,8 +171,8 @@ type file struct {
 }
 
 // name is how a codec's files are called in messages.
-func name(c hwmediacodec.Codec) string {
-	if c == hwmediacodec.AV1 {
+func name(c mediacodec.Codec) string {
+	if c == mediacodec.AV1 {
 		return "AVIF (AV1)"
 	}
 	return "HEIC (HEVC)"
@@ -180,17 +180,17 @@ func name(c hwmediacodec.Codec) string {
 
 // wrongCodec is the error for a file whose pictures are coded with the
 // codec of the other package.
-func wrongCodec(got, want hwmediacodec.Codec) error {
+func wrongCodec(got, want mediacodec.Codec) error {
 	pkg := "image/heif"
-	if got == hwmediacodec.AV1 {
+	if got == mediacodec.AV1 {
 		pkg = "image/avif"
 	}
-	return fmt.Errorf("the file is %s, not %s; use github.com/shibukawa/hwmediacodec/%s", name(got), name(want), pkg)
+	return fmt.Errorf("the file is %s, not %s; use github.com/crychic-dev/mediacodec/%s", name(got), name(want), pkg)
 }
 
 var (
 	registerMu sync.Mutex
-	registered = map[hwmediacodec.Codec]func() Limits{}
+	registered = map[mediacodec.Codec]func() Limits{}
 	genericSet bool
 )
 
@@ -200,7 +200,7 @@ var (
 // msf1), which do not say how the pictures are coded, with the image
 // package once. Files with these brands are decoded when the package for
 // their codec is linked, under that package's limits.
-func Register(c hwmediacodec.Codec, limits func() Limits) {
+func Register(c mediacodec.Codec, limits func() Limits) {
 	registerMu.Lock()
 	defer registerMu.Unlock()
 	registered[c] = limits
@@ -215,17 +215,17 @@ func Register(c hwmediacodec.Codec, limits func() Limits) {
 
 // linked returns the limits of the package for codec c, or the error
 // telling which package to import when none is linked.
-func linked(c hwmediacodec.Codec) (Limits, error) {
+func linked(c mediacodec.Codec) (Limits, error) {
 	registerMu.Lock()
 	defer registerMu.Unlock()
 	if limits, ok := registered[c]; ok {
 		return limits().withDefaults(), nil
 	}
 	pkg := "image/heif"
-	if c == hwmediacodec.AV1 {
+	if c == mediacodec.AV1 {
 		pkg = "image/avif"
 	}
-	return Limits{}, fmt.Errorf("the file is %s; import github.com/shibukawa/hwmediacodec/%s to decode it", name(c), pkg)
+	return Limits{}, fmt.Errorf("the file is %s; import github.com/crychic-dev/mediacodec/%s to decode it", name(c), pkg)
 }
 
 // genericLimits are the limits for reading a file whose codec is not yet
@@ -263,7 +263,7 @@ func decodeConfigGeneric(r io.Reader) (image.Config, error) {
 // DecodeBytes for only, l and opts. When r can seek (an *os.File, a
 // bytes.Reader) only the headers and the items of the primary image are
 // read; otherwise r is read into memory up to l.MaxInputBytes.
-func Decode(r io.Reader, only hwmediacodec.Codec, l Limits, opts ...hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func Decode(r io.Reader, only mediacodec.Codec, l Limits, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	l = l.withDefaults()
 	src, err := readSource(r, l)
 	if err != nil {
@@ -275,7 +275,7 @@ func Decode(r io.Reader, only hwmediacodec.Codec, l Limits, opts ...hwmediacodec
 // DecodeConfig returns the colour model and the dimensions of the image
 // Decode would return, without decoding it. When r can seek, only the
 // headers are read.
-func DecodeConfig(r io.Reader, only hwmediacodec.Codec, l Limits) (image.Config, error) {
+func DecodeConfig(r io.Reader, only mediacodec.Codec, l Limits) (image.Config, error) {
 	src, err := readSource(r, l.withDefaults())
 	if err != nil {
 		return image.Config{}, err
@@ -295,7 +295,7 @@ func DecodeConfig(r io.Reader, only hwmediacodec.Codec, l Limits) (image.Config,
 // file structure alone: nothing is decoded and no limit applies, so the
 // size of a file Decode refuses is still reported. A non-zero only
 // rejects files coded with another codec.
-func DecodeInfo(data []byte, only hwmediacodec.Codec) (*Info, error) {
+func DecodeInfo(data []byte, only mediacodec.Codec) (*Info, error) {
 	f, err := parse(bytesSource(data))
 	if err != nil {
 		return nil, err
@@ -312,7 +312,7 @@ func DecodeInfo(data []byte, only hwmediacodec.Codec) (*Info, error) {
 // applied. The result is opaque RGBA. A non-zero only rejects files coded
 // with another codec before a decoder is opened, and so does a file
 // beyond l (see Limits). The options are passed to the decoder.
-func DecodeBytes(data []byte, only hwmediacodec.Codec, l Limits, opts ...hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func DecodeBytes(data []byte, only mediacodec.Codec, l Limits, opts ...mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	l = l.withDefaults()
 	if int64(len(data)) > l.MaxInputBytes {
 		return nil, nil, fmt.Errorf("%w: the file is %d bytes, the limit is %d", ErrTooLarge, len(data), l.MaxInputBytes)
@@ -321,7 +321,7 @@ func DecodeBytes(data []byte, only hwmediacodec.Codec, l Limits, opts ...hwmedia
 }
 
 // decode parses, checks the codec and the limits, then decodes.
-func decode(src source, only hwmediacodec.Codec, l Limits, opts []hwmediacodec.DecoderOption) (*image.RGBA, *Info, error) {
+func decode(src source, only mediacodec.Codec, l Limits, opts []mediacodec.DecoderOption) (*image.RGBA, *Info, error) {
 	f, err := parse(src)
 	if err != nil {
 		return nil, nil, err
@@ -387,7 +387,7 @@ type description struct {
 
 // describe reads the primary image's structure. A non-zero only rejects
 // another codec.
-func (f *file) describe(only hwmediacodec.Codec) (*description, error) {
+func (f *file) describe(only mediacodec.Codec) (*description, error) {
 	prim, ok := f.items[f.primary]
 	if !ok {
 		return nil, fmt.Errorf("primary item %d not found", f.primary)
@@ -413,9 +413,9 @@ func (f *file) describe(only hwmediacodec.Codec) (*description, error) {
 	}
 	switch coded.typ {
 	case "hvc1", "hev1":
-		info.Codec = hwmediacodec.HEVC
+		info.Codec = mediacodec.HEVC
 	case "av01":
-		info.Codec = hwmediacodec.AV1
+		info.Codec = mediacodec.AV1
 	default:
 		return nil, fmt.Errorf("grid tiles are %q items, which this decoder does not handle", coded.typ)
 	}
@@ -882,7 +882,7 @@ func (it *item) ispe() (w, h int, ok bool) {
 // packet turns a coded item into the packet the decoder wants: Annex-B
 // with the parameter sets from hvcC in front for HEVC, the temporal unit
 // (with the sequence header from av1C when the item lacks one) for AV1.
-func (f *file) packet(it *item) ([]byte, hwmediacodec.Codec, error) {
+func (f *file) packet(it *item) ([]byte, mediacodec.Codec, error) {
 	data, err := f.payload(it)
 	if err != nil {
 		return nil, "", err
@@ -906,7 +906,7 @@ func (f *file) packet(it *item) ([]byte, hwmediacodec.Codec, error) {
 		if out, err = annexb.FromLengthPrefixed(out, data, int(rec.LengthSizeMinusOne)+1); err != nil {
 			return nil, "", fmt.Errorf("item %d: %w", it.id, err)
 		}
-		return out, hwmediacodec.HEVC, nil
+		return out, mediacodec.HEVC, nil
 	case "av01":
 		if !hasSequenceHeader(data) {
 			cfg, ok := it.prop("av1C")
@@ -919,7 +919,7 @@ func (f *file) packet(it *item) ([]byte, hwmediacodec.Codec, error) {
 			}
 			data = append(append([]byte(nil), rec.ConfigOBUs...), data...)
 		}
-		return data, hwmediacodec.AV1, nil
+		return data, mediacodec.AV1, nil
 	}
 	return nil, "", fmt.Errorf("item %d is a %q, not a coded picture", it.id, it.typ)
 }
@@ -929,7 +929,7 @@ func (f *file) packet(it *item) ([]byte, hwmediacodec.Codec, error) {
 type itemReader struct {
 	f     *file
 	items []*item
-	codec hwmediacodec.Codec
+	codec mediacodec.Codec
 	first []byte // the first item's packet, built by load to learn the codec
 	next  int
 }
@@ -940,30 +940,30 @@ func (r *itemReader) load() error {
 	return err
 }
 
-func (r *itemReader) Codec() hwmediacodec.Codec { return r.codec }
-func (r *itemReader) TimeScale() int32          { return 1 }
+func (r *itemReader) Codec() mediacodec.Codec { return r.codec }
+func (r *itemReader) TimeScale() int32        { return 1 }
 
-func (r *itemReader) ReadPacket() (hwmediacodec.Packet, error) {
+func (r *itemReader) ReadPacket() (mediacodec.Packet, error) {
 	if r.next >= len(r.items) {
-		return hwmediacodec.Packet{}, io.EOF
+		return mediacodec.Packet{}, io.EOF
 	}
 	data := r.first
 	if r.next > 0 {
-		var c hwmediacodec.Codec
+		var c mediacodec.Codec
 		var err error
 		if data, c, err = r.f.packet(r.items[r.next]); err != nil {
-			return hwmediacodec.Packet{}, err
+			return mediacodec.Packet{}, err
 		} else if c != r.codec {
-			return hwmediacodec.Packet{}, errors.New("tiles use different codecs")
+			return mediacodec.Packet{}, errors.New("tiles use different codecs")
 		}
 	}
 	r.next++
-	return hwmediacodec.Packet{Data: data, PTS: int64(r.next - 1), Keyframe: true}, nil
+	return mediacodec.Packet{Data: data, PTS: int64(r.next - 1), Keyframe: true}, nil
 }
 
 // decodeCoded decodes items of one codec in order and hands each frame to
 // place (or returns the single frame when place is nil).
-func (f *file) decodeCoded(items []*item, place func(i int, img *image.RGBA) error, opts []hwmediacodec.DecoderOption) (*image.RGBA, hwmediacodec.Codec, error) {
+func (f *file) decodeCoded(items []*item, place func(i int, img *image.RGBA) error, opts []mediacodec.DecoderOption) (*image.RGBA, mediacodec.Codec, error) {
 	if len(items) == 0 {
 		return nil, "", errors.New("nothing to decode")
 	}
@@ -979,15 +979,15 @@ func (f *file) decodeCoded(items []*item, place func(i int, img *image.RGBA) err
 	// The decoder converts to RGB with the colours the bitstream declares.
 	// When the bitstream declares none and the item does, the conversion
 	// is done here from the decoder's NV12 instead.
-	format := hwmediacodec.RGBA
+	format := mediacodec.RGBA
 	colours, convert := f.unsignalledColours(items[0])
 	if convert {
-		format = hwmediacodec.NV12
+		format = mediacodec.NV12
 	}
-	all := append([]hwmediacodec.DecoderOption{
-		hwmediacodec.WithOutputFormat(format), hwmediacodec.WithDecodeOrder(), hwmediacodec.WithTimeScale(src.TimeScale()),
+	all := append([]mediacodec.DecoderOption{
+		mediacodec.WithOutputFormat(format), mediacodec.WithDecodeOrder(), mediacodec.WithTimeScale(src.TimeScale()),
 	}, opts...)
-	dec, err := hwmediacodec.NewDecoder(ctx, codec, all...)
+	dec, err := mediacodec.NewDecoder(ctx, codec, all...)
 	if err != nil {
 		return nil, "", err
 	}
@@ -995,7 +995,7 @@ func (f *file) decodeCoded(items []*item, place func(i int, img *image.RGBA) err
 
 	var single *image.RGBA
 	got := 0
-	frames := hwmediacodec.NewDecodeReader(dec, src)
+	frames := mediacodec.NewDecodeReader(dec, src)
 	for {
 		fr, err := frames.ReadFrame(ctx)
 		if err == io.EOF {
@@ -1077,7 +1077,7 @@ func (f *file) grid(grid *item) (*gridLayout, error) {
 // decodeGrid decodes a grid derived image: tiles in row-major order,
 // stitched and cropped to the grid's output size. The caller has checked
 // the layout against its Limits.
-func (f *file) decodeGrid(g *gridLayout, opts []hwmediacodec.DecoderOption) (*image.RGBA, error) {
+func (f *file) decodeGrid(g *gridLayout, opts []mediacodec.DecoderOption) (*image.RGBA, error) {
 	rows, cols, outW, outH, tiles := g.rows, g.cols, g.outW, g.outH, g.tiles
 	var canvas *image.RGBA
 	var tileW, tileH int
@@ -1190,7 +1190,7 @@ func (f *file) unsignalledColours(it *item) (nclx, bool) {
 	}
 	for _, arr := range rec.NaluArrays {
 		for _, nal := range arr.Nalus {
-			if annexb.NALUnitType(hwmediacodec.HEVC, nal) != annexb.HEVCNALSPS {
+			if annexb.NALUnitType(mediacodec.HEVC, nal) != annexb.HEVCNALSPS {
 				continue
 			}
 			sps, err := hevcps.ParseSPS(nal)
@@ -1205,7 +1205,7 @@ func (f *file) unsignalledColours(it *item) (nclx, bool) {
 
 // nv12Image converts a decoded NV12 frame to RGB with the given matrix
 // and range. Chroma is taken from the nearest sample.
-func nv12Image(fr *hwmediacodec.Frame, c nclx) *image.RGBA {
+func nv12Image(fr *mediacodec.Frame, c nclx) *image.RGBA {
 	// BT.601, which is also what an unspecified matrix means for stills.
 	kr, kb := 0.299, 0.114
 	switch c.matrix {

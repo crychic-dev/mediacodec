@@ -6,9 +6,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/fftest"
-	"github.com/shibukawa/hwmediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/fftest"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 // TestDemuxerReaderNotAtStart opens the same file twice: from a reader at

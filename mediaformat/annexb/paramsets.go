@@ -1,8 +1,8 @@
 package annexb
 
 import (
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/bitstream"
 )
 
 // Parameter-set kinds returned by ParameterSetID.

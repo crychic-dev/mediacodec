@@ -3,10 +3,10 @@
 package audiocodec
 
 import (
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/fdkaac"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/libavcodec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/libopus"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/fdkaac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/libavcodec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/libopus"
 )
 
 func init() {

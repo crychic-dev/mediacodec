@@ -13,7 +13,7 @@ func (f *Frame) RGBAImage() (*image.RGBA, error) {
 		return nil, err
 	}
 	if f.Format != RGBA && f.Format != BGRA {
-		return nil, fmt.Errorf("hwmediacodec: a %s frame is not an RGB picture: %w", f.Format, ErrInvalidData)
+		return nil, fmt.Errorf("mediacodec: a %s frame is not an RGB picture: %w", f.Format, ErrInvalidData)
 	}
 	img := image.NewRGBA(image.Rect(0, 0, f.Width, f.Height))
 	src, stride := f.Planes[0], f.Strides[0]

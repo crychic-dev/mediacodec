@@ -6,8 +6,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
 )
 
 const (

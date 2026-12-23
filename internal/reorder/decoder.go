@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Decoder wraps a decode-order backend decoder and returns its frames in

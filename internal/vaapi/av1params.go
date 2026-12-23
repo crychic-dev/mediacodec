@@ -5,8 +5,8 @@ package vaapi
 import (
 	"math/bits"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // AV1 limits of Annex A and Section 5.9.15 used to lay out the tiles.

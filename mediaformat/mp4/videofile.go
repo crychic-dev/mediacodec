@@ -4,7 +4,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // VideoFile is an MP4 file with a single video track fed with encoder

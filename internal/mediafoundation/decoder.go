@@ -11,11 +11,11 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/mediafoundation/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/mediafoundation/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // maxPrefix bounds the non-picture data held back for the next picture.
@@ -373,7 +373,7 @@ func (d *decoder) decode(data []byte, pts int64, keyframe bool) error {
 // newInputSample wraps one access unit in a sample with the given time.
 func newInputSample(data []byte, hns int64) (*sys.IMFSample, error) {
 	if uint64(len(data)) > math.MaxUint32 {
-		return nil, fmt.Errorf("hwmediacodec: a sample of %d bytes does not fit a media buffer: %w", len(data), codec.ErrInvalidData)
+		return nil, fmt.Errorf("mediacodec: a sample of %d bytes does not fit a media buffer: %w", len(data), codec.ErrInvalidData)
 	}
 	var buf *sys.IMFMediaBuffer
 	if hr := sys.MFCreateMemoryBuffer(uint32(len(data)), &buf); hr.Failed() {

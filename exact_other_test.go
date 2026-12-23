@@ -1,6 +1,6 @@
 //go:build !(js && wasm)
 
-package hwmediacodec_test
+package mediacodec_test
 
 // exactNV12 reports whether decoded NV12 frames are the decoder's own
 // samples, which they are on every native backend.

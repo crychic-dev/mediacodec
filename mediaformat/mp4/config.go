@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/bitstream"
 )
 
 // The decoder configuration records of H.264 (avcC, ISO/IEC 14496-15

@@ -8,9 +8,9 @@ import (
 	"math"
 	"os"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // Serial is the serial number the Writer gives its stream. Ogg wants it
@@ -18,7 +18,7 @@ import (
 const Serial = 0x4F707573 // "Opus"
 
 // Vendor is the vendor string of the comment header the Writer writes.
-const Vendor = "hwmediacodec/mediaformat"
+const Vendor = "mediacodec/mediaformat"
 
 // A page is closed once it holds this much audio or data.
 const (

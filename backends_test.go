@@ -1,10 +1,10 @@
-package hwmediacodec
+package mediacodec
 
 import (
 	"context"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 type namedBackend string

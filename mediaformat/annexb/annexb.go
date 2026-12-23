@@ -1,6 +1,6 @@
 // Package annexb splits H.264 and HEVC Annex-B byte streams into NAL units
 // and groups them into access units (one coded picture each), which is the
-// unit a hwmediacodec decoder consumes.
+// unit a mediacodec decoder consumes.
 package annexb
 
 import (
@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat"
 )
 
 // H.264 NAL unit types used here.

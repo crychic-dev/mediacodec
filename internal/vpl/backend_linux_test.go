@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // TestWithoutDevice checks the behaviour on a machine without an Intel GPU

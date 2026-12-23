@@ -3,8 +3,8 @@ package mediacodec
 import (
 	"strings"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/mediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/mediacodec/sys"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/image/avif"
-	"github.com/shibukawa/hwmediacodec/internal/mediatest"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/image/avif"
+	"github.com/crychic-dev/mediacodec/internal/mediatest"
 )
 
 // testImage is a smooth picture with hard edges: gradients, a few flat
@@ -91,7 +91,7 @@ func checkImagePackage(t *testing.T, data []byte, want *image.RGBA, wantInfo *av
 }
 
 func TestDecodeAVIFFromFFmpeg(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.AV1, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.AV1, mediacodec.Decode)
 	dir := t.TempDir()
 	src := testImage(640, 480)
 	path := ffmpegAVIF(t, dir, src)
@@ -128,7 +128,7 @@ func TestEncodeNeedsAnEncoder(t *testing.T) {
 		}
 		return
 	}
-	if !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	if !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Fatalf("want ErrUnsupported without an AV1 encoder, got %v", err)
 	}
 }
@@ -151,7 +151,7 @@ func TestDecodeRejectsGarbage(t *testing.T) {
 // does not name the codec: the image package then reports "heif" and the
 // picture is decoded all the same.
 func TestGenericBrand(t *testing.T) {
-	mediatest.RequireHardware(t, hwmediacodec.AV1, hwmediacodec.Decode)
+	mediatest.RequireHardware(t, mediacodec.AV1, mediacodec.Decode)
 	data, err := os.ReadFile(ffmpegAVIF(t, t.TempDir(), testImage(320, 240)))
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +231,7 @@ func TestLimits(t *testing.T) {
 	// Past the limit the decoder is reached: a picture on a machine with
 	// an AV1 decoder, ErrUnsupported on one without.
 	img, _, err := avif.DecodeBytesWithLimits(data, avif.Limits{MaxPixels: 640 * 480})
-	if err != nil && !errors.Is(err, hwmediacodec.ErrUnsupported) {
+	if err != nil && !errors.Is(err, mediacodec.ErrUnsupported) {
 		t.Errorf("DecodeBytesWithLimits: %v", err)
 	}
 	if err == nil && img.Rect.Dx() != 640 {

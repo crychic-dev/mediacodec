@@ -1,8 +1,8 @@
 package vaapi
 
 import (
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/vaapi/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
 // fillImage writes the NV12 frame into a mapped image of at least the frame

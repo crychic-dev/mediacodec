@@ -9,7 +9,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // A frame of a minute of PCM is encoded in parts: Send stops at maxPending

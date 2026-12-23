@@ -3,7 +3,7 @@ package h264
 import (
 	"math/bits"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 func newRBSPReader(payload []byte) *bitstream.Reader { return bitstream.NewRBSP(payload) }

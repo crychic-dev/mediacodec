@@ -6,12 +6,12 @@ import (
 	"sort"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
 // PacketSource reads the AV1 track as a stream of packets: a
-// mediaformat.PacketSeeker, usable with hwmediacodec.DecodeReader. Seeking
+// mediaformat.PacketSeeker, usable with mediacodec.DecodeReader. Seeking
 // goes through the keyframes of the index.
 type PacketSource struct {
 	v    *VideoTrack

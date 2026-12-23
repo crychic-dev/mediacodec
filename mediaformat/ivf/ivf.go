@@ -1,7 +1,7 @@
 // Package ivf reads and writes IVF files, the minimal container for raw AV1
 // (and VP8/VP9) streams: a 32-byte file header followed by frames that each
 // carry a 12-byte header with the frame size and timestamp. One IVF frame
-// holds one AV1 temporal unit, which is what a hwmediacodec AV1 decoder
+// holds one AV1 temporal unit, which is what a mediacodec AV1 decoder
 // consumes as a Packet.
 package ivf
 

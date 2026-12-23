@@ -10,10 +10,10 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/aac"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audiotoolbox/sys"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/opus"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audiotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
 
 // channelLayouts names the order of the decoded channels for streams with

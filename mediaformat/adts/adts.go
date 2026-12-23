@@ -1,6 +1,6 @@
 // Package adts reads and writes ADTS streams: AAC access units with a
 // seven-byte header in front of each, which is the format of .aac files
-// and of AAC in MPEG transport streams. A hwmediacodec audio decoder
+// and of AAC in MPEG transport streams. A mediacodec audio decoder
 // consumes the bare access units and takes the stream parameters from
 // Reader.Format; Writer puts the headers back in front of an encoder's
 // packets.
@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/aac"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/aac"
 )
 
 // Reader splits an ADTS stream into AAC access units. It is a

@@ -3,7 +3,7 @@ package audioutil
 import (
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // MaxPacketBytes bounds the audio packets the decoders take. No AAC access

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/audiotoolbox/sys"
-	"github.com/shibukawa/hwmediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audiotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 func TestInputZeroRequestDoesNotConsumePCM(t *testing.T) {

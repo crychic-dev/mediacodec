@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // webKitForm turns a tightly packed video-range NV12 picture into the form

@@ -1,4 +1,4 @@
-package hwmediacodec_test
+package mediacodec_test
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec"
-	"github.com/shibukawa/hwmediacodec/internal/av1"
-	"github.com/shibukawa/hwmediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/testutil"
 )
 
 // av1Structure counts the hidden frames (show_frame=0) and the
@@ -56,10 +56,10 @@ func checksums(frames []decodedFrame) [][32]byte {
 // film grain is off. Each temporal unit yields exactly one frame, in
 // order, carrying the packet's PTS.
 func TestDecodeAV1MatchesReference(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
-	s := testutil.GenerateStream(t, hwmediacodec.AV1, 320, 240, 60)
+	requireHardwareDecode(t, mediacodec.AV1)
+	s := testutil.GenerateStream(t, mediacodec.AV1, 320, 240, 60)
 	stream := testutil.ReadFile(t, s.Path)
-	units := splitStream(t, hwmediacodec.AV1, stream)
+	units := splitStream(t, mediacodec.AV1, stream)
 	hidden, existing := av1Structure(t, units)
 	if hidden == 0 || existing == 0 {
 		t.Fatalf("the stream has %d hidden frames and %d show_existing_frame units; the test needs both", hidden, existing)
@@ -69,12 +69,12 @@ func TestDecodeAV1MatchesReference(t *testing.T) {
 		t.Fatalf("ffmpeg decoded %d frames from %d temporal units", len(want), len(units))
 	}
 
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1)
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1)
 	if err != nil {
 		t.Fatalf("NewDecoder: %v", err)
 	}
 	defer dec.Close()
-	got := decodePackets(t, dec, units, hwmediacodec.NV12)
+	got := decodePackets(t, dec, units, mediacodec.NV12)
 	if len(got) != len(units) {
 		t.Fatalf("decoded %d frames from %d temporal units", len(got), len(units))
 	}
@@ -94,12 +94,12 @@ func TestDecodeAV1MatchesReference(t *testing.T) {
 // temporal delimiter OBUs removed from every unit, as ISOBMFF samples have
 // them, and expects identical frames.
 func TestDecodeAV1WithoutTemporalDelimiters(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
-	s := testutil.GenerateStream(t, hwmediacodec.AV1, 160, 120, 30)
+	requireHardwareDecode(t, mediacodec.AV1)
+	s := testutil.GenerateStream(t, mediacodec.AV1, 160, 120, 30)
 	stream := testutil.ReadFile(t, s.Path)
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
 	var stripped [][]byte
-	for _, tu := range splitStream(t, hwmediacodec.AV1, stream) {
+	for _, tu := range splitStream(t, mediacodec.AV1, stream) {
 		obus, err := av1.Split(tu)
 		if err != nil {
 			t.Fatal(err)
@@ -110,23 +110,23 @@ func TestDecodeAV1WithoutTemporalDelimiters(t *testing.T) {
 		}
 		stripped = append(stripped, out)
 	}
-	dec := newDecoderOrSkip(t, hwmediacodec.AV1)
+	dec := newDecoderOrSkip(t, mediacodec.AV1)
 	defer dec.Close()
-	compareChecksums(t, checksums(decodePackets(t, dec, stripped, hwmediacodec.NV12)), want)
+	compareChecksums(t, checksums(decodePackets(t, dec, stripped, mediacodec.NV12)), want)
 }
 
 // TestDecodeAV1DecodeOrderOption checks that WithDecodeOrder changes
 // nothing for AV1: temporal units are already in presentation order.
 func TestDecodeAV1DecodeOrderOption(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
-	s := testutil.GenerateStream(t, hwmediacodec.AV1, 160, 120, 30)
+	requireHardwareDecode(t, mediacodec.AV1)
+	s := testutil.GenerateStream(t, mediacodec.AV1, 160, 120, 30)
 	want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
-	dec, err := hwmediacodec.NewDecoder(context.Background(), hwmediacodec.AV1, hwmediacodec.WithDecodeOrder())
+	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.AV1, mediacodec.WithDecodeOrder())
 	if err != nil {
 		t.Fatalf("NewDecoder: %v", err)
 	}
 	defer dec.Close()
-	got, _ := decodeAll(t, dec, hwmediacodec.AV1, testutil.ReadFile(t, s.Path))
+	got, _ := decodeAll(t, dec, mediacodec.AV1, testutil.ReadFile(t, s.Path))
 	compareChecksums(t, got, want)
 }
 
@@ -134,26 +134,26 @@ func TestDecodeAV1DecodeOrderOption(t *testing.T) {
 // temporal unit, and that units before the first sequence header are
 // skipped without error.
 func TestDecodeAV1InvalidData(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
+	requireHardwareDecode(t, mediacodec.AV1)
 	ctx := context.Background()
-	dec, err := hwmediacodec.NewDecoder(ctx, hwmediacodec.AV1)
+	dec, err := mediacodec.NewDecoder(ctx, mediacodec.AV1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer dec.Close()
-	if err := dec.Send(ctx, hwmediacodec.Packet{Data: []byte("not a bitstream")}); !errors.Is(err, hwmediacodec.ErrInvalidData) {
+	if err := dec.Send(ctx, mediacodec.Packet{Data: []byte("not a bitstream")}); !errors.Is(err, mediacodec.ErrInvalidData) {
 		t.Fatalf("got %v want ErrInvalidData", err)
 	}
-	if err := dec.Send(ctx, hwmediacodec.Packet{}); !errors.Is(err, hwmediacodec.ErrInvalidData) {
+	if err := dec.Send(ctx, mediacodec.Packet{}); !errors.Is(err, mediacodec.ErrInvalidData) {
 		t.Fatalf("empty packet: got %v want ErrInvalidData", err)
 	}
-	s := testutil.GenerateStream(t, hwmediacodec.AV1, 160, 120, 10)
-	units := splitStream(t, hwmediacodec.AV1, testutil.ReadFile(t, s.Path))
+	s := testutil.GenerateStream(t, mediacodec.AV1, 160, 120, 10)
+	units := splitStream(t, mediacodec.AV1, testutil.ReadFile(t, s.Path))
 	// An inter frame before any sequence header: nothing to decode with.
-	if err := dec.Send(ctx, hwmediacodec.Packet{Data: units[3]}); err != nil {
+	if err := dec.Send(ctx, mediacodec.Packet{Data: units[3]}); err != nil {
 		t.Fatalf("unit before the sequence header: %v", err)
 	}
-	if _, err := dec.Receive(ctx); !errors.Is(err, hwmediacodec.ErrAgain) {
+	if _, err := dec.Receive(ctx); !errors.Is(err, mediacodec.ErrAgain) {
 		t.Fatalf("Receive = %v, want ErrAgain", err)
 	}
 	if err := dec.Flush(ctx); err != nil {
@@ -172,25 +172,25 @@ func TestDecodeAV1InvalidData(t *testing.T) {
 // A browser converts 10-bit pictures to packed RGB only: NV12 is refused
 // there and BGRA works.
 func TestDecodeAV1TenBit(t *testing.T) {
-	requireHardwareDecode(t, hwmediacodec.AV1)
-	backend := decodeBackend(t, hwmediacodec.AV1)
+	requireHardwareDecode(t, mediacodec.AV1)
+	backend := decodeBackend(t, mediacodec.AV1)
 	if backend != "videotoolbox" && backend != "webcodecs" {
 		t.Skipf("the %s backend decodes 8-bit AV1 only and reports ErrUnsupported for 10-bit streams", backend)
 	}
 	const minPSNR = 45.0
 	path := testutil.GenerateAV1(t, 320, 240, 30, "-pix_fmt", "yuv420p10le")
 	stream := testutil.ReadFile(t, path)
-	want := testutil.ReferenceNV12Frames(t, path, hwmediacodec.AV1, 320, 240)
+	want := testutil.ReferenceNV12Frames(t, path, mediacodec.AV1, 320, 240)
 
-	dec := newDecoderOrSkip(t, hwmediacodec.AV1)
+	dec := newDecoderOrSkip(t, mediacodec.AV1)
 	defer dec.Close()
 	if backend == "webcodecs" {
-		units := splitStream(t, hwmediacodec.AV1, stream)
-		if err := dec.Send(context.Background(), hwmediacodec.Packet{Data: units[0]}); !errors.Is(err, hwmediacodec.ErrUnsupported) {
+		units := splitStream(t, mediacodec.AV1, stream)
+		if err := dec.Send(context.Background(), mediacodec.Packet{Data: units[0]}); !errors.Is(err, mediacodec.ErrUnsupported) {
 			t.Fatalf("10-bit stream to NV12: got %v, want ErrUnsupported", err)
 		}
 	} else {
-		got := decodeFrames(t, dec, hwmediacodec.AV1, stream, hwmediacodec.NV12)
+		got := decodeFrames(t, dec, mediacodec.AV1, stream, mediacodec.NV12)
 		if len(got) != len(want) {
 			t.Fatalf("frame count: got %d want %d", len(got), len(want))
 		}
@@ -209,9 +209,9 @@ func TestDecodeAV1TenBit(t *testing.T) {
 		}
 	}
 
-	bgra := newDecoderOrSkip(t, hwmediacodec.AV1, hwmediacodec.WithOutputFormat(hwmediacodec.BGRA))
+	bgra := newDecoderOrSkip(t, mediacodec.AV1, mediacodec.WithOutputFormat(mediacodec.BGRA))
 	defer bgra.Close()
-	if n := len(decodeFrames(t, bgra, hwmediacodec.AV1, stream, hwmediacodec.BGRA)); n != len(want) {
+	if n := len(decodeFrames(t, bgra, mediacodec.AV1, stream, mediacodec.BGRA)); n != len(want) {
 		t.Fatalf("BGRA frame count: got %d want %d", n, len(want))
 	}
 }

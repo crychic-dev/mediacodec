@@ -1,6 +1,6 @@
 package hevc
 
-import "github.com/shibukawa/hwmediacodec/internal/bitstream"
+import "github.com/crychic-dev/mediacodec/internal/bitstream"
 
 // SPS is a sequence parameter set (7.3.2.2). ParseSPSHead fills the fields
 // up to and including the sub-layer ordering information; ParseSPS fills

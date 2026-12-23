@@ -1,13 +1,13 @@
-package hwmediacodec
+package mediacodec
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/pixconv"
-	"github.com/shibukawa/hwmediacodec/internal/reorder"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/pixconv"
+	"github.com/crychic-dev/mediacodec/internal/reorder"
 )
 
 // fakeEncoder stands in for a backend encoder.

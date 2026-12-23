@@ -11,10 +11,10 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/shibukawa/hwmediacodec/internal/codec"
-	"github.com/shibukawa/hwmediacodec/internal/hevc"
-	"github.com/shibukawa/hwmediacodec/internal/mediafoundation/sys"
-	"github.com/shibukawa/hwmediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/mediafoundation/sys"
+	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // maxPendingPackets bounds the packets held for Receive; Send reports

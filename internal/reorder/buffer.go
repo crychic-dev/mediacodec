@@ -1,6 +1,6 @@
 package reorder
 
-import "github.com/shibukawa/hwmediacodec/internal/codec"
+import "github.com/crychic-dev/mediacodec/internal/codec"
 
 // buffer holds decoded frames until they may leave in display order.
 type buffer struct {

@@ -7,8 +7,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/shibukawa/hwmediacodec/mediaformat"
-	"github.com/shibukawa/hwmediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 )
 
 // MaxSegmentBytes bounds the sample data a Segmenter holds back for the

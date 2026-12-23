@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/shibukawa/hwmediacodec/internal/bitstream"
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 )
 
 // NAL unit types (Table 7-1).
