@@ -90,6 +90,12 @@ func TestEncodeCodecStrings(t *testing.T) {
 	}
 }
 
+func TestVP9CodecString(t *testing.T) {
+	if got := vp9CodecString(2, 31, 10); got != "vp09.02.31.10" {
+		t.Errorf("vp9CodecString = %q", got)
+	}
+}
+
 func TestQuantizer(t *testing.T) {
 	for q, want := range map[float64]int{1: 6, 0.5: 29, 0.01: 51, 0.8: 15} {
 		if got := quantizer(q); got != want {
@@ -100,30 +106,6 @@ func TestQuantizer(t *testing.T) {
 		if got := vp9Quantizer(q); got != want {
 			t.Errorf("vp9Quantizer(%g) = %d, want %d", q, got, want)
 		}
-	}
-}
-
-// TestVP9Level checks the level against the picture size, the sample rate
-// and the picture breadth of the VP9 level table.
-func TestVP9Level(t *testing.T) {
-	for _, c := range []struct {
-		w, h  int
-		fps   float64
-		level uint8
-	}{
-		{320, 240, 30, 20},
-		{600, 40, 30, 11}, // breadth beyond level 1's 512
-		{1920, 1080, 30, 40},
-		{1920, 1080, 60, 41},
-		{3840, 2160, 60, 51},
-		{320, 240, 0, 20},
-	} {
-		if got := vp9Level(c.w, c.h, c.fps); got != c.level {
-			t.Errorf("vp9Level(%dx%d@%g) = %d, want %d", c.w, c.h, c.fps, got, c.level)
-		}
-	}
-	if got := vp9CodecString(2, 31, 10); got != "vp09.02.31.10" {
-		t.Errorf("vp9CodecString = %q", got)
 	}
 }
 

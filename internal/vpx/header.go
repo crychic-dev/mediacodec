@@ -69,6 +69,13 @@ func ParseVP8(frame []byte) (Header, error) {
 	return h, nil
 }
 
+// Matrix returns the matrix_coefficients of ITU-T H.273 that a VP9
+// color_space names: 2 (unspecified) for unknown and reserved, 0 (GBR) for
+// sRGB. VP8 names none.
+func (h Header) Matrix() uint8 {
+	return [8]uint8{2, 5, 1, 6, 7, 9, 2, 0}[h.ColorSpace&7]
+}
+
 // vp9SyncCode is frame_sync_code.
 const vp9SyncCode = 0x498342
 
@@ -205,4 +212,75 @@ func Superframe(packet []byte) ([][]byte, error) {
 		data = data[length:]
 	}
 	return frames, nil
+}
+
+// vp9Levels is the level table of the VP9 specification (Annex A), as
+// libvpx's vp9_level_defs has it: level times ten, the maximum luma sample
+// rate, picture size and picture breadth.
+var vp9Levels = []struct {
+	level   uint8
+	maxSr   float64
+	maxPs   int
+	breadth int
+}{
+	{10, 829440, 36864, 512},
+	{11, 2764800, 73728, 768},
+	{20, 4608000, 122880, 960},
+	{21, 9216000, 245760, 1344},
+	{30, 20736000, 552960, 2048},
+	{31, 36864000, 983040, 2752},
+	{40, 83558400, 2228224, 4160},
+	{41, 160432128, 2228224, 4160},
+	{50, 311951360, 8912896, 8384},
+	{51, 588251136, 8912896, 8384},
+	{52, 1176502272, 8912896, 8384},
+	{60, 1176502272, 35651584, 16832},
+	{61, 2353004544, 35651584, 16832},
+	{62, 4706009088, 35651584, 16832},
+}
+
+// VP9Level returns the lowest level that holds pictures of the given size
+// at the given frame rate. A frame rate of 0 counts as 30.
+func VP9Level(width, height int, fps float64) uint8 {
+	if fps <= 0 {
+		fps = 30
+	}
+	ps := width * height
+	for _, l := range vp9Levels {
+		if ps <= l.maxPs && float64(ps)*fps <= l.maxSr && max(width, height) <= l.breadth {
+			return l.level
+		}
+	}
+	return vp9Levels[len(vp9Levels)-1].level
+}
+
+// VPCodecConfiguration returns the content of the vpcC box of the VP codec
+// ISO media file format binding (version 1: the FullBox version and flags,
+// then the VPCodecConfigurationRecord without initialization data) for a
+// VP9 stream with the given key frame header. Primaries and transfer are
+// unspecified, as VP9 names only the matrix; 4:2:0 is recorded as
+// co-sited with luma, which is how ffmpeg records a VP9 stream that says
+// nothing about it.
+func VPCodecConfiguration(h Header) []byte {
+	const unspecified = 2
+	var subsampling byte
+	switch {
+	case h.SubsamplingX && h.SubsamplingY:
+		subsampling = 1 // 4:2:0 co-sited
+	case h.SubsamplingX:
+		subsampling = 2 // 4:2:2
+	default:
+		subsampling = 3 // 4:4:4
+	}
+	var full byte
+	if h.FullRange {
+		full = 1
+	}
+	return []byte{
+		1, 0, 0, 0, // version 1, flags
+		h.Profile, VP9Level(h.Width, h.Height, 0),
+		h.BitDepth<<4 | subsampling<<1 | full,
+		unspecified, unspecified, h.Matrix(),
+		0, 0, // codecInitializationDataSize
+	}
 }

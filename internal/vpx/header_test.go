@@ -165,3 +165,70 @@ func TestParseTruncated(t *testing.T) {
 		}
 	}
 }
+
+// TestVP9Level checks the level against the picture size, the sample rate
+// and the picture breadth of the VP9 level table.
+func TestVP9Level(t *testing.T) {
+	for _, c := range []struct {
+		w, h  int
+		fps   float64
+		level uint8
+	}{
+		{320, 240, 30, 20},
+		{600, 40, 30, 11}, // breadth beyond level 1's 512
+		{1920, 1080, 30, 40},
+		{1920, 1080, 60, 41},
+		{3840, 2160, 60, 51},
+		{320, 240, 0, 20},
+	} {
+		if got := VP9Level(c.w, c.h, c.fps); got != c.level {
+			t.Errorf("VP9Level(%dx%d@%g) = %d, want %d", c.w, c.h, c.fps, got, c.level)
+		}
+	}
+}
+
+// TestVPCodecConfiguration compares the vpcC content with the one ffmpeg's
+// MP4 muxer writes for the same libvpx stream: 4:4:4 tagged BT.709 full
+// range, and 4:2:0 at two levels.
+func TestVPCodecConfiguration(t *testing.T) {
+	ffmpeg := testutil.RequireFFmpeg(t)
+	if !testutil.HasEncoder(t, "libvpx-vp9") {
+		t.Skip("ffmpeg has no libvpx-vp9 encoder")
+	}
+	dir := testutil.TempDir(t)
+	for _, tc := range []struct {
+		size string
+		args []string
+	}{
+		{"64x48", []string{"-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_range", "pc"}},
+		{"320x240", []string{"-pix_fmt", "yuv420p"}},
+		{"1280x720", []string{"-pix_fmt", "yuv420p"}},
+	} {
+		ivfPath, mp4Path := filepath.Join(dir, tc.size+".ivf"), filepath.Join(dir, tc.size+".mp4")
+		args := append([]string{"-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=" + tc.size + ":rate=30", "-frames:v", "2"}, tc.args...)
+		for _, cmd := range [][]string{
+			append(args, "-c:v", "libvpx-vp9", "-f", "ivf", ivfPath),
+			{"-hide_banner", "-loglevel", "error", "-y", "-i", ivfPath, "-c", "copy", mp4Path},
+		} {
+			var stderr bytes.Buffer
+			c := testutil.Command(ffmpeg, cmd...)
+			c.Stderr = &stderr
+			if err := c.Run(); err != nil {
+				t.Fatalf("ffmpeg: %v\n%s", err, stderr.String())
+			}
+		}
+		mp4 := testutil.ReadFile(t, mp4Path)
+		i := bytes.Index(mp4, []byte("vpcC"))
+		if i < 4 || i+4+12 > len(mp4) {
+			t.Fatalf("%s: no vpcC box in ffmpeg's file", tc.size)
+		}
+		want := mp4[i+4 : i+4+12]
+		h, err := ParseVP9(readIVF(t, ivfPath)[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := VPCodecConfiguration(h); !bytes.Equal(got, want) {
+			t.Errorf("%s: got % x, ffmpeg wrote % x", tc.size, got, want)
+		}
+	}
+}

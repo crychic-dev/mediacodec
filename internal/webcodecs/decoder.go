@@ -278,7 +278,7 @@ func (d *decoder) vpxConfig(h vpx.Header) streamConfig {
 		}
 		return c
 	}
-	c.names = []string{vp9CodecString(h.Profile, vp9Level(h.Width, h.Height, 0), h.BitDepth)}
+	c.names = []string{vp9CodecString(h.Profile, vpx.VP9Level(h.Width, h.Height, 0), h.BitDepth)}
 	if h.ColorSpace == 0 { // unknown
 		c.color = d.undeclaredColor(false, matrixUnspecified, h.FullRange, h.Width, h.Height)
 	}

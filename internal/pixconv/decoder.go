@@ -16,18 +16,9 @@ import (
 
 // Values of matrix_coeffs (ITU-T H.273).
 const (
-	matrixBT709       = 1
 	matrixUnspecified = 2 // the stream does not name a matrix
-	matrixBT470BG     = 5
 	matrixSMPTE170M   = 6
-	matrixSMPTE240M   = 7
-	matrixBT2020NCL   = 9
 )
-
-// vp9Matrices maps the color_space of a VP9 stream to matrix_coeffs. sRGB
-// (7) stores GBR in the planes, which the conversion does not handle; it
-// is taken as unspecified.
-var vp9Matrices = [8]uint8{matrixUnspecified, matrixBT470BG, matrixBT709, matrixSMPTE170M, matrixSMPTE240M, matrixBT2020NCL, matrixUnspecified, matrixUnspecified}
 
 // vp9Color reads the colour description of a VP9 key frame. ok is false
 // for other frames and for data that does not parse.
@@ -36,7 +27,13 @@ func vp9Color(frame []byte) (matrix uint8, fullRange, ok bool) {
 	if err != nil || !h.Keyframe {
 		return 0, false, false
 	}
-	return vp9Matrices[h.ColorSpace], h.FullRange, true
+	matrix = h.Matrix()
+	if matrix == 0 {
+		// sRGB stores GBR in the planes, which the conversion does not
+		// handle; it is taken as unspecified.
+		matrix = matrixUnspecified
+	}
+	return matrix, h.FullRange, true
 }
 
 // Decoder turns the NV12 frames of a backend decoder into packed RGB
