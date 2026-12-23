@@ -11,7 +11,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math"
 	"sync"
 	"unsafe"
 
@@ -67,22 +66,9 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported(codec.Decode, "sample format "+cfg.SampleFormat.String()+" is not supported; use S16 or F32")
 	}
-	channels := f.Channels
-	if len(f.Config) > 0 {
-		h, err := opus.ParseHead(f.Config)
-		if err != nil {
-			return nil, fmt.Errorf("audiocodec: Format.Config: %w: %w", err, codec.ErrInvalidData)
-		}
-		if h.MappingFamily != 0 {
-			return nil, unsupported(codec.Decode, "only mono and stereo Opus streams (channel mapping family 0) are supported")
-		}
-		channels = h.Channels
-	}
-	if channels == 0 {
-		channels = 2
-	}
-	if channels > 2 {
-		return nil, unsupported(codec.Decode, "only mono and stereo Opus streams are supported")
+	channels, err := audioutil.OpusChannels(f, Name)
+	if err != nil {
+		return nil, err
 	}
 	if err := load(); err != nil {
 		return nil, unsupported(codec.Decode, err.Error())
@@ -268,30 +254,20 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	e := &encoder{cfg: cfg, unit: cfg.Channels * cfg.SampleFormat.BytesPerSample(), out: make([]byte, maxPacket)}
+	e := &encoder{cfg: cfg, out: make([]byte, maxPacket)}
 	if err := e.create(); err != nil {
 		return nil, err
 	}
-	return e, nil
+	return audioutil.NewFrameEncoder(cfg, e.format, e, codec.BackendInfo{Name: Name}), nil
 }
 
+// encoder is a libopus encoder state, which audioutil.FrameEncoder feeds
+// with frames.
 type encoder struct {
-	mu     sync.Mutex
 	cfg    codec.AudioEncoderConfig
 	format codec.AudioFormat
-	unit   int // one sample of every channel
 	st     uintptr
-	times  audioutil.PacketTimes
-	// fifo holds the samples not encoded yet: less than a packet's worth,
-	// or the rest of the frame Send accepted last while pending is full
-	// (Send refuses more until Receive has made room).
-	fifo []byte
-	out  []byte
-
-	started bool
-	pending []codec.Packet
-	flushed bool
-	closed  bool
+	out    []byte
 }
 
 // create makes an encoder state with the options of the configuration
@@ -338,7 +314,6 @@ func (e *encoder) create() error {
 		FrameSamples: frameSamples,
 		Delay:        int(lookahead),
 	}
-	e.times = audioutil.PacketTimes{SampleRate: opus.SampleRate, TimeScale: e.cfg.TimeScale, Frame: frameSamples, Delay: int(lookahead)}
 	return nil
 }
 
@@ -377,69 +352,8 @@ func (e *encoder) release() {
 	}
 }
 
-func (e *encoder) Format() codec.AudioFormat {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	f := e.format
-	f.Config = append([]byte(nil), f.Config...)
-	return f
-}
-
-func (e *encoder) Send(ctx context.Context, f *codec.AudioFrame) error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return codec.ErrClosed
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	switch {
-	case f == nil:
-		return fmt.Errorf("audiocodec: nil audio frame: %w", codec.ErrInvalidData)
-	case f.Format != e.cfg.SampleFormat:
-		return fmt.Errorf("audiocodec: the frame is %s but the encoder was opened for %s: %w", f.Format, e.cfg.SampleFormat, codec.ErrInvalidData)
-	case f.SampleRate != e.cfg.SampleRate || f.Channels != e.cfg.Channels:
-		return fmt.Errorf("audiocodec: the frame is %d Hz with %d channels but the encoder was opened for %d Hz with %d: %w", f.SampleRate, f.Channels, e.cfg.SampleRate, e.cfg.Channels, codec.ErrInvalidData)
-	case len(f.Data)%e.unit != 0:
-		return fmt.Errorf("audiocodec: %d bytes are not a whole number of samples: %w", len(f.Data), codec.ErrInvalidData)
-	}
-	if len(e.pending) >= maxPending {
-		return codec.ErrAgain
-	}
-	e.flushed = false
-	if !e.started {
-		e.started = true
-		e.times.Start(f.PTS)
-	}
-	e.times.Sent(len(f.Data) / e.unit)
-	e.fifo = append(e.fifo, f.Data...)
-	return e.pump(maxPending)
-}
-
-// pump encodes whole packets from the fifo until fewer than a packet's
-// worth of samples is left or limit packets are queued. A frame longer
-// than the queue is encoded in parts, the rest as Receive makes room.
-func (e *encoder) pump(limit int) error {
-	size := frameSamples * e.unit
-	for len(e.pending) < limit && len(e.fifo) >= size {
-		if err := e.encodeFrame(e.fifo[:size]); err != nil {
-			return err
-		}
-		e.fifo = e.fifo[size:]
-	}
-	if len(e.fifo) == 0 {
-		e.fifo = nil
-	}
-	return nil
-}
-
-// hasInput reports whether a packet's worth of samples waits in the fifo.
-func (e *encoder) hasInput() bool { return len(e.fifo) >= frameSamples*e.unit }
-
-// encodeFrame codes one packet's worth of samples and queues the packet,
-// unless it codes nothing of the signal.
-func (e *encoder) encodeFrame(pcm []byte) error {
+// Encode implements audioutil.Coder.
+func (e *encoder) Encode(pcm []byte) ([]byte, error) {
 	var n int32
 	if e.cfg.SampleFormat == codec.F32 {
 		n = encodeFloat(e.st, (*float32)(unsafe.Pointer(&pcm[0])), frameSamples, &e.out[0], int32(len(e.out)))
@@ -447,88 +361,19 @@ func (e *encoder) encodeFrame(pcm []byte) error {
 		n = encode(e.st, (*int16)(unsafe.Pointer(&pcm[0])), frameSamples, &e.out[0], int32(len(e.out)))
 	}
 	if n < 0 {
-		return backendErr("opus_encode", n)
+		return nil, backendErr("opus_encode", n)
 	}
-	if p, keep := e.times.Next(append([]byte(nil), e.out[:n]...)); keep {
-		e.pending = append(e.pending, p)
-	}
-	return nil
+	return e.out[:n], nil
 }
 
-func (e *encoder) Receive(ctx context.Context) (codec.Packet, error) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return codec.Packet{}, codec.ErrClosed
-	}
-	if len(e.pending) < maxPending && e.hasInput() {
-		// Room for the samples Send left unencoded.
-		if err := e.pump(maxPending); err != nil {
-			return codec.Packet{}, err
-		}
-	}
-	if len(e.pending) > 0 {
-		p := e.pending[0]
-		e.pending[0] = codec.Packet{}
-		e.pending = e.pending[1:]
-		return p, nil
-	}
-	if e.flushed {
-		return codec.Packet{}, io.EOF
-	}
-	return codec.Packet{}, codec.ErrAgain
-}
-
-// Flush implements codec.AudioEncoder: what Send left unencoded is
-// encoded at once (so pending may exceed maxPending by what one frame
-// codes to), the samples that did not fill a packet go out padded with
-// silence, followed by as many packets of silence as it takes to bring
-// out what the encoder's look-ahead holds.
-func (e *encoder) Flush(ctx context.Context) error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return codec.ErrClosed
-	}
-	if e.started {
-		if err := e.pump(math.MaxInt); err != nil {
-			return err
-		}
-		size := frameSamples * e.unit
-		// Packets needed for the signal and the delay in front of it.
-		need := (e.times.Samples() + int64(e.format.Delay) + frameSamples - 1) / frameSamples
-		for coded := e.times.Samples() / frameSamples; coded < need; coded++ {
-			frame := make([]byte, size)
-			copy(frame, e.fifo)
-			e.fifo = nil
-			if err := e.encodeFrame(frame); err != nil {
-				return err
-			}
-		}
-		// A new state for the next signal, so that it starts like the
-		// first.
-		e.release()
-		if err := e.create(); err != nil {
-			return err
-		}
-	}
-	e.fifo = nil
-	e.started, e.flushed = false, true
-	return nil
-}
-
-// Backend implements codec.AudioEncoder.
-func (e *encoder) Backend() codec.BackendInfo { return codec.BackendInfo{Name: Name} }
-
-func (e *encoder) Close() error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
-		return nil
-	}
-	e.closed = true
+// Restart implements audioutil.Coder with a new state.
+func (e *encoder) Restart() error {
 	e.release()
-	e.pending = nil
-	e.fifo = nil
+	return e.create()
+}
+
+// Close implements audioutil.Coder.
+func (e *encoder) Close() error {
+	e.release()
 	return nil
 }
