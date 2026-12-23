@@ -32,7 +32,7 @@ q, _ := enc.Receive(ctx)                              // enc.Format() describes 
 w.WritePacket(mediaformat.Packet(q))
 ```
 
-`AUDIOCODEC_BACKENDS` restricts and orders the backends (on Linux
+`MEDIACODEC_AUDIO_BACKENDS` restricts and orders the backends (on Linux
 `libopus`, `libavcodec`, `fdk-aac`). The codecs run in software
 everywhere; the library contains no codec of its own and no resampler.
 See the [guide](../GUIDE.md#audio) for timing, encoder delay and the AAC
