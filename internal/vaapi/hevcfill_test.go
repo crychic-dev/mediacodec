@@ -462,8 +462,9 @@ func checkWeights(t *testing.T, where string, sp *sys.SliceParameterBufferHEVC, 
 	return count
 }
 
-// TestHEVCIQMatrix checks that scaling lists reach the driver in the order
-// they are coded, for coded lists and for the defaults.
+// TestHEVCIQMatrix checks that scaling lists reach the driver in raster scan
+// order (converted from HEVC's up-right diagonal scan), for coded lists and
+// for the defaults.
 func TestHEVCIQMatrix(t *testing.T) {
 	lists := hevc.DefaultScalingList()
 	for i := range lists.L4[2] {
@@ -475,16 +476,26 @@ func TestHEVCIQMatrix(t *testing.T) {
 	lists.DC16[4], lists.DC32[1] = 33, 44
 	var iq sys.IQMatrixBufferHEVC
 	fillHEVCIQMatrix(&iq, &lists)
-	if iq.ScalingList4x4[2][0] != 1 || iq.ScalingList4x4[2][15] != 16 || iq.ScalingList4x4[0][7] != 16 {
-		t.Errorf("4x4 lists: %v", iq.ScalingList4x4)
+	// Up-right diagonal scan places coded index 1 at (x=0, y=1) = raster 4
+	// and coded index 2 at (x=1, y=0) = raster 1.
+	wantL4 := [16]uint8{
+		1, 3, 6, 10,
+		2, 5, 9, 13,
+		4, 8, 12, 15,
+		7, 11, 14, 16,
 	}
-	// Coded order: the eleventh coefficient of the default intra list is
-	// the first 17 (position x=0, y=4 of the matrix).
-	if iq.ScalingList8x8[0][9] != 16 || iq.ScalingList8x8[0][10] != 17 || iq.ScalingList16x16[5][63] != 91 || iq.ScalingList8x8[1][63] != 115 {
-		t.Errorf("default lists are not in coded order")
+	if iq.ScalingList4x4[2] != wantL4 || iq.ScalingList4x4[0][7] != 16 {
+		t.Errorf("4x4 lists: got %v, want %v", iq.ScalingList4x4[2], wantL4)
 	}
-	if iq.ScalingList32x32[0][63] != 115 || iq.ScalingList32x32[1][0] != 200 || iq.ScalingList32x32[1][63] != 137 {
-		t.Errorf("32x32 lists: %v", iq.ScalingList32x32)
+	// Raster order for the default 8x8 intra list (Table 7-6): first row is
+	// 16, 16, 16, 16, 17, 18, 21, 24; second row ends in 25.
+	wantRow0 := [8]uint8{16, 16, 16, 16, 17, 18, 21, 24}
+	if [8]uint8(iq.ScalingList8x8[0][:8]) != wantRow0 || iq.ScalingList8x8[0][15] != 25 || iq.ScalingList16x16[5][63] != 91 || iq.ScalingList8x8[1][63] != 115 {
+		t.Errorf("default lists are not in raster order: row0=%v", iq.ScalingList8x8[0][:8])
+	}
+	// 8x8 up-right diagonal scan: coded index 1 -> (0,1)=8, coded index 2 -> (1,0)=1.
+	if iq.ScalingList32x32[0][63] != 115 || iq.ScalingList32x32[1][0] != 200 || iq.ScalingList32x32[1][8] != 199 || iq.ScalingList32x32[1][1] != 198 || iq.ScalingList32x32[1][63] != 137 {
+		t.Errorf("32x32 lists: %v", iq.ScalingList32x32[1][:16])
 	}
 	if iq.ScalingListDC16x16 != [6]uint8{16, 16, 16, 16, 33, 16} || iq.ScalingListDC32x32 != [2]uint8{16, 44} {
 		t.Errorf("DC coefficients: %v %v", iq.ScalingListDC16x16, iq.ScalingListDC32x32)

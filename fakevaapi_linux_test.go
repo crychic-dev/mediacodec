@@ -216,7 +216,8 @@ func TestFakeVAAPIDecode(t *testing.T) {
 	for _, s := range streams {
 		t.Run(s.name, func(t *testing.T) {
 			requireFakeVAAPI(t)
-			data := testutil.ReadFile(t, s.gen(t))
+			path := s.gen(t)
+			data := testutil.ReadFile(t, path)
 			dec, err := mediacodec.NewDecoder(context.Background(), s.codec)
 			if err != nil {
 				t.Fatalf("NewDecoder: %v", err)
@@ -256,6 +257,17 @@ func TestFakeVAAPIDecode(t *testing.T) {
 					t.Fatalf("the driver saw codec %q", l["codec"])
 				}
 				maxRefs = max(maxRefs, logInt(t, l, "refs"))
+			}
+			if s.name == "hevc/weights-scaling" {
+				want := ffmpegFakeLog(t, path, "hevc")
+				if len(want) != len(log) {
+					t.Fatalf("ffmpeg submitted %d pictures, the backend %d", len(want), len(log))
+				}
+				for i := range log {
+					if log[i]["iq"] == "" || log[i]["iq"] != want[i]["iq"] {
+						t.Fatalf("picture %d: IQ matrix differs from ffmpeg's:\ngot:  %s\nwant: %s", i, log[i]["iq"], want[i]["iq"])
+					}
+				}
 			}
 			t.Logf("up to %d reference pictures per picture", maxRefs)
 		})

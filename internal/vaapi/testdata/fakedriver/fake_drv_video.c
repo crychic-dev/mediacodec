@@ -37,6 +37,7 @@
  * Use:   LIBVA_DRIVERS_PATH=<dir> LIBVA_DRIVER_NAME=fake
  */
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -699,6 +700,8 @@ static int slice_pairs(struct context *c, unsigned param_size)
     return n ? n : -1;
 }
 
+static void hex(char *dst, const void *data, size_t n);
+
 static VAStatus decode_hevc(struct context *c)
 {
     struct buffer *pb = find(c, VAPictureParameterBufferType, 0);
@@ -812,8 +815,18 @@ static VAStatus decode_hevc(struct context *c)
             return fail("hevc slice %d: inter slice without current reference pictures", i);
     }
     paint(target, pp->CurrPic.pic_order_cnt);
-    logf_("dec codec=hevc poc=%d surface=%u slices=%d refs=%d before=%d after=%d lt=%d st_rps_bits=%u", pp->CurrPic.pic_order_cnt,
-          c->target - SURFACE_BASE, slices, refs, before, after, lt, pp->st_rps_bits);
+    {
+        struct buffer *iq = find(c, VAIQMatrixBufferType, 0);
+        if (iq) {
+            char qh[2 * offsetof(VAIQMatrixBufferHEVC, va_reserved) + 1];
+            hex(qh, iq->data, offsetof(VAIQMatrixBufferHEVC, va_reserved));
+            logf_("dec codec=hevc poc=%d surface=%u slices=%d refs=%d before=%d after=%d lt=%d st_rps_bits=%u iq=%s",
+                  pp->CurrPic.pic_order_cnt, c->target - SURFACE_BASE, slices, refs, before, after, lt, pp->st_rps_bits, qh);
+        } else {
+            logf_("dec codec=hevc poc=%d surface=%u slices=%d refs=%d before=%d after=%d lt=%d st_rps_bits=%u",
+                  pp->CurrPic.pic_order_cnt, c->target - SURFACE_BASE, slices, refs, before, after, lt, pp->st_rps_bits);
+        }
+    }
     return VA_STATUS_SUCCESS;
 }
 

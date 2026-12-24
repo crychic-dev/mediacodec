@@ -156,14 +156,45 @@ func fillHEVCPictureParameters(pp *sys.PictureParameterBufferHEVC, sps *hevc.SPS
 	}
 }
 
-// fillHEVCIQMatrix copies the scaling lists in effect; both sides keep them
-// in coded (up-right diagonal) order.
+// Up-right diagonal scan orders (Rec. ITU-T H.265 6.5.3): the position in
+// raster scan order (y*N + x) of the i-th coded scaling list coefficient.
+var (
+	hevcDiagScan4x4 = [16]uint8{
+		0, 4, 1, 8, 5, 2, 12, 9, 6, 3, 13, 10, 7, 14, 11, 15,
+	}
+	hevcDiagScan8x8 = [64]uint8{
+		0, 8, 1, 16, 9, 2, 24, 17, 10, 3, 32, 25, 18, 11, 4, 40,
+		33, 26, 19, 12, 5, 48, 41, 34, 27, 20, 13, 6, 56, 49, 42, 35,
+		28, 21, 14, 7, 57, 50, 43, 36, 29, 22, 15, 58, 51, 44, 37, 30,
+		23, 59, 52, 45, 38, 31, 60, 53, 46, 39, 61, 54, 47, 62, 55, 63,
+	}
+)
+
+// fillHEVCIQMatrix writes the scaling lists in effect in raster scan order,
+// as VAIQMatrixBufferHEVC requires; hevc.ScalingList keeps them in coded
+// (up-right diagonal scan) order.
 func fillHEVCIQMatrix(iq *sys.IQMatrixBufferHEVC, lists *hevc.ScalingList) {
 	*iq = sys.IQMatrixBufferHEVC{}
-	iq.ScalingList4x4 = lists.L4
-	iq.ScalingList8x8 = lists.L8
-	iq.ScalingList16x16 = lists.L16
-	iq.ScalingList32x32 = lists.L32
+	for m := range lists.L4 {
+		for i, pos := range hevcDiagScan4x4 {
+			iq.ScalingList4x4[m][pos] = lists.L4[m][i]
+		}
+	}
+	for m := range lists.L8 {
+		for i, pos := range hevcDiagScan8x8 {
+			iq.ScalingList8x8[m][pos] = lists.L8[m][i]
+		}
+	}
+	for m := range lists.L16 {
+		for i, pos := range hevcDiagScan8x8 {
+			iq.ScalingList16x16[m][pos] = lists.L16[m][i]
+		}
+	}
+	for m := range lists.L32 {
+		for i, pos := range hevcDiagScan8x8 {
+			iq.ScalingList32x32[m][pos] = lists.L32[m][i]
+		}
+	}
 	iq.ScalingListDC16x16 = lists.DC16
 	iq.ScalingListDC32x32 = lists.DC32
 }

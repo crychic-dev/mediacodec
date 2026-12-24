@@ -184,8 +184,8 @@ const (
 // entry.
 const HEVCRefPicListUnused uint8 = 0xff
 
-// IQMatrixBufferHEVC mirrors VAIQMatrixBufferHEVC. The lists are in coded
-// (up-right diagonal scan) order.
+// IQMatrixBufferHEVC mirrors VAIQMatrixBufferHEVC. The lists are in raster
+// scan order.
 type IQMatrixBufferHEVC struct {
 	ScalingList4x4     [6][16]uint8
 	ScalingList8x8     [6][64]uint8

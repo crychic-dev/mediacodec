@@ -1,8 +1,7 @@
 package hevc
 
 // ScalingList holds scaling_list_data() (7.3.4). Every list is kept in the
-// order its coefficients are coded (the up-right diagonal scan), which is
-// also the order VAIQMatrixBufferHEVC expects.
+// order its coefficients are coded (the up-right diagonal scan).
 //
 // The 32x32 lists exist for matrixId 0 (intra) and 3 (inter) only; they are
 // stored at index 0 and 1.
@@ -86,12 +85,8 @@ func (r *reader) scalingListData(sl *ScalingList) {
 		for m := 0; m < 6; m += step {
 			coef, dc := sl.list(sizeID, m)
 			if !r.flag() { // scaling_list_pred_mode_flag
-				delta := int(r.ue()) * step // scaling_list_pred_matrix_id_delta
+				delta := int(r.ueMax("scaling_list_pred_matrix_id_delta", uint32(m/step))) * step
 				if r.err != nil {
-					return
-				}
-				if delta > m {
-					r.fail("scaling_list_pred_matrix_id_delta out of range")
 					return
 				}
 				if delta == 0 {
