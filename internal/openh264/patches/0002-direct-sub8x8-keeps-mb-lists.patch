@@ -1,0 +1,19 @@
+Spatial direct in a B_8x8 sub-macroblock cleared list flags of the whole macroblock.
+
+diff --git a/codec/decoder/core/src/mv_pred.cpp b/codec/decoder/core/src/mv_pred.cpp
+index b2d122d..89fa151 100644
+--- a/codec/decoder/core/src/mv_pred.cpp
++++ b/codec/decoder/core/src/mv_pred.cpp
+@@ -562,7 +562,11 @@ int32_t PredMvBDirectSpatial (PWelsDecoderContext pCtx, int16_t iMvp[LIST_A][2],
+     mbType &= ~MB_TYPE_L0;
+     subMbType &= ~MB_TYPE_L0;
+   }
+-  GetMbType (pCurDqLayer)[iMbXy] = mbType;
++  // A direct sub-macroblock of B_8x8 must not narrow the macroblock's list flags:
++  // other sub-macroblocks may still predict from the dropped list, and the type is
++  // later read back as the colocated macroblock type.
++  if (bSkipOrDirect)
++    GetMbType (pCurDqLayer)[iMbXy] = mbType;
+ 
+   int16_t pMvd[4] = { 0 };
+ 
