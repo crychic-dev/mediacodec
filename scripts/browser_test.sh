@@ -11,7 +11,7 @@
 #   MEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
 #
 # Needs: Chrome, Chromium or Edge (or MEDIACODEC_BROWSER; Firefox works,
-# with fewer tests passing, see REPORT_BROWSER.md), ffmpeg and
+# with fewer tests passing, see docs/video.md), ffmpeg and
 # ffprobe. Whether the codecs behind WebCodecs are hardware ones is the
 # browser's answer; a headless browser on a machine without a GPU has
 # none, and the hardware tests skip.

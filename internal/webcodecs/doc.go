@@ -82,8 +82,8 @@
 // constant-quality mode, no HEVC), and so does Safari (frames widened to
 // full range with the chroma moved up a quarter line, both of which are
 // undone to within a step, an H.264 encoder that
-// works in the "realtime" latency mode only, full-range HEVC output); the
-// REPORT_BROWSER.md lists them. Which latency mode an encoder works in
+// works in the "realtime" latency mode only, full-range HEVC output);
+// docs/video.md lists them. Which latency mode an encoder works in
 // is found out with a trial of a few frames the first time a page opens
 // one.
 package webcodecs

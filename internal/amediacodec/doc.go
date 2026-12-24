@@ -18,6 +18,6 @@
 // Whether a codec is hardware is decided from its name
 // (AMediaCodec_getName): "c2.android." and "OMX.google." are the framework's
 // software codecs, as is any name containing ".sw.". The backend refuses
-// those unless AllowSoftware is set. See REPORT_ANDROID.md for the
-// devices it has run on.
+// those unless AllowSoftware is set. See the capability matrix in
+// README.md for its test status.
 package amediacodec

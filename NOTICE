@@ -1,5 +1,5 @@
 mediacodec is a fork of hwmediacodec, https://github.com/shibukawa/hwmediacodec,
-licensed under the Apache License, Version 2.0 (see FORK.md).
+licensed under the Apache License, Version 2.0 (see docs/maintenance.md).
 
 Parts of package picture are ported from NSGo,
 https://github.com/nsgo-dev/nsgo, Copyright 2026 ONEO <https://oneo.me>,
