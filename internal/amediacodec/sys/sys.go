@@ -51,8 +51,9 @@ var (
 )
 
 var (
-	loadOnce sync.Once
-	loadErr  error
+	DeviceAPILevel int32
+	loadOnce       sync.Once
+	loadErr        error
 )
 
 // Load opens libmediandk.so and binds every symbol. It is safe to call
@@ -83,6 +84,12 @@ func load() error {
 	h, err := purego.Dlopen("libmediandk.so", purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
 		return fmt.Errorf("mediacodec: dlopen libmediandk.so: %w", err)
+	}
+	// Bionic exports this function from API 29. On API 28 it was inline only.
+	if addr, err := purego.Dlsym(h, "android_get_device_api_level"); err == nil {
+		var level func() int32
+		purego.RegisterFunc(&level, addr)
+		DeviceAPILevel = level()
 	}
 	b := &binder{handle: h}
 	b.fn(&AMediaCodec_createDecoderByType, "AMediaCodec_createDecoderByType")

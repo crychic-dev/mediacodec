@@ -11,9 +11,9 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/vpx"
-	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 )
 
 type encoder struct {
@@ -168,15 +168,7 @@ func (e *encoder) format(colorFormat int32) (uintptr, error) {
 		sys.AMediaFormat_setInt32(f, sys.KeyProfile, profile)
 		sys.AMediaFormat_setInt32(f, sys.KeyLevel, level)
 	}
-	if cfg.LowLatency {
-		sys.AMediaFormat_setInt32(f, sys.KeyLatency, 1)
-		sys.AMediaFormat_setInt32(f, sys.KeyLowLatency, 1)
-	}
-	if cfg.BFrames && !cfg.LowLatency {
-		sys.AMediaFormat_setInt32(f, sys.KeyMaxBFrames, 1)
-	} else {
-		sys.AMediaFormat_setInt32(f, sys.KeyMaxBFrames, 0)
-	}
+	e.setLatency(f, sys.DeviceAPILevel)
 	if cfg.BT709 {
 		sys.AMediaFormat_setInt32(f, sys.KeyColorStandard, sys.ColorStandardBT709)
 		sys.AMediaFormat_setInt32(f, sys.KeyColorRange, sys.ColorRangeLimited)
@@ -187,6 +179,19 @@ func (e *encoder) format(colorFormat int32) (uintptr, error) {
 	// emulator's c2.android.avc.encoder does), and the parameter sets are
 	// prepended from Go anyway.
 	return f, nil
+}
+
+func (e *encoder) setLatency(f uintptr, api int32) {
+	cfg := &e.cfg
+	if cfg.LowLatency && api >= 30 {
+		sys.AMediaFormat_setInt32(f, sys.KeyLatency, 1)
+		sys.AMediaFormat_setInt32(f, sys.KeyLowLatency, 1)
+	}
+	if cfg.BFrames && !cfg.LowLatency {
+		sys.AMediaFormat_setInt32(f, sys.KeyMaxBFrames, 1)
+	} else {
+		sys.AMediaFormat_setInt32(f, sys.KeyMaxBFrames, 0)
+	}
 }
 
 // readInputFormat learns the layout of the input buffers from the codec's
