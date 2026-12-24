@@ -42,6 +42,16 @@ var (
 	getMinimumStride       func(decoder uintptr) uintptr
 	decodeImage            func(decoder uintptr, pixels unsafe.Pointer, stride, size uintptr) int32
 	androidBitmapCompress  func(info *bitmapInfo, dataspace int32, pixels unsafe.Pointer, format, quality int32, userContext, fn uintptr) int32
+
+	// Animation, from Android 12 (API 31).
+	isAnimated        func(decoder uintptr) bool
+	getRepeatCount    func(decoder uintptr) int32
+	advanceFrame      func(decoder uintptr) int32
+	rewind            func(decoder uintptr) int32
+	frameInfoCreate   func() uintptr
+	frameInfoDelete   func(info uintptr)
+	getFrameInfo      func(decoder, info uintptr) int32
+	frameInfoDuration func(info uintptr) int64
 )
 
 const (
@@ -89,8 +99,30 @@ var load = sync.OnceValue(func() error {
 	fn(&getMinimumStride, "AImageDecoder_getMinimumStride")
 	fn(&decodeImage, "AImageDecoder_decodeImage")
 	fn(&androidBitmapCompress, "AndroidBitmap_compress")
-	return missing
+	if missing != nil {
+		return missing
+	}
+	animates = true
+	optional := func(fptr any, name string) {
+		if addr, err := purego.Dlsym(h, name); err == nil {
+			purego.RegisterFunc(fptr, addr)
+		} else {
+			animates = false
+		}
+	}
+	optional(&isAnimated, "AImageDecoder_isAnimated")
+	optional(&getRepeatCount, "AImageDecoder_getRepeatCount")
+	optional(&advanceFrame, "AImageDecoder_advanceFrame")
+	optional(&rewind, "AImageDecoder_rewind")
+	optional(&frameInfoCreate, "AImageDecoderFrameInfo_create")
+	optional(&frameInfoDelete, "AImageDecoderFrameInfo_delete")
+	optional(&getFrameInfo, "AImageDecoder_getFrameInfo")
+	optional(&frameInfoDuration, "AImageDecoderFrameInfo_getDuration")
+	return nil
 })
+
+// animates is whether libjnigraphics.so has the animation functions.
+var animates bool
 
 // readable are the formats AImageDecoder reads on every Android release
 // that has it. AVIF (Android 12) is left to the Go backend: whether
@@ -131,40 +163,77 @@ func decoderError(op string, code int32) error {
 
 // withDecoder runs fn with a decoder of src and its upright size.
 func withDecoder(src *core.Source, fn func(decoder uintptr, w, h int) error) error {
-	if err := load(); err != nil {
+	decoder, w, h, free, err := openDecoder(src)
+	if err != nil {
 		return err
 	}
-	var decoder uintptr
+	defer free()
+	return fn(decoder, w, h)
+}
+
+// openDecoder returns a decoder of src, its upright size, and the
+// function that deletes it and frees what it reads.
+func openDecoder(src *core.Source) (decoder uintptr, w, h int, free func(), err error) {
+	if err := load(); err != nil {
+		return 0, 0, 0, nil, err
+	}
 	var code int32
 	if src.Path != "" {
 		// The decoder reads the descriptor; it stays ours to close.
 		f, err := os.Open(src.Path)
 		if err != nil {
-			return err
+			return 0, 0, 0, nil, err
 		}
-		defer f.Close()
 		code = createFromFd(int32(f.Fd()), &decoder)
+		free = func() { f.Close() }
 	} else {
 		data, _ := src.Bytes()
 		if len(data) == 0 {
-			return fmt.Errorf("aimagedecoder: no data: %w", image.ErrFormat)
+			return 0, 0, 0, nil, fmt.Errorf("aimagedecoder: no data: %w", image.ErrFormat)
 		}
 		// The decoder reads the buffer until it is deleted.
-		var pin runtime.Pinner
+		pin := new(runtime.Pinner)
 		pin.Pin(&data[0])
-		defer pin.Unpin()
 		code = createFromBuffer(unsafe.Pointer(&data[0]), uintptr(len(data)), &decoder)
+		free = pin.Unpin
 	}
 	if code != decoderSuccess || decoder == 0 {
-		return decoderError("open the picture", code)
+		free()
+		return 0, 0, 0, nil, decoderError("open the picture", code)
 	}
-	defer deleteDecoder(decoder)
+	release := free
+	free = func() {
+		deleteDecoder(decoder)
+		release()
+	}
 	header := getHeaderInfo(decoder)
-	w, h := int(headerWidth(header)), int(headerHeight(header))
+	w, h = int(headerWidth(header)), int(headerHeight(header))
 	if w <= 0 || h <= 0 {
-		return fmt.Errorf("aimagedecoder: the picture has no pixels: %w", image.ErrFormat)
+		free()
+		return 0, 0, 0, nil, fmt.Errorf("aimagedecoder: the picture has no pixels: %w", image.ErrFormat)
 	}
-	return fn(decoder, w, h)
+	return decoder, w, h, free, nil
+}
+
+// configure asks decoder for premultiplied sRGB RGBA of a w x h picture
+// at the size r allows, and returns that size.
+func configure(decoder uintptr, w, h int, r core.Request) (tw, th int, err error) {
+	if code := setAndroidBitmapFormat(decoder, formatRGBA8888); code != decoderSuccess {
+		return 0, 0, decoderError("choose RGBA", code)
+	}
+	if code := setUnpremultiplied(decoder, false); code != decoderSuccess {
+		return 0, 0, decoderError("choose premultiplied alpha", code)
+	}
+	if code := setDataSpace(decoder, dataSpaceSRGB); code != decoderSuccess {
+		return 0, 0, decoderError("choose sRGB", code)
+	}
+	tw, th = r.Size(w, h)
+	if tw != w || th != h {
+		if code := setTargetSize(decoder, int32(tw), int32(th)); code != decoderSuccess {
+			return 0, 0, decoderError("scale", code)
+		}
+	}
+	return tw, th, nil
 }
 
 // Probe implements core.Backend.
@@ -185,20 +254,9 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (ou
 		if err := r.Check(w, h); err != nil {
 			return err
 		}
-		if code := setAndroidBitmapFormat(decoder, formatRGBA8888); code != decoderSuccess {
-			return decoderError("choose RGBA", code)
-		}
-		if code := setUnpremultiplied(decoder, false); code != decoderSuccess {
-			return decoderError("choose premultiplied alpha", code)
-		}
-		if code := setDataSpace(decoder, dataSpaceSRGB); code != decoderSuccess {
-			return decoderError("choose sRGB", code)
-		}
-		tw, th := r.Size(w, h)
-		if tw != w || th != h {
-			if code := setTargetSize(decoder, int32(tw), int32(th)); code != decoderSuccess {
-				return decoderError("scale", code)
-			}
+		tw, th, err := configure(decoder, w, h, r)
+		if err != nil {
+			return err
 		}
 		img := image.NewRGBA(image.Rect(0, 0, tw, th))
 		stride := max(int(getMinimumStride(decoder)), img.Stride)
