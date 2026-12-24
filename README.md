@@ -20,27 +20,43 @@ Desktop builds need no cgo.
 
 ✅ verified on real hardware · 🧪 tested only through simulation (fake VA driver, qemu, headless browser) · ⚠️ compiled and unit-tested only · — not available
 
-### Video
-
-Each cell is decode / encode.
+### Video decode
 
 | Backend | Platform | H.264 | HEVC | AV1 | VP8 | VP9 |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
-| VideoToolbox | macOS | ✅ / ✅ | ✅ / ✅ | ✅ [1] / — | — / — | ⚠️ [2] / — |
-| VideoToolbox | iOS 15+ | ✅ / ✅ | ✅ / ✅ | ⚠️ [1] / — | — / — | ⚠️ [2] / — |
-| MediaCodec | Android 9+ | ✅ / ✅ | ✅ / ✅ | ⚠️ / — | ⚠️ / ⚠️ | ⚠️ / ⚠️ |
-| VA-API | Linux, AMD | ✅ / ✅ | ✅ / ✅ | ✅ [1] / ✅ [3] | 🧪 / — | ✅ / 🧪 |
-| VA-API | Linux, Intel | 🧪 / 🧪 | 🧪 / 🧪 | 🧪 / ⚠️ | 🧪 / — | 🧪 / 🧪 |
-| Intel VPL | Linux | ⚠️ / ⚠️ | ⚠️ / ⚠️ | ⚠️ / — | ⚠️ / — | ⚠️ / ⚠️ |
-| NVDEC, NVENC | Linux | ⚠️ / ⚠️ | ⚠️ / ⚠️ | ⚠️ / — | ⚠️ / — | ⚠️ / — |
-| NVDEC, NVENC | Windows amd64 | ✅ / ✅ | ✅ / ✅ | ⚠️ / — | ⚠️ / — | ⚠️ / — |
-| Media Foundation | Windows amd64 | ✅ / ✅ | ✅ [4] / ✅ | ✅ [4] / — | ⚠️ [4] / ⚠️ | ⚠️ [4] / ⚠️ |
-| Media Foundation | Windows arm64 | ⚠️ / ⚠️ | ⚠️ / ⚠️ | ⚠️ / — | ⚠️ / ⚠️ | ⚠️ / ⚠️ |
-| WebCodecs | Chrome | ✅ / ✅ | ✅ / ✅ | ✅ / — | 🧪 / 🧪 | 🧪 / 🧪 |
-| WebCodecs | Safari | ✅ / ✅ | ✅ / ✅ | ✅ [5] / — | ⚠️ / ⚠️ | ⚠️ / ⚠️ |
-| WebCodecs | Firefox | ✅ / ✅ | ⚠️ [6] / — | ⚠️ / — | 🧪 / 🧪 | 🧪 / 🧪 |
-| openh264, libde265, dav1d | amd64, arm64 [7] | ✅ / — | ✅ / — | ✅ / — | — / — | — / — |
-| govpx | every target | — / — | — / — | — / — | ✅ / ✅ | ✅ / ✅ |
+| VideoToolbox | macOS | ✅ | ✅ | ✅ [1] | — | ⚠️ [2] |
+| VideoToolbox | iOS 15+ | ✅ | ✅ | ⚠️ [1] | — | ⚠️ [2] |
+| MediaCodec | Android 9+ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
+| VA-API | Linux, AMD | ✅ | ✅ | ✅ [1] | 🧪 | ✅ |
+| VA-API | Linux, Intel | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| Intel VPL | Linux | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| NVDEC | Linux | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| NVDEC | Windows amd64 | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
+| Media Foundation | Windows amd64 | ✅ | ✅ [4] | ✅ [4] | ⚠️ [4] | ⚠️ [4] |
+| Media Foundation | Windows arm64 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| WebCodecs | Chrome | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| WebCodecs | Safari | ✅ | ✅ | ✅ [5] | ⚠️ | ⚠️ |
+| WebCodecs | Firefox | ✅ | ⚠️ [6] | ⚠️ | 🧪 | 🧪 |
+| openh264, libde265, dav1d | amd64, arm64 [7] | ✅ | ✅ | ✅ | — | — |
+| govpx | every target | — | — | — | ✅ | ✅ |
+
+### Video encode
+
+| Backend | Platform | H.264 | HEVC | AV1 | VP8 | VP9 |
+| --- | --- | :-: | :-: | :-: | :-: | :-: |
+| VideoToolbox | macOS, iOS 15+ | ✅ | ✅ | — | — | — |
+| MediaCodec | Android 9+ | ✅ | ✅ | — | ⚠️ | ⚠️ |
+| VA-API | Linux, AMD | ✅ | ✅ | ✅ [3] | — | 🧪 |
+| VA-API | Linux, Intel | 🧪 | 🧪 | ⚠️ | — | 🧪 |
+| Intel VPL | Linux | ⚠️ | ⚠️ | — | — | ⚠️ |
+| NVENC | Linux | ⚠️ | ⚠️ | — | — | — |
+| NVENC | Windows amd64 | ✅ | ✅ | — | — | — |
+| Media Foundation | Windows amd64 | ✅ | ✅ | — | ⚠️ | ⚠️ |
+| Media Foundation | Windows arm64 | ⚠️ | ⚠️ | — | ⚠️ | ⚠️ |
+| WebCodecs | Chrome | ✅ | ✅ | — | 🧪 | 🧪 |
+| WebCodecs | Safari | ✅ | ✅ | — | ⚠️ | ⚠️ |
+| WebCodecs | Firefox | ✅ | — | — | 🧪 | 🧪 |
+| govpx | every target | — | — | — | ✅ | ✅ |
 
 ### Audio
 
