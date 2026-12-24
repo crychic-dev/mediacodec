@@ -37,13 +37,13 @@ It includes code of these projects, under their own licenses:
 - musl (https://musl.libc.org), Copyright Rich Felker and others, MIT,
   internal/dav1d/COPYRIGHT.musl: the string and math functions of goasm's
   libc, compiled into all three generated decoders.
-- go-mp3 v0.3.4 (https://github.com/hajimehoshi/go-mp3), Copyright 2017
-  Hajime Hoshi and the go-mp3 authors, Apache-2.0,
-  audiocodec/internal/gomp3/internal/LICENSE: its decoder, changed as
-  docs/maintenance.md lists, is audiocodec/internal/gomp3/internal.
-- vorbis v1.0.2 (https://github.com/jfreymuth/vorbis), Copyright (c) 2016
-  Johann Freymuth, MIT, audiocodec/internal/govorbis/internal/vorbis/LICENSE:
-  the decoder, with one fix, is audiocodec/internal/govorbis/internal/vorbis.
+- go-mp3 (https://github.com/crychic-dev/go-mp3, forked from
+  https://github.com/hajimehoshi/go-mp3 v0.3.4), Copyright 2017 Hajime Hoshi
+  and the go-mp3 authors, Apache-2.0: imported as a Go module by
+  audiocodec/internal/gomp3.
+- vorbis (https://github.com/crychic-dev/vorbis, forked from
+  https://github.com/jfreymuth/vorbis v1.0.2), Copyright (c) 2016 Johann
+  Freymuth, MIT: imported as a Go module by audiocodec/internal/govorbis.
 - goasm (github.com/crychic-dev/goasm), Copyright The liustack/sqlite
   Authors and the crychic-dev contributors, MIT, internal/goasm/LICENSE:
   internal/goasm/host is a copy of its host runtime. The dav1d, OpenH264

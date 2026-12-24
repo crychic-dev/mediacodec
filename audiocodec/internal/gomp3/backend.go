@@ -1,11 +1,5 @@
-// Package gomp3 decodes MP3 in Go. The decoder is that of
-// github.com/hajimehoshi/go-mp3 v0.3.4 (Apache-2.0), a port of PDMP3,
-// copied into internal/ and changed: MPEG-2.5, MPEG-2 intensity stereo,
-// intensity stereo that takes the right channel's positions and fills the
-// right channel, stereo processing in band order before the reordering of
-// short blocks, the scale factors of MPEG-2 mixed blocks, the 8 kHz
-// region boundaries, a frame whose bit reservoir is missing decoding to
-// silence, and float output of the stream's own channels. It runs
+// Package gomp3 decodes MP3 in Go using github.com/crychic-dev/go-mp3
+// (a fork of github.com/hajimehoshi/go-mp3 v0.3.4, Apache-2.0). It runs
 // everywhere the module builds and comes after the platform's MP3
 // decoders in the selection.
 package gomp3
@@ -13,11 +7,10 @@ package gomp3
 import (
 	"context"
 	"fmt"
-	"io"
 
+	mp3 "github.com/crychic-dev/go-mp3"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/gomp3/internal/frame"
 )
 
 // Name is the backend identifier reported in Capability.Backend.
@@ -62,9 +55,7 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 }
 
 type decoder struct {
-	// prev is the frame before, whose bit reservoir, overlap and
-	// synthesis state the next one continues.
-	prev *frame.Frame
+	dec mp3.FrameDecoder
 	// channels is the channel count of the output: the format's, else
 	// that of the first frame.
 	channels int
@@ -73,28 +64,21 @@ type decoder struct {
 // Decode implements audioutil.PacketDecoder. The first frames after a
 // Reset whose main data begins in the frames before decode to silence.
 func (d *decoder) Decode(data []byte) (*codec.AudioFrame, error) {
-	fr, _, err := frame.Read(&source{b: data}, 0, d.prev)
-	if err != nil {
-		d.prev = nil
-		return nil, fmt.Errorf("%v: %w", err, codec.ErrInvalidData)
-	}
-	d.prev = fr
-	rate, err := fr.SamplingFrequency()
+	pcm, rate, ch, err := d.dec.DecodeFrame(data)
 	if err != nil {
 		return nil, fmt.Errorf("%v: %w", err, codec.ErrInvalidData)
 	}
-	pcm := fr.Decode()
 	if d.channels == 0 {
-		d.channels = fr.Channels()
+		d.channels = ch
 	}
 	switch {
-	case fr.Channels() == 1 && d.channels == 2:
+	case ch == 1 && d.channels == 2:
 		up := make([]float32, 2*len(pcm))
 		for i, v := range pcm {
 			up[2*i], up[2*i+1] = v, v
 		}
 		pcm = up
-	case fr.Channels() == 2 && d.channels == 1:
+	case ch == 2 && d.channels == 1:
 		for i := range len(pcm) / 2 {
 			pcm[i] = (pcm[2*i] + pcm[2*i+1]) / 2
 		}
@@ -104,16 +88,4 @@ func (d *decoder) Decode(data []byte) (*codec.AudioFrame, error) {
 }
 
 // Reset implements audioutil.PacketDecoder.
-func (d *decoder) Reset() { d.prev = nil }
-
-// source hands the decoder the bytes of one packet.
-type source struct{ b []byte }
-
-func (s *source) ReadFull(p []byte) (int, error) {
-	n := copy(p, s.b)
-	s.b = s.b[n:]
-	if n < len(p) {
-		return n, io.EOF
-	}
-	return n, nil
-}
+func (d *decoder) Reset() { d.dec.Reset() }

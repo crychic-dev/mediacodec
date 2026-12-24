@@ -1,9 +1,14 @@
 github.com/Eyevinn/mp4ff v0.59.0 h1:FkuG2kEuLCdWw561mRRuIic7ehTH24Oy1OJ1t6AFyAs=
 github.com/Eyevinn/mp4ff v0.59.0/go.mod h1:3EZTsioPJ4xTLZEBBkVWoyd7UHnGp4vzwoEJ7lmr3CQ=
+github.com/crychic-dev/go-mp3 v0.3.5-0.20261224123049-dfc5f9804e91 h1:Izw8wUbQVWgkgByKuSt1nGHHXqje2VJZ8R+dOftB4ks=
+github.com/crychic-dev/go-mp3 v0.3.5-0.20261224123049-dfc5f9804e91/go.mod h1:i37PsDdt7IUmBGkZYrIdDdaZGv2YdHkhnz2eYygO8XU=
+github.com/crychic-dev/vorbis v1.0.3-0.20261224122708-2db5c4edf6cb h1:ICLeHhXGhhSl9cb7SK0vKn7J0OK+1JdBz9q6+KA5wt4=
+github.com/crychic-dev/vorbis v1.0.3-0.20261224122708-2db5c4edf6cb/go.mod h1:ZW/GE1+LSGuYzb4HrZ36m0QHyfluMK+hPnjRCELN/tE=
 github.com/ebitengine/purego v0.11.1 h1:2zpWRSQNVKN4eKsKO9eM1ILDgWfYMY9GwqRmK6XeQ/0=
 github.com/ebitengine/purego v0.11.1/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/go-test/deep v1.1.0 h1:WOcxcdHcvdgThNXjw0t76K42FXTU7HpNQWHpA2HHNlg=
 github.com/go-test/deep v1.1.0/go.mod h1:5C2ZWiW0ErCdrYzpqxLbTX7MG14M9iiw8DgHncVwcsE=
+github.com/hajimehoshi/oto/v2 v2.3.1/go.mod h1:seWLbgHH7AyUMYKfKYT9pg7PhUu9/SisyJvNTT+ASQo=
 github.com/icza/bitio v1.1.0 h1:ysX4vtldjdi3Ygai5m1cWy4oLkhWTAi+SyO6HC8L9T0=
 github.com/icza/bitio v1.1.0/go.mod h1:0jGnlLAx8MKMr9VGnn/4YrvZiprkvBelsVIbA9Jjr9A=
 github.com/icza/mighty v0.0.0-20180919140131-cfd07d671de6 h1:8UsGZ2rr2ksmEru6lToqnXgA8Mz1DP11X4zSJ159C3k=
@@ -20,5 +25,6 @@ github.com/thesyncim/govpx v0.5.3 h1:Sgcll8nRueKIVrXDh0Pp8wixp8NJCwHJl6W9wJUJth8
 github.com/thesyncim/govpx v0.5.3/go.mod h1:ive9Rszl/n2QsDYJml2tvfx7FF1AZDrKQ57wycUQhno=
 golang.org/x/image v0.49.0 h1:Qtqdy1fMtVp/Lg1555q6Xv/m6KmImY62ehi5b+qsbxI=
 golang.org/x/image v0.49.0/go.mod h1:Z/n6QWDp5NMaE+pq/cGnoSYXTDNMrrvXbw32qa2azgM=
+golang.org/x/sys v0.0.0-20220712014510-0a85c31ab51e/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
 golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

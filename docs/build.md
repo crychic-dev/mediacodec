@@ -41,8 +41,8 @@ Run `go vet -asmdecl=false ./...`. The asmdecl check does not know goasm's calli
 | musl (in the generated decoders) | MIT | `internal/dav1d/COPYRIGHT.musl` |
 | goasm host runtime | MIT | `internal/goasm/LICENSE` |
 | govpx, gopus | BSD-3-Clause | Go modules |
-| go-mp3 v0.3.4 (copied, changed) | Apache-2.0 | `audiocodec/internal/gomp3/internal/LICENSE` |
-| jfreymuth/vorbis v1.0.2 (copied, changed) | MIT | `audiocodec/internal/govorbis/internal/vorbis/LICENSE` |
+| crychic-dev/go-mp3 (fork of hajimehoshi/go-mp3 v0.3.4) | Apache-2.0 | Go module |
+| crychic-dev/vorbis (fork of jfreymuth/vorbis v1.0.2) | MIT | Go module |
 | mewkiz/flac, mewkiz/pkg, mewpkg/term | Unlicense | Go modules |
 | icza/bitio (in mewkiz/flac) | Apache-2.0 | Go module |
 

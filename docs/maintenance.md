@@ -28,16 +28,14 @@ The generated files under `internal/dav1d/cdav1d`, `internal/openh264/copenh264`
 - `internal/goasm/host` must equal goasm's `host/`; the scripts check or copy it.
 - `GEN_JOBS` sets parallelism (default 8).
 
-## Copied decoders
+## Forked decoders
 
-Two Go decoders are copied into the module because they needed fixes. The first commit of each copy changes only import paths and what `go vet` reports; `git log -p` on the directory shows every change since.
+Two Go decoders are maintained as forks under `crychic-dev` (branch `crychic`) and imported as Go modules:
 
-| Copy | Source | Changes |
+| Fork | Upstream | Changes |
 | --- | --- | --- |
-| `audiocodec/internal/gomp3/internal` | go-mp3 v0.3.4, `internal/` | MPEG-2.5 bands and rates; intensity stereo from the right channel's positions into both channels, MPEG-2 intensity scale factors and ratios; stereo processing before the short-block reorder, as ffmpeg does; MPEG-2 mixed-block scale factors; 8 kHz short-block region; a frame whose bit reservoir is missing decodes to silence; float output in the stream's channels |
-| `audiocodec/internal/govorbis/internal/vorbis` | jfreymuth/vorbis v1.0.2 | A floor without partitions reads no class, which 5.1 streams (their LFE floor) need |
-
-To move a copy, compare the new upstream release with the copy's first commit and carry the changes over. The vorbis fix is not in upstream `master` (2026-03-30).
+| [crychic-dev/go-mp3](https://github.com/crychic-dev/go-mp3) | hajimehoshi/go-mp3 v0.3.4 | MPEG-2.5 bands and rates; intensity stereo from the right channel's positions into both channels, MPEG-2 intensity scale factors and ratios; stereo processing before the short-block reorder, as ffmpeg does; MPEG-2 mixed-block scale factors; 8 kHz short-block region; a frame whose bit reservoir is missing decodes to silence; `FrameDecoder` with float32 output in the stream's channels |
+| [crychic-dev/vorbis](https://github.com/crychic-dev/vorbis) | jfreymuth/vorbis v1.0.2 | A floor without partitions reads no class, which 5.1 streams (their LFE floor) need; `go vet` self-assignment cleanup |
 
 ## Patches
 

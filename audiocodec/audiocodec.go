@@ -12,9 +12,9 @@
 //   - Android: the NDK MediaCodec framework codecs
 //   - browsers (GOOS=js): WebCodecs AudioDecoder and AudioEncoder
 //   - everywhere, after those: codecs in Go, Opus
-//     (github.com/thesyncim/gopus), MP3 (from github.com/hajimehoshi/go-mp3),
-//     FLAC (github.com/mewkiz/flac), Vorbis (from
-//     github.com/jfreymuth/vorbis) and PCM
+//     (github.com/thesyncim/gopus), MP3 (github.com/crychic-dev/go-mp3),
+//     FLAC (github.com/mewkiz/flac), Vorbis
+//     (github.com/crychic-dev/vorbis) and PCM
 //
 // The native libraries are loaded at run time (github.com/ebitengine/purego,
 // golang.org/x/sys on Windows); without them only the Go codecs are left,

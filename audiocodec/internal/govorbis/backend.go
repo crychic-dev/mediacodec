@@ -1,9 +1,7 @@
-// Package govorbis decodes Vorbis in Go. The decoder is
-// github.com/jfreymuth/vorbis v1.0.2 (MIT), copied into internal/vorbis
-// with one fix: a floor without partitions, which the LFE channel of 5.1
-// streams has, reads no class (upstream reads one and loses its place in
-// the setup header). It runs everywhere the module builds and comes after
-// the platform's Vorbis decoders in the selection.
+// Package govorbis decodes Vorbis in Go using github.com/crychic-dev/vorbis
+// (a fork of github.com/jfreymuth/vorbis v1.0.2, MIT). It runs everywhere
+// the module builds and comes after the platform's Vorbis decoders in the
+// selection.
 package govorbis
 
 import (
@@ -12,7 +10,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/govorbis/internal/vorbis"
+	"github.com/crychic-dev/vorbis"
 )
 
 // Name is the backend identifier reported in Capability.Backend.
