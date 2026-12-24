@@ -46,6 +46,9 @@ type decoder struct {
 	// CPU-readable copy target for decoder textures, recreated on size change.
 	staging     *sys.ID3D11Texture2D
 	stagingDesc sys.D3D11_TEXTURE2D_DESC
+	// textures is the pool of shared textures of Native frames
+	// (codec.NativeD3D11); nil when frames are copied to CPU memory.
+	textures *texturePool
 
 	params *paramSets
 	// AV1: the current sequence header, parsed and as an OBU. A key frame
@@ -598,6 +601,9 @@ func (d *decoder) readTexture(dxgi *sys.IMFDXGIBuffer, pts int64) (*codec.Frame,
 	dxgi.GetSubresourceIndex(&sub)
 	var desc sys.D3D11_TEXTURE2D_DESC
 	tex.GetDesc(&desc)
+	if d.textures != nil && (desc.Format == sys.DXGI_FORMAT_NV12 || desc.Format == sys.DXGI_FORMAT_P010) {
+		return d.nativeFrame(tex, sub, desc, pts)
+	}
 	if desc.Format != sys.DXGI_FORMAT_NV12 {
 		return nil, &codec.BackendError{Backend: Name, Op: "read frame", Status: int64(desc.Format), Message: "decoder produced a texture that is not NV12 (10-bit content is not supported yet)"}
 	}
@@ -651,6 +657,9 @@ func (d *decoder) ensureStaging(desc sys.D3D11_TEXTURE2D_DESC) error {
 // read2D copies a system-memory 2D buffer (used when a transform does not
 // hand out textures). The allocated height is derived from the buffer size.
 func (d *decoder) read2D(b2 *sys.IMF2DBuffer2, pts int64) (*codec.Frame, error) {
+	if d.textures != nil {
+		return nil, &codec.BackendError{Backend: Name, Op: "read frame", Message: "the transform returned a picture in system memory, which cannot become a Native frame"}
+	}
 	var scan0, start *byte
 	var pitch int32
 	var length uint32
@@ -757,9 +766,16 @@ func (d *decoder) Close() error {
 		d.staging.Release()
 		d.staging = nil
 	}
+	for _, f := range d.pending {
+		f.Release()
+	}
+	if d.textures != nil {
+		d.textures.close()
+	}
 	d.dev.release()
 	d.dev = nil
-	// Frames already returned are Go memory and stay valid.
+	// Frames already returned stay valid: CPU frames are Go memory, and
+	// the shared textures of Native frames hold their device.
 	d.pending = nil
 	return nil
 }

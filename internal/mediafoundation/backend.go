@@ -29,7 +29,11 @@ func (Backend) Name() string { return Name }
 // Backend implements codec.Decoder. The decoder transforms always run on
 // Direct3D 11.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.name}
+	info := codec.BackendInfo{Name: Name, Hardware: true, Device: d.name}
+	if d.textures != nil {
+		info.Native = codec.NativeD3D11
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.
@@ -349,7 +353,8 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 	if !ok {
 		return nil, unsupported(cfg.Codec, "only h264, hevc, av1, vp8 and vp9 decoding are implemented")
 	}
-	if cfg.OutputFormat != codec.NV12 {
+	native := cfg.AcceptsNative(codec.NativeD3D11)
+	if !native && cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not supported; use NV12")
 	}
 	if err := sys.Load(); err != nil {
@@ -384,6 +389,9 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		return nil, err
 	}
 	d := newDecoder(cfg, info, dev, t, name)
+	if native {
+		d.textures = &texturePool{}
+	}
 	if cfg.Codec != codec.H264 && cfg.Codec != codec.HEVC {
 		// The AV1, VP8 and VP9 decoders want the frame size in their
 		// input type, which is known once the first sequence header or
