@@ -581,15 +581,7 @@ func TestDecodeHEVCCodingTools(t *testing.T) {
 			want := testutil.ReferenceNV12(t, path, mediacodec.HEVC, tc.w, tc.h)
 			dec := newDecoderOrSkip(t, mediacodec.HEVC)
 			defer dec.Close()
-			data := testutil.ReadFile(t, path)
-			if tc.name == "slices" && dec.Backend().Name == "libde265" {
-				err := dec.Send(t.Context(), mediacodec.Packet{Data: splitStream(t, mediacodec.HEVC, data)[0]})
-				if !errors.Is(err, mediacodec.ErrUnsupported) {
-					t.Fatalf("multiple slices: %v", err)
-				}
-				return
-			}
-			got, sizes := decodeAll(t, dec, mediacodec.HEVC, data)
+			got, sizes := decodeAll(t, dec, mediacodec.HEVC, testutil.ReadFile(t, path))
 			for i, sz := range sizes {
 				if sz != [2]int{tc.w, tc.h} {
 					t.Fatalf("frame %d size %v, want %dx%d", i, sz, tc.w, tc.h)

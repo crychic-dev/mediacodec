@@ -1435,7 +1435,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	MOVD a1+8(FP), R21
 	PCALIGN $16
 	WORD $0xf94002b8
-	WORD $0xb94012af
+	WORD $0xb94012ad
 	WORD $0x5280030a
 	WORD $0xb9400ab0
 	WORD $0xb9801aa7
@@ -1444,70 +1444,73 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf9407305
 	WORD $0x531f78eb
 	WORD $0xb900f7e8
-	WORD $0x1b0f4108
+	WORD $0x1b0d4108
 	WORD $0x9b2a1508
-	WORD $0xaa0803ed
-	WORD $0x38404da9
+	WORD $0xaa0803ee
+	WORD $0x38404dc9
 	WORD $0x1acb2529
 	WORD $0x7200052c
-	WORD $0x54006300
+	WORD $0x54006380
 	WORD $0xf9401ab1
 	WORD $0xf9406319
 	WORD $0x52883289
-	WORD $0xf900abed
-	WORD $0xb94022ae
+	WORD $0xb94022af
 	WORD $0x710000ff
+	WORD $0x52883013
 	WORD $0xf900b7f1
 	WORD $0xa94386b1
 	WORD $0x8b090329
-	WORD $0xb9402aad
-	WORD $0x52883013
+	WORD $0xf900abee
+	WORD $0xb9402aae
 	WORD $0x29405937
 	WORD $0xf900bff1
 	WORD $0x52883111
 	WORD $0xf94026a4
 	WORD $0x9a910271
-	WORD $0x1b107dc0
-	WORD $0x52800595
-	WORD $0x510006f0
+	WORD $0x52800515
+	WORD $0x1b0d7dc2
+	WORD $0xb8716b23
+	WORD $0x510006f1
+	WORD $0x1b107df7
+	WORD $0x52800610
 	WORD $0x510006d3
-	WORD $0xb8716b37
-	WORD $0x1b0f7da2
-	WORD $0x5280060f
-	WORD $0x52800511
 	WORD $0x52800696
-	WORD $0x9a8f022f
-	WORD $0x39405903
-	WORD $0x9a9602b1
-	WORD $0x12800015
-	WORD $0xb86f6b06
-	WORD $0x1ad722af
-	WORD $0xaa1703f5
-	WORD $0x1a9003f7
+	WORD $0x9a9002b0
+	WORD $0x52800595
+	WORD $0x1a9103e0
+	WORD $0xb8706b06
 	WORD $0x1a9303f0
-	WORD $0xb8716b16
-	WORD $0xaa0203f3
+	WORD $0x9a9602ad
 	WORD $0xb9010ff0
-	WORD $0x0b0e0010
-	WORD $0x4b0000d1
+	WORD $0x0b0f02f0
+	WORD $0xb86d6b15
+	WORD $0x1280000d
+	WORD $0xaa0203f3
+	WORD $0x4b1700d1
 	WORD $0x6b06021f
-	WORD $0x0b0d0270
-	WORD $0xb9011bf6
-	WORD $0x1a8ec22e
-	WORD $0x6b16021f
-	WORD $0x52844402
-	WORD $0xf900afee
-	WORD $0x4b1302ce
-	WORD $0x2a2f03f6
-	WORD $0x1a8dc1cd
+	WORD $0x1ac321ad
+	WORD $0x0b0e0270
+	WORD $0x1a8fc22f
+	WORD $0xf900a7e3
+	WORD $0x6b15021f
+	WORD $0xf900afef
+	WORD $0x4b1302af
+	WORD $0x39405903
+	WORD $0x1a8ec1ee
 	WORD $0x7100099f
-	WORD $0xf900b3ed
-	WORD $0x54000321
-	WORD $0x3943b30d
+	WORD $0x52844402
+	WORD $0x2a2d03f6
+	WORD $0xb9011bf5
+	WORD $0xf900b3ee
+	WORD $0x54000381
+	WORD $0xb9410fec
+	WORD $0x3943b30e
+	WORD $0x1ac022ed
+	WORD $0x1acc226c
+	WORD $0xf9004bee
+	WORD $0x1ace29ad
+	WORD $0x1ace298c
 	WORD $0xb940f7ee
-	WORD $0x1acd2a6c
-	WORD $0xf9004bed
-	WORD $0x1acd280d
 	WORD $0x1b0e358c
 	WORD $0x9b2a158a
 	WORD $0x3940150c
@@ -1518,15 +1521,15 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf90053ec
 	WORD $0xf86a798e
 	WORD $0x710005ff
-	WORD $0x54001c8c
+	WORD $0x54001cac
 	WORD $0xf90047ef
-	WORD $0x3500298f
+	WORD $0x350029af
 	WORD $0x1280000b
 	WORD $0x52800035
 	WORD $0xb900bfef
 	WORD $0xaa0f03ed
 	WORD $0xaa0f03ec
-	WORD $0x14000151
+	WORD $0x14000152
 	WORD $0x6f00e400
 	WORD $0x8b070108
 	WORD $0xaa1403e9
@@ -1554,30 +1557,30 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xa9112fea
 	WORD $0xaa1403ea
 	WORD $0xf940c109
-	WORD $0xa91257ec
-	WORD $0xa9131ff3
+	WORD $0xa9124fec
+	WORD $0xa91313e7
 	WORD $0xd1007129
-	WORD $0xa91407e4
+	WORD $0xf900a3e1
 	WORD $0xf100013f
-	WORD $0x290a5fe3
-	WORD $0xa905e7e0
+	WORD $0x290a03e3
+	WORD $0xa905e7f7
 	WORD $0xf90037f8
 	WORD $0xb9007ff6
 	WORD $0xf900c109
 	WORD $0x540001ed
 	WORD $0x52800388
 	WORD $0xaa0a03f4
-	WORD $0xa9512fea
-	WORD $0x52844402
 	WORD $0xa94663f9
+	WORD $0x52844402
+	WORD $0x294a03e3
+	WORD $0xa95387e4
 	WORD $0x6f00e400
-	WORD $0x294a5fe3
-	WORD $0xa95407e4
-	WORD $0x9100814a
-	WORD $0xa9531ff3
+	WORD $0xa9529ff3
+	WORD $0xf9408bea
+	WORD $0xa951b3eb
 	WORD $0xb9407ff6
-	WORD $0xa95257ec
-	WORD $0xf9402fe0
+	WORD $0x9100814a
+	WORD $0xf9402ff7
 	WORD $0x17ffffdc
 	WORD $0xaa0a03f4
 	WORD $0xf9003bea
@@ -1600,9 +1603,10 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x5280006b
 	WORD $0xb828792b
 	WORD $0x92401148
-	WORD $0x510016ac
 	WORD $0x5280008a
 	WORD $0xb828792a
+	WORD $0xf940a7e8
+	WORD $0x5100150c
 	WORD $0x360012a3
 	WORD $0xf940b3e8
 	WORD $0xf940abed
@@ -1610,7 +1614,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x54004f6b
 	WORD $0x93407e6f
 	WORD $0xf940bfeb
-	WORD $0x937f7c0a
+	WORD $0x937f7eea
 	WORD $0x8b0709ad
 	WORD $0xd37ff890
 	WORD $0xaa1f03ee
@@ -1641,8 +1645,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x1b097d04
 	WORD $0x926aa688
 	WORD $0xf940c108
-	WORD $0x0b010009
-	WORD $0x1ad72129
+	WORD $0x0b0102e9
+	WORD $0x1ac02129
 	WORD $0x1ac32929
 	WORD $0x0b040129
 	WORD $0x93407d2a
@@ -1677,8 +1681,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x54fffbec
 	WORD $0xa906d3f8
 	WORD $0xb9007ff6
-	WORD $0xa905e7e0
-	WORD $0xb90057f7
+	WORD $0xa905e7f7
+	WORD $0xb90057e0
 	WORD $0xb9017bec
 	WORD $0xf900b7ee
 	WORD $0xa914bfed
@@ -1701,10 +1705,10 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf940abef
 	WORD $0xf940b7ee
 	WORD $0xb9417bec
-	WORD $0xb94057f7
+	WORD $0xb94057e0
 	WORD $0xb9407ff6
 	WORD $0xa95437f0
-	WORD $0xa945e7e0
+	WORD $0xa945e7f7
 	WORD $0xa946d3f8
 	WORD $0x17ffffbd
 	WORD $0x926aa689
@@ -1724,8 +1728,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17ffffa0
 	WORD $0xa906d3f8
 	WORD $0xb9007ff6
-	WORD $0xa905e7e0
-	WORD $0xb90057f7
+	WORD $0xa905e7f7
+	WORD $0xb90057e0
 	WORD $0xb9017bec
 	WORD $0xf900b7ee
 	WORD $0xa914bfed
@@ -1741,9 +1745,9 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xa95437f0
 	WORD $0xf940b7ee
 	WORD $0xb9417bec
-	WORD $0xb94057f7
+	WORD $0xb94057e0
 	WORD $0xb9407ff6
-	WORD $0xa945e7e0
+	WORD $0xa945e7f7
 	WORD $0xa946d3f8
 	WORD $0x17ffffe6
 	WORD $0x9280000c
@@ -1758,7 +1762,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x54003ceb
 	WORD $0x93407e68
 	WORD $0xf940bfeb
-	WORD $0x937f7c0a
+	WORD $0x937f7eea
 	WORD $0x8b0709ad
 	WORD $0xd37ff88f
 	WORD $0xaa1f03ee
@@ -1863,19 +1867,19 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x1280000d
 	WORD $0xb900bfed
 	WORD $0xf940bfed
-	WORD $0x8b070910
 	WORD $0xf9406b0f
+	WORD $0x8b070910
 	WORD $0xf9402f08
-	WORD $0xb94375ce
 	WORD $0xf940b3ea
-	WORD $0x39402611
 	WORD $0xf9007fef
 	WORD $0x3940552f
 	WORD $0x79403529
+	WORD $0x39402611
 	WORD $0x7100054a
-	WORD $0xb90123ee
-	WORD $0x39000291
 	WORD $0xb900e3e9
+	WORD $0xb94375c9
+	WORD $0x39000291
+	WORD $0xb90123e9
 	WORD $0x39402a09
 	WORD $0x39000a9f
 	WORD $0x39000689
@@ -1886,7 +1890,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf94053f0
 	WORD $0x39001289
 	WORD $0x54002cab
-	WORD $0xa91407e4
+	WORD $0xa91387e4
 	WORD $0x93407e6a
 	WORD $0xf940bfe1
 	WORD $0xd37ff989
@@ -1895,13 +1899,13 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf9005bea
 	WORD $0x9b0a7c2c
 	WORD $0x2a1503f3
-	WORD $0x4b1701f5
+	WORD $0x4b0001f5
 	WORD $0xcb100108
-	WORD $0x937f7c10
+	WORD $0x937f7ef0
 	WORD $0x9b0a7c8e
 	WORD $0xb9410fea
-	WORD $0xf9009fe8
-	WORD $0x1ad52811
+	WORD $0xf900a7e8
+	WORD $0x1ad52af1
 	WORD $0xf940afe7
 	WORD $0x8b2bc529
 	WORD $0x4b0a01e4
@@ -1920,7 +1924,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xd10004ea
 	WORD $0xaa1103e7
 	WORD $0xaa0a03f1
-	WORD $0xf940a3ea
+	WORD $0xf9409fea
 	WORD $0x8b2bc529
 	WORD $0xb9009fe8
 	WORD $0xf94053e8
@@ -1930,10 +1934,10 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf90067ea
 	WORD $0xd37ff82a
 	WORD $0xf90063ea
-	WORD $0xf9409fea
+	WORD $0xf940a7ea
 	WORD $0x9343fd4a
 	WORD $0xf90077ea
-	WORD $0xf940a7ea
+	WORD $0xf940a3ea
 	WORD $0x8b0e014a
 	WORD $0xa948c3ee
 	WORD $0xf900a7ea
@@ -1942,10 +1946,10 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x8b0d01e9
 	WORD $0xaa0803ed
 	WORD $0xf94043ef
-	WORD $0x0b000268
+	WORD $0x0b170268
 	WORD $0xf9009be9
 	WORD $0xf9006fe8
-	WORD $0x0b000168
+	WORD $0x0b170168
 	WORD $0xf9008be8
 	WORD $0xf940afe8
 	WORD $0x7100051f
@@ -1992,9 +1996,9 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x54000201
 	WORD $0xf940bfe8
 	WORD $0xb9416bec
-	WORD $0x0b080008
+	WORD $0x0b0802e8
 	WORD $0x1aca298c
-	WORD $0x1ad72108
+	WORD $0x1ac02108
 	WORD $0x1aca2908
 	WORD $0x1b0b2188
 	WORD $0x93407d0c
@@ -2007,9 +2011,9 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xb9410b0b
 	WORD $0xf940bfe8
 	WORD $0xb9416bec
-	WORD $0x0b080008
+	WORD $0x0b0802e8
 	WORD $0x1aca298c
-	WORD $0x1ad72108
+	WORD $0x1ac02108
 	WORD $0x1aca290a
 	WORD $0x1b0b298a
 	WORD $0x93407d4b
@@ -2073,7 +2077,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xb94153eb
 	WORD $0x6b09017f
 	WORD $0x54fffcea
-	WORD $0x1ad72149
+	WORD $0x1ac02149
 	WORD $0xb9410beb
 	WORD $0x1ad02929
 	WORD $0x0b0b0129
@@ -2127,7 +2131,7 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xb94103ec
 	WORD $0x6b0b019f
 	WORD $0x54fff62a
-	WORD $0x1ad7214b
+	WORD $0x1ac0214b
 	WORD $0xb940e7ec
 	WORD $0x1ad0296b
 	WORD $0x0b0c016b
@@ -2169,8 +2173,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17ffff89
 	WORD $0xa906d3f8
 	WORD $0xb9007ff6
-	WORD $0xa905e7e0
-	WORD $0x290a5fe3
+	WORD $0xa905e7f7
+	WORD $0x290a03e3
 	WORD $0xf90027e5
 	WORD $0x29081be4
 	WORD $0xf90043ef
@@ -2184,8 +2188,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x294793f5
 	WORD $0xa9483bef
 	WORD $0xb94027e1
-	WORD $0x294a5fe3
-	WORD $0xa945e7e0
+	WORD $0x294a03e3
+	WORD $0xa945e7f7
 	WORD $0xf94077f3
 	WORD $0xf94053ed
 	WORD $0xf9404bf0
@@ -2220,8 +2224,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17fffef2
 	WORD $0xa906d3f8
 	WORD $0xb9007ff6
-	WORD $0xa905e7e0
-	WORD $0x290a5fe3
+	WORD $0xa905e7f7
+	WORD $0x290a03e3
 	WORD $0xf90027e5
 	WORD $0x29081be4
 	WORD $0xf90043ef
@@ -2234,8 +2238,8 @@ TEXT ·_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x294793f5
 	WORD $0xa9483bef
 	WORD $0xf94053ed
-	WORD $0x294a5fe3
-	WORD $0xa945e7e0
+	WORD $0x294a03e3
+	WORD $0xa945e7f7
 	WORD $0xf9404bf0
 	WORD $0xb94047e6
 	WORD $0xf94027e5
@@ -2252,85 +2256,85 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	MOVD a1+8(FP), R21
 	PCALIGN $16
 	WORD $0xf94002a2
-	WORD $0xb94012b1
-	WORD $0x52800309
+	WORD $0xb94012af
+	WORD $0x5280030a
 	WORD $0xb9400ab3
 	WORD $0xb9801aa4
 	WORD $0xf90093fe
 	WORD $0xb940f04b
-	WORD $0xf940704a
+	WORD $0xf940704c
 	WORD $0x531f788d
-	WORD $0x1b114d68
-	WORD $0x9b292908
+	WORD $0x1b0f4d68
+	WORD $0x9b2a3108
 	WORD $0xaa0803e7
 	WORD $0x38404ce9
 	WORD $0x1acd2529
 	WORD $0x7200052e
 	WORD $0x54005c00
 	WORD $0xf9406043
-	WORD $0xa94332b6
+	WORD $0xa94346b6
 	WORD $0x52883289
-	WORD $0xb94022b0
+	WORD $0xb94022a5
 	WORD $0x7100009f
 	WORD $0x8b090069
-	WORD $0xb9402aaf
 	WORD $0x52883119
-	WORD $0xf90083ec
-	WORD $0xa94432a1
+	WORD $0xb9402ab0
+	WORD $0xf90083f1
+	WORD $0xa94446a1
 	WORD $0x29406137
 	WORD $0xf90097f6
 	WORD $0x52883016
 	WORD $0x39405906
-	WORD $0xf9007fec
-	WORD $0x9a9902d6
-	WORD $0x1b137e19
-	WORD $0x51000715
-	WORD $0x1b117dec
-	WORD $0x52800611
-	WORD $0x52800518
-	WORD $0x510006f3
+	WORD $0x9a9902d5
 	WORD $0xf90077e1
-	WORD $0x9a910311
-	WORD $0xb8766861
+	WORD $0x52800516
+	WORD $0xb8756861
+	WORD $0x51000715
+	WORD $0x1b137cb8
+	WORD $0x52800613
+	WORD $0xf9007ff1
+	WORD $0x510006f9
+	WORD $0x9a9302d3
 	WORD $0x52800696
 	WORD $0x52800597
-	WORD $0xb8716840
-	WORD $0x1a9303f8
+	WORD $0x1b0f7e11
+	WORD $0xb8736840
+	WORD $0x9a9602ef
 	WORD $0x1a9503f3
-	WORD $0x9a9602f7
-	WORD $0x12800016
+	WORD $0xb86f6856
+	WORD $0x1280000f
 	WORD $0xb900aff3
-	WORD $0x0b100333
-	WORD $0xb8776857
-	WORD $0x4b190015
+	WORD $0x0b050313
+	WORD $0x1a9903f9
+	WORD $0x1ac121ef
+	WORD $0x4b180015
 	WORD $0x6b00027f
-	WORD $0x1ac122d1
-	WORD $0x0b0f0193
-	WORD $0x1a90c2b0
+	WORD $0x0b100233
+	WORD $0x1a85c2b5
+	WORD $0x4b1102d7
+	WORD $0x6b16027f
 	WORD $0x52844405
-	WORD $0xf90087f0
-	WORD $0x4b0c02f0
-	WORD $0x6b17027f
-	WORD $0x2a1703f3
-	WORD $0x1a8fc20f
-	WORD $0x710009df
-	WORD $0x2a3103f7
 	WORD $0xb900c3e0
-	WORD $0xf9008bef
-	WORD $0x54000341
-	WORD $0x3943b04e
-	WORD $0xaa0c03f1
-	WORD $0x1ace298f
-	WORD $0x1ace2b2e
-	WORD $0x1b0b39eb
-	WORD $0x5280030e
-	WORD $0x9b2e296a
+	WORD $0x1a90c2f0
+	WORD $0x710009df
+	WORD $0x2a2f03f7
+	WORD $0xa910c3f5
+	WORD $0x54000381
+	WORD $0xb940afee
+	WORD $0x3943b04f
+	WORD $0x1ad92310
+	WORD $0x2a1603f3
+	WORD $0x1ace222e
+	WORD $0x1acf29ce
+	WORD $0x1acf2a0f
+	WORD $0x1b0b3dcb
+	WORD $0x9b2a316a
 	WORD $0x3940150b
+	WORD $0xf940284c
 	WORD $0x1acd256b
-	WORD $0xf940284d
 	WORD $0x7940054a
 	WORD $0x1200056b
-	WORD $0xf86a79ad
+	WORD $0xf86a798d
 	WORD $0x7100057f
 	WORD $0xf9004feb
 	WORD $0x54001b4c
@@ -2373,11 +2377,11 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xa90d07ed
 	WORD $0xf90073e7
 	WORD $0xd1007129
-	WORD $0xf9007bec
+	WORD $0xf9007bf1
 	WORD $0xf100013f
 	WORD $0xf9008fe4
-	WORD $0x290763e6
-	WORD $0xa9040ff9
+	WORD $0x290767e6
+	WORD $0xa9040ff8
 	WORD $0xf9002be2
 	WORD $0xb90067f7
 	WORD $0xf900c109
@@ -2386,16 +2390,16 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xaa0a03f4
 	WORD $0xa9448be3
 	WORD $0x52844405
-	WORD $0x294763e6
+	WORD $0x294767e6
 	WORD $0xa94d9fe1
 	WORD $0x6f00e400
 	WORD $0xa94cb7eb
 	WORD $0xf94063ea
 	WORD $0xb94067f7
-	WORD $0xf94023f9
+	WORD $0xf94023f8
 	WORD $0xf9408fe4
 	WORD $0x9100814a
-	WORD $0xf9407bec
+	WORD $0xf9407bf1
 	WORD $0x17ffffda
 	WORD $0xaa0a03f4
 	WORD $0xf9002fea
@@ -2426,8 +2430,8 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x7100051f
 	WORD $0x5400484b
 	WORD $0xa94fabe9
-	WORD $0x93407d8f
-	WORD $0x93407f28
+	WORD $0x93407e2f
+	WORD $0x93407f08
 	WORD $0x8b0408f0
 	WORD $0xaa1f03ee
 	WORD $0x9b0f2129
@@ -2449,9 +2453,9 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x926aa688
 	WORD $0xf940c108
 	WORD $0x39441049
-	WORD $0x0b00032a
+	WORD $0x0b00030a
 	WORD $0xb941084b
-	WORD $0x1ad8214a
+	WORD $0x1ad9214a
 	WORD $0x1ac92acc
 	WORD $0x1ac92949
 	WORD $0x1b0b2589
@@ -2489,8 +2493,8 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x54fffb4c
 	WORD $0xa90553e2
 	WORD $0xb90067f7
-	WORD $0xa9040ff9
-	WORD $0xb9003ff8
+	WORD $0xa9040ff8
+	WORD $0xb9003ff9
 	WORD $0xb9012bed
 	WORD $0xf9008fee
 	WORD $0xa90ebff0
@@ -2504,12 +2508,12 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x52844405
 	WORD $0xa94e43f1
 	WORD $0xf94063e0
-	WORD $0xa9440ff9
+	WORD $0xa9440ff8
 	WORD $0xb940cbf6
 	WORD $0xf9407bef
 	WORD $0xf9408fee
 	WORD $0xb9412bed
-	WORD $0xb9403ff8
+	WORD $0xb9403ff9
 	WORD $0xb94067f7
 	WORD $0xa94553e2
 	WORD $0x17ffffbe
@@ -2531,8 +2535,8 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17ffffa7
 	WORD $0xa90553e2
 	WORD $0xb90067f7
-	WORD $0xa9040ff9
-	WORD $0xb9003ff8
+	WORD $0xa9040ff8
+	WORD $0xb9003ff9
 	WORD $0xb9012bed
 	WORD $0xf9008fee
 	WORD $0xa90ebff0
@@ -2544,10 +2548,10 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x52844405
 	WORD $0xa94e43f1
 	WORD $0xf9407bef
-	WORD $0xa9440ff9
+	WORD $0xa9440ff8
 	WORD $0xf9408fee
 	WORD $0xb9412bed
-	WORD $0xb9403ff8
+	WORD $0xb9403ff9
 	WORD $0xb94067f7
 	WORD $0xa94553e2
 	WORD $0x17ffffe7
@@ -2562,8 +2566,8 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x7100051f
 	WORD $0x5400374b
 	WORD $0xa94fafea
-	WORD $0x93407d88
-	WORD $0x93407f29
+	WORD $0x93407e28
+	WORD $0x93407f09
 	WORD $0xaa1f03ee
 	WORD $0x9b08254a
 	WORD $0x9b082568
@@ -2664,15 +2668,15 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf94083ee
 	WORD $0x8b04090f
 	WORD $0xf9406848
-	WORD $0xb94375ad
-	WORD $0x394025f0
 	WORD $0xf90053e8
 	WORD $0x39405528
 	WORD $0x79403529
-	WORD $0xb900bfed
+	WORD $0x394025f0
+	WORD $0xb90093e9
+	WORD $0xb94375a9
 	WORD $0xf9408bed
 	WORD $0x39000290
-	WORD $0xb90093e9
+	WORD $0xb900bfe9
 	WORD $0x394029e9
 	WORD $0x710005ad
 	WORD $0x39000a9f
@@ -2686,14 +2690,14 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x93407e2f
 	WORD $0xa94fb7f0
 	WORD $0xaa1103e4
-	WORD $0x4b180111
+	WORD $0x4b190111
 	WORD $0xf9008fff
 	WORD $0x8b0f018c
 	WORD $0xf9003fef
 	WORD $0x9b0f7da9
 	WORD $0xb9006ff1
 	WORD $0x9b0c7dac
-	WORD $0x93407f2d
+	WORD $0x93407f0d
 	WORD $0x9b0f360f
 	WORD $0xb940aff0
 	WORD $0x8b0901ce
@@ -2703,7 +2707,7 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xf94097f0
 	WORD $0x8b2ac18c
 	WORD $0x8b0d020d
-	WORD $0x1ad12b30
+	WORD $0x1ad12b10
 	WORD $0xb94093f1
 	WORD $0x8b0901a9
 	WORD $0x1b114108
@@ -2718,11 +2722,11 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x8b0c01a8
 	WORD $0x8b0f01ce
 	WORD $0xf9006be8
-	WORD $0x0b190168
+	WORD $0x0b180168
 	WORD $0xf90077ee
 	WORD $0xd100060e
 	WORD $0xf90047e8
-	WORD $0x0b190148
+	WORD $0x0b180148
 	WORD $0xf90097ee
 	WORD $0xf9005be8
 	WORD $0xf94087e8
@@ -2756,9 +2760,9 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0xb941084b
 	WORD $0x7100051f
 	WORD $0x540001c1
-	WORD $0x0b070328
+	WORD $0x0b070308
 	WORD $0x1aca2acc
-	WORD $0x1ad82108
+	WORD $0x1ad92108
 	WORD $0x1aca2908
 	WORD $0x1b0b2188
 	WORD $0x93407d0c
@@ -2769,9 +2773,9 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x3944104a
 	WORD $0xf9407c49
 	WORD $0xb941084b
-	WORD $0x0b070328
+	WORD $0x0b070308
 	WORD $0x1aca2acc
-	WORD $0x1ad82108
+	WORD $0x1ad92108
 	WORD $0x1aca290a
 	WORD $0x1b0b298a
 	WORD $0x93407d4b
@@ -2832,7 +2836,7 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x6b13009f
 	WORD $0x54fffd8a
 	WORD $0x3943b049
-	WORD $0x1ad821ab
+	WORD $0x1ad921ab
 	WORD $0xb940f04a
 	WORD $0x5280030e
 	WORD $0x1ac92aac
@@ -2901,7 +2905,7 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x6b13003f
 	WORD $0x54fff4ea
 	WORD $0xb94097f1
-	WORD $0x1ad821b0
+	WORD $0x1ad921b0
 	WORD $0x1ac92a31
 	WORD $0x1ac92a10
 	WORD $0x1b0a4230
@@ -2945,8 +2949,8 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17ffff7c
 	WORD $0xa90553e2
 	WORD $0xb90067f7
-	WORD $0xa9040ff9
-	WORD $0x290763e6
+	WORD $0xa9040ff8
+	WORD $0x290767e6
 	WORD $0x29064fe4
 	WORD $0x290507f6
 	WORD $0xb90027f5
@@ -2956,11 +2960,11 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x2944dbf5
 	WORD $0x294593e1
 	WORD $0x29469bf3
-	WORD $0xa9440ff9
+	WORD $0xa9440ff8
 	WORD $0x52844405
 	WORD $0xa94553e2
 	WORD $0xf9400fe7
-	WORD $0xb9403ff8
+	WORD $0xb9403ff9
 	WORD $0xb94067f7
 	WORD $0x17ffff71
 	WORD $0xa95123e9
@@ -2990,16 +2994,16 @@ TEXT ·_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_
 	WORD $0x17fffefa
 	WORD $0xa90553e2
 	WORD $0xb90067f7
-	WORD $0xa9040ff9
-	WORD $0x290763e6
+	WORD $0xa9040ff8
+	WORD $0x290767e6
 	WORD $0xb90037f3
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0x29469bf3
-	WORD $0xa9440ff9
+	WORD $0xa9440ff8
 	WORD $0x52844405
 	WORD $0xa94553e2
-	WORD $0xb9403ff8
+	WORD $0xb9403ff9
 	WORD $0xb94067f7
 	WORD $0x17ffffe5
 	WORD $0xf94093fe

@@ -1,0 +1,13 @@
+diff --git a/libde265/sao.cc b/libde265/sao.cc
+index 0000000..0000000 100644
+--- a/libde265/sao.cc
++++ b/libde265/sao.cc
+@@ -55,3 +55,2 @@ void apply_sao_internal(de265_image* img, int xCtb,int yCtb,
+ 
+-  const int ctbSliceAddrRS = img->get_SliceHeader(xC,yC)->SliceAddrRS;
+ 
+@@ -62,2 +61,4 @@ void apply_sao_internal(de265_image* img, int xCtb,int yCtb,
+   const int ctbshiftH = sps->Log2CtbSizeY - chromashiftH;
++  // xC and yC are in component samples; slice lookups take luma ones (libde265 issue 547).
++  const int ctbSliceAddrRS = img->get_SliceHeader(xC<<chromashiftW,yC<<chromashiftH)->SliceAddrRS;
+ 

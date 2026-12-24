@@ -130,6 +130,7 @@ func (d *decoder) prepare(data []byte) ([]byte, error) {
 		return nil, nil
 	}
 
+	var prev *hevc.SliceHeader
 	for i, nal := range slicesIn {
 		t := annexb.NALUnitType(c, nal)
 		if c == codec.H264 {
@@ -151,23 +152,20 @@ func (d *decoder) prepare(data []byte) ([]byte, error) {
 				return nil, errors.New("invalid first slice")
 			}
 		} else {
-			// libde265 1.1.3 scalar output differs from FFmpeg with multiple slices.
-			if i != 0 {
-				return nil, d.refuse("multiple HEVC slices are not supported")
-			}
 			if !hevc.IsSlice(t) {
 				return nil, d.refuse("reserved VCL type")
 			}
 			if p.hevc == nil {
 				return nil, hevc.ErrMissingPPS
 			}
-			h, _, _, err := hevc.ParseSliceHeader(nal, p.hevc, nil)
+			h, _, _, err := hevc.ParseSliceHeader(nal, p.hevc, prev)
 			if err != nil {
 				return nil, err
 			}
-			if !h.FirstSliceSegmentInPic {
+			if h.FirstSliceSegmentInPic != (i == 0) {
 				return nil, errors.New("invalid first segment")
 			}
+			prev = h
 		}
 	}
 	// Drain before replacing parameter sets at an IDR: both libraries can

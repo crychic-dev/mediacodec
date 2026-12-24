@@ -67,8 +67,9 @@ On the same targets, two more Go assembly backends decode 8-bit 4:2:0:
   B slices are refused because their pixels can differ from FFmpeg's.
   Build with `-tags mediacodec_noopenh264` to omit it.
 - `libde265` (1.1.3, LGPL-3.0-or-later) decodes HEVC Main, including
-  B pictures and HEIC items. Multi-slice pictures are refused because the
-  scalar decoder can produce different pixels. Build with
+  B pictures, multi-slice pictures and HEIC items. A patch fixes SAO on
+  chroma after the first slice
+  ([libde265#547](https://github.com/strukturag/libde265/issues/547)). Build with
   `-tags mediacodec_nolibde265` to omit this backend and its LGPL code.
 
 The library builds both software decoders from source. They carry no

@@ -33,6 +33,26 @@ func TestGoH264ConstrainedBaseline(t *testing.T) {
 	compareChecksums(t, got, testutil.ReferenceNV12(t, path, mediacodec.H264, 160, 120))
 }
 
+// libde265 needed a patch for SAO on chroma in later slices (issue 547).
+func TestGoH26xMultiSlice(t *testing.T) {
+	for backend, c := range map[string]string{"openh264": mediacodec.H264, "libde265": mediacodec.HEVC} {
+		t.Run(backend, func(t *testing.T) {
+			t.Setenv("MEDIACODEC_BACKENDS", backend)
+			requireDecoder(t, c)
+			var path string
+			if c == mediacodec.H264 {
+				path = testutil.GenerateH264(t, 352, 288, 12, "-profile:v", "baseline", "-x264-params", "slices=3")
+			} else {
+				path = testutil.GenerateHEVC(t, 352, 288, 12, "slices=3")
+			}
+			dec := newDecoderOrSkip(t, c)
+			defer dec.Close()
+			got, _ := decodeAll(t, dec, c, testutil.ReadFile(t, path))
+			compareChecksums(t, got, testutil.ReferenceNV12(t, path, c, 352, 288))
+		})
+	}
+}
+
 func TestGoH26xRefusesSPS(t *testing.T) {
 	for _, tc := range []struct {
 		name, backend, c string
