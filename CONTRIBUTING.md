@@ -15,7 +15,7 @@ go vet -asmdecl=false ./...   # asmdecl does not know goasm's calling convention
 ./scripts/mobilebuild.sh      # cgo builds for ios/arm64 (device, Simulator), the Android backend type-check and, with the NDK, android
 ./scripts/browser_test.sh . ./internal/webcodecs   # browser: the conformance tests in headless Chrome through WebCodecs, against ffmpeg
 MEDIACODEC_BACKENDS=vaapi go test -count=1 .   # Linux: one backend at a time
-./scripts/vaapi_fake_driver_test.sh   # VA-API backend against the fake driver (needs docker)
+./scripts/vaapi_fake_driver_test.sh   # VA-API backend against the fake driver (uses docker, or nix on Linux with --nix)
 ./scripts/linux_audio_test.sh         # Linux audio backends in containers of five distributions (needs docker)
 ./scripts/glycin_test.sh              # package picture with glycin from nixpkgs (needs nix)
 ```
