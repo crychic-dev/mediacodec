@@ -54,6 +54,10 @@ Codecs are whatever `mediacodec` and `audiocodec` decode on the platform. ADTS h
 - Each returned `Frame` belongs to the caller until `Release`. Native frames follow the [native frame lifetime](video.md#lifetime): release after the GPU fence of the last read. The player keeps at most four native frames out, queued plus held; holding all four stops decoding (no error, `Buffering` without sound) until one is released.
 - Frames stay valid after `Close` until their `Release`.
 - `Info.Video.Rotation` and `Mirror` come from the MP4 track matrix.
+- `WithVideoSink(sink)` passes an external compressed video sink (for example, a platform surface decoder that decodes directly into a texture without pixel readback). `Open` calls `sink.Configure` before opening a local decoder and falls back to the local decoder if `Configure` returns an error. When active, `Info.Video.ExternalSink` is true, `VideoFrame(at)` drives `sink.Present(mediaTime)` and returns nil, `Seek` cancels in-flight `SubmitPacket` calls and flushes the sink, and `Close` waits for the video goroutine and calls `sink.Close`.
+- Packet framing for `VideoSink`:
+  - H.264 and HEVC: Annex-B byte streams with 4-byte start codes (`00 00 00 01`) and parameter sets prepended to keyframes. `VideoSinkConfig.CSD` carries Annex-B SPS in `CSD[0]` and PPS in `CSD[1]` for H.264, and Annex-B VPS+SPS+PPS in `CSD[0]` for HEVC.
+  - VP8, VP9, and AV1: raw compressed frames (or temporal units for AV1), with `CSD` nil.
 
 ## Controls and state
 

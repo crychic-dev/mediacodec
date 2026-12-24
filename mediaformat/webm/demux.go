@@ -1042,6 +1042,20 @@ func hasSequenceHeader(obus []av1.OBU) bool {
 	return false
 }
 
+// ParamSets returns a copy of the parameter-set NAL units (without start
+// codes) from the track's avcC or hvcC CodecPrivate, or nil when the codec
+// has none.
+func (v *VideoTrack) ParamSets() [][]byte {
+	if len(v.paramSets) == 0 {
+		return nil
+	}
+	out := make([][]byte, len(v.paramSets))
+	for i, ps := range v.paramSets {
+		out[i] = append([]byte(nil), ps...)
+	}
+	return out
+}
+
 // Length is the presentation length of the track.
 func (v *VideoTrack) Length() time.Duration { return v.length() }
 

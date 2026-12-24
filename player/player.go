@@ -61,6 +61,7 @@ type config struct {
 	rate, ch     int
 	native       []mediacodec.NativeKind
 	nativeWanted bool
+	videoSink    VideoSink
 	clock        Clock
 	audioBuffer  time.Duration
 	videoQueue   int
@@ -97,6 +98,13 @@ func WithAudioBuffer(d time.Duration) Option { return func(c *config) { c.audioB
 // those the caller holds included.
 func WithVideoQueue(frames int) Option { return func(c *config) { c.videoQueue = frames } }
 
+// WithVideoSink passes an external compressed video sink to Open. When the
+// file has a video track, Open tries sink.Configure before opening a local
+// mediacodec decoder. If Configure returns an error, Open falls back to the
+// local decoder path. When the sink is active, VideoFrame drives sink.Present
+// and returns nil, and Player.Close calls sink.Close.
+func WithVideoSink(sink VideoSink) Option { return func(c *config) { c.videoSink = sink } }
+
 // Info describes an open file.
 type Info struct {
 	// Container names the file format: "mp4", "webm", "ogg", "flac",
@@ -122,8 +130,12 @@ type VideoInfo struct {
 	// turn the pictures upright; only MP4 records them.
 	Rotation int
 	Mirror   bool
+	// ExternalSink is true when the video track is fed directly to the
+	// VideoSink passed to WithVideoSink instead of decoded locally.
+	ExternalSink bool
 	// Decoder is the backend that decodes; Decoder.Native is the kind of
-	// native frame it returns, 0 for CPU frames.
+	// native frame it returns, 0 for CPU frames. Zero when ExternalSink is
+	// true.
 	Decoder mediacodec.BackendInfo
 }
 
@@ -162,6 +174,7 @@ type Player struct {
 	audio *audioOut // nil when no sound plays
 	adec  *audioDecoder
 	vdec  *videoDecoder
+	vsink *videoSinkRunner
 	ch    int
 
 	ctx    context.Context
@@ -180,9 +193,12 @@ type Player struct {
 	endPos   time.Duration
 	wall     wallClock
 	starved  bool          // video-only playback waits for a picture
-	shown    bool          // a picture of the current epoch was returned
-	shownPTS time.Duration // the latest picture returned
-	version  uint64
+	shown          bool          // a picture of the current epoch was returned
+	shownPTS       time.Duration // the latest picture returned
+	presented      bool          // sink.Present called for presentedEpoch
+	presentedEpoch uint64
+	presentedTime  time.Duration
+	version        uint64
 	err      error
 }
 
@@ -211,18 +227,36 @@ func Open(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*Play
 	p.info = Info{Container: m.container, Duration: m.duration}
 	fail := p.fail
 	if m.video != nil {
-		dopts := []mediacodec.DecoderOption{mediacodec.WithTimeScale(m.video.TimeScale()), mediacodec.WithOutputFormat(mediacodec.RGBA)}
-		if cfg.nativeWanted {
-			dopts = append(dopts, mediacodec.WithNativeOutput(cfg.native...))
+		var configuredSink bool
+		if cfg.videoSink != nil {
+			scfg := VideoSinkConfig{
+				Codec:  m.videoInfo.Codec,
+				Width:  m.videoInfo.Width,
+				Height: m.videoInfo.Height,
+				CSD:    m.videoCSD,
+			}
+			if err := cfg.videoSink.Configure(ctx, scfg); err == nil {
+				vi := m.videoInfo
+				vi.ExternalSink = true
+				p.info.Video = &vi
+				p.vsink = newVideoSinkRunner(m.video, cfg.videoSink, fail)
+				configuredSink = true
+			}
 		}
-		dec, err := mediacodec.NewDecoder(ctx, m.video.Codec(), dopts...)
-		if err != nil {
-			p.info.VideoErr = err
-		} else {
-			vi := m.videoInfo
-			vi.Decoder = dec.Backend()
-			p.info.Video = &vi
-			p.vdec = newVideoDecoder(m.video, dec, cfg.videoQueue, fail)
+		if !configuredSink {
+			dopts := []mediacodec.DecoderOption{mediacodec.WithTimeScale(m.video.TimeScale()), mediacodec.WithOutputFormat(mediacodec.RGBA)}
+			if cfg.nativeWanted {
+				dopts = append(dopts, mediacodec.WithNativeOutput(cfg.native...))
+			}
+			dec, err := mediacodec.NewDecoder(ctx, m.video.Codec(), dopts...)
+			if err != nil {
+				p.info.VideoErr = err
+			} else {
+				vi := m.videoInfo
+				vi.Decoder = dec.Backend()
+				p.info.Video = &vi
+				p.vdec = newVideoDecoder(m.video, dec, cfg.videoQueue, fail)
+			}
 		}
 	}
 	if m.audio != nil && cfg.rate > 0 {
@@ -236,7 +270,7 @@ func Open(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*Play
 			p.adec = newAudioDecoder(m.audio, dec, p.audio, fail)
 		}
 	}
-	if p.vdec == nil && p.adec == nil {
+	if p.vdec == nil && p.vsink == nil && p.adec == nil {
 		return nil, fmt.Errorf("%w: %w", ErrNoStream, errors.Join(p.info.VideoErr, p.info.AudioErr))
 	}
 	if p.info.Duration <= 0 {
@@ -251,6 +285,10 @@ func Open(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*Play
 	if p.vdec != nil {
 		p.wg.Add(1)
 		go func() { defer p.wg.Done(); p.vdec.run(p.ctx) }()
+	}
+	if p.vsink != nil {
+		p.wg.Add(1)
+		go func() { defer p.wg.Done(); p.vsink.run(p.ctx) }()
 	}
 	if p.adec != nil {
 		p.wg.Add(1)
@@ -304,7 +342,38 @@ func (p *Player) ReadAudio(buf []float32) int {
 // are dropped. The caller owns the frame and releases it once it is no
 // longer shown and the GPU has finished reading it.
 func (p *Player) VideoFrame(at time.Time) *Frame {
-	if p.vdec == nil || p.closed.Load() {
+	if (p.vdec == nil && p.vsink == nil) || p.closed.Load() {
+		return nil
+	}
+	if p.vsink != nil {
+		p.mu.Lock()
+		now := p.clock.Now()
+		p.updateLocked(now)
+		if p.audio == nil {
+			p.watchSinkStarvationLocked(now, at)
+		}
+		epoch := p.epoch.Load()
+		mediaTime := p.positionLocked(at)
+		submitted, maxPTS, eof, _ := p.vsink.state(epoch)
+		var shouldPresent bool
+		if p.playing.Load() {
+			shouldPresent = submitted && (!p.presented || p.presentedEpoch != epoch || mediaTime != p.presentedTime)
+		} else {
+			shouldPresent = submitted && (maxPTS >= mediaTime || eof != nil) && (!p.presented || p.presentedEpoch != epoch || mediaTime != p.presentedTime)
+		}
+		if shouldPresent {
+			p.presented = true
+			p.presentedEpoch = epoch
+			p.presentedTime = mediaTime
+		}
+		p.mu.Unlock()
+		if shouldPresent {
+			if err := p.vsink.sink.Present(mediaTime); err != nil {
+				if !p.closed.Load() && p.epoch.Load() == epoch {
+					p.fail(err)
+				}
+			}
+		}
 		return nil
 	}
 	p.mu.Lock()
@@ -322,6 +391,23 @@ func (p *Player) VideoFrame(at time.Time) *Frame {
 	p.version++
 	f.Version = p.version
 	return f
+}
+
+// watchSinkStarvationLocked stops the wall clock on video-only external-sink
+// playback while the reader is stalled behind the clock.
+func (p *Player) watchSinkStarvationLocked(now, at time.Time) {
+	submitted, maxPTS, eof, stalled := p.vsink.state(p.epoch.Load())
+	switch {
+	case !p.playing.Load() || p.ended:
+		p.starved = false
+	case p.starved:
+		if eof != nil || (submitted && !stalled && maxPTS >= p.wall.at(at)) {
+			p.starved = false
+		}
+	case eof == nil && (!submitted || (stalled && p.wall.at(at) >= maxPTS+p.vsink.frameDuration())):
+		p.starved = true
+	}
+	p.syncWallLocked(now)
 }
 
 // watchStarvationLocked stops the wall clock while a picture that is due
@@ -387,11 +473,14 @@ func (p *Player) seekLocked(t time.Duration) {
 	// new epoch.
 	p.target.Store(int64(t))
 	epoch := p.epoch.Add(1)
-	p.ended, p.shown, p.starved = false, false, false
+	p.ended, p.shown, p.presented, p.starved = false, false, false, false
 	p.wall.set(t, now)
 	if p.vdec != nil {
 		p.vdec.q.reset(epoch)
 		p.vdec.seek.request(t, epoch)
+	}
+	if p.vsink != nil {
+		p.vsink.onSeek(t, epoch)
 	}
 	if p.adec != nil {
 		p.adec.seek.request(t, epoch)
@@ -447,6 +536,18 @@ func (p *Player) bufferingLocked() bool {
 			return true
 		}
 	}
+	if p.vsink != nil {
+		submitted, maxPTS, eof, stalled := p.vsink.state(epoch)
+		if !submitted && eof == nil {
+			return true
+		}
+		if stalled && eof == nil && p.positionLocked(p.clock.Now()) >= maxPTS {
+			return true
+		}
+		if p.audio == nil && p.starved {
+			return true
+		}
+	}
 	return false
 }
 
@@ -483,6 +584,13 @@ func (p *Player) updateLocked(now time.Time) {
 		}
 		end = max(end, m.end)
 	}
+	if p.vsink != nil {
+		_, _, m, _ := p.vsink.state(epoch)
+		if m == nil || m.epoch != epoch {
+			return
+		}
+		end = max(end, m.end)
+	}
 	if p.positionLocked(now) < end {
 		return
 	}
@@ -508,13 +616,17 @@ func (p *Player) Close() error {
 	p.playing.Store(false)
 	p.cancel()
 	p.wg.Wait()
+	var err error
 	if p.vdec != nil {
 		p.vdec.close()
+	}
+	if p.vsink != nil {
+		err = p.vsink.close()
 	}
 	if p.adec != nil {
 		p.adec.close()
 	}
-	return nil
+	return err
 }
 
 // wallClock is the clock of playback without sound.

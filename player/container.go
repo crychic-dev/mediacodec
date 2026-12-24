@@ -32,6 +32,7 @@ type media struct {
 	duration  time.Duration
 	video     mediaformat.PacketSeeker
 	videoInfo VideoInfo
+	videoCSD  [][]byte
 	audio     audioSource
 }
 
@@ -182,6 +183,13 @@ func openWebM(r io.ReaderAt, size int64) (*media, error) {
 	if v := d.Video(); v != nil {
 		m.video = v.PacketSource()
 		m.videoInfo = VideoInfo{Codec: v.Codec, Width: v.Width, Height: v.Height}
+		ps := v.ParamSets()
+		if len(ps) == 0 && (v.Codec == mediaformat.H264 || v.Codec == mediaformat.HEVC) && v.FrameCount() > 0 {
+			if pkt, err := v.Packet(0); err == nil {
+				ps = extractParamSets(v.Codec, pkt.Data)
+			}
+		}
+		m.videoCSD = buildVideoCSD(v.Codec, ps)
 	}
 	if a := d.Audio(); a != nil {
 		m.audio = a.PacketSource()
@@ -199,6 +207,13 @@ func openMP4(r io.ReaderAt, size int64) (*media, error) {
 		m.video = v.PacketSource()
 		m.videoInfo = VideoInfo{Codec: v.Codec, Width: v.Width, Height: v.Height}
 		m.videoInfo.Rotation, m.videoInfo.Mirror = v.Orientation()
+		ps := v.ParamSets()
+		if len(ps) == 0 && (v.Codec == mediaformat.H264 || v.Codec == mediaformat.HEVC) && v.SampleCount() > 0 {
+			if au, err := v.AccessUnit(0); err == nil {
+				ps = extractParamSets(v.Codec, au.Data)
+			}
+		}
+		m.videoCSD = buildVideoCSD(v.Codec, ps)
 	}
 	if a := d.Audio(); a != nil {
 		m.audio = a.PacketSource()

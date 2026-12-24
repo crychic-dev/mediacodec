@@ -822,6 +822,19 @@ func startCodesInPlace(sample []byte) (int, error) {
 	return pos, nil
 }
 
+// ParamSets returns a copy of the parameter-set NAL units (without start
+// codes) from the track's avcC or hvcC record, or nil when the codec has none.
+func (v *VideoTrack) ParamSets() [][]byte {
+	if len(v.paramSets) == 0 {
+		return nil
+	}
+	out := make([][]byte, len(v.paramSets))
+	for i, ps := range v.paramSets {
+		out[i] = slices.Clone(ps)
+	}
+	return out
+}
+
 // Packet returns AccessUnit(i) as a decoder packet.
 func (v *VideoTrack) Packet(i int) (mediaformat.Packet, error) {
 	s, err := v.AccessUnit(i)
