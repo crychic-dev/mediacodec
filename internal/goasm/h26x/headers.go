@@ -144,9 +144,8 @@ func (d *decoder) prepare(data []byte) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-			// OpenH264 2.7.0 produces different pixels from FFmpeg on B pictures.
-			if h.SliceType != h264.SliceI && h.SliceType != h264.SliceP || pps.NumSliceGroups != 1 {
-				return nil, d.refuse("only I/P slices without slice groups are supported")
+			if h.SliceType == h264.SliceSP || h.SliceType == h264.SliceSI || pps.NumSliceGroups != 1 {
+				return nil, d.refuse("only I/P/B slices without slice groups are supported")
 			}
 			if (h.FirstMbInSlice == 0) != (i == 0) {
 				return nil, errors.New("invalid first slice")

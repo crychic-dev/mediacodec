@@ -281,7 +281,7 @@ func TestDecodeMatchesReference(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(fmt.Sprintf("%s-bf%d", c.codec, c.bframes), func(t *testing.T) {
-			backend := requireDecoder(t, c.codec)
+			requireDecoder(t, c.codec)
 			s := testutil.GenerateStreamBFrames(t, c.codec, 320, 240, 60, c.bframes)
 			want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
 			dec, err := mediacodec.NewDecoder(context.Background(), c.codec)
@@ -289,20 +289,7 @@ func TestDecodeMatchesReference(t *testing.T) {
 				t.Fatalf("NewDecoder: %v", err)
 			}
 			defer dec.Close()
-			data := testutil.ReadFile(t, s.Path)
-			if backend == "openh264" && c.bframes > 0 {
-				for _, au := range splitStream(t, c.codec, data) {
-					err := dec.Send(t.Context(), mediacodec.Packet{Data: au})
-					if errors.Is(err, mediacodec.ErrUnsupported) {
-						return
-					}
-					if err != nil {
-						t.Fatal(err)
-					}
-				}
-				t.Fatal("accepted B slices")
-			}
-			got, sizes := decodeAll(t, dec, c.codec, data)
+			got, sizes := decodeAll(t, dec, c.codec, testutil.ReadFile(t, s.Path))
 			for i, sz := range sizes {
 				if sz != [2]int{320, 240} {
 					t.Fatalf("frame %d size %v", i, sz)

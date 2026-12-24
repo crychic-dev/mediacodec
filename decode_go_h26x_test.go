@@ -33,6 +33,34 @@ func TestGoH264ConstrainedBaseline(t *testing.T) {
 	compareChecksums(t, got, testutil.ReferenceNV12(t, path, mediacodec.H264, 160, 120))
 }
 
+// Each case turns on one x264 B-frame tool; internal/openh264/patches fix
+// the B-slice paths where OpenH264 2.7.0 differs from ffmpeg.
+func TestGoH264BSlices(t *testing.T) {
+	t.Setenv("MEDIACODEC_BACKENDS", "openh264")
+	requireDecoder(t, mediacodec.H264)
+	for _, params := range []string{
+		"bframes=1:b-pyramid=none",
+		"bframes=3:b-pyramid=strict",
+		"bframes=8:b-pyramid=normal",
+		"bframes=3:weightb=0",
+		"bframes=3:direct=temporal",
+		"bframes=3:direct=temporal:cabac=0",
+		"bframes=3:cabac=0",
+		"bframes=3:8x8dct=0",
+		"bframes=3:ref=6",
+		"bframes=3:open-gop=1:keyint=20",
+		"bframes=4:partitions=all:subme=9",
+	} {
+		t.Run(params, func(t *testing.T) {
+			path := testutil.GenerateH264(t, 320, 240, 60, "-x264-params", params)
+			dec := newDecoderOrSkip(t, mediacodec.H264)
+			defer dec.Close()
+			got, _ := decodeAll(t, dec, mediacodec.H264, testutil.ReadFile(t, path))
+			compareChecksums(t, got, testutil.ReferenceNV12(t, path, mediacodec.H264, 320, 240))
+		})
+	}
+}
+
 // libde265 needed a patch for SAO on chroma in later slices (issue 547).
 func TestGoH26xMultiSlice(t *testing.T) {
 	for backend, c := range map[string]string{"openh264": mediacodec.H264, "libde265": mediacodec.HEVC} {

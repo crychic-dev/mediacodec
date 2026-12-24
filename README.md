@@ -63,8 +63,10 @@ AV1 encoder.
 On the same targets, two more Go assembly backends decode 8-bit 4:2:0:
 
 - `openh264` (OpenH264 2.7.0, BSD-2-Clause) decodes progressive H.264
-  Baseline, Main and High with I/P slices, including Constrained Baseline.
-  B slices are refused because their pixels can differ from FFmpeg's.
+  Baseline, Main and High, including Constrained Baseline and B slices.
+  Patches fix B slices: three fixes from the open
+  [openh264#4045](https://github.com/cisco/openh264/pull/4045), and one that
+  keeps a B_8x8 macroblock's list flags after a spatial direct sub-macroblock.
   Build with `-tags mediacodec_noopenh264` to omit it.
 - `libde265` (1.1.3, LGPL-3.0-or-later) decodes HEVC Main, including
   B pictures, multi-slice pictures and HEIC items. A patch fixes SAO on
