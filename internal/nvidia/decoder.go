@@ -50,6 +50,10 @@ type decoder struct {
 	haveDecoder bool
 	format      sys.VideoFormat // the format the decoder was created for
 	numSurfaces uint32
+	// native is set when frames stay mapped in device memory
+	// (codec.NativeCUDA); mappings then tracks those of dec.
+	native   bool
+	mappings *mappings
 
 	// The packet being parsed, for the decode callback.
 	curPTS   int64
@@ -72,8 +76,13 @@ type decoder struct {
 // OutputsDisplayOrder implements codec.DisplayOrderer: AV1 and VPx frames come from
 // the parser's display callback in presentation order. H.264 and HEVC
 // frames come in decode order and are reordered by the public API.
+//
+// Native frames of every codec come from the display callback: a picture
+// stays mapped for as long as the caller holds it, and taking H.264 and
+// HEVC pictures in display order spares the output surfaces the reorder
+// layer would hold.
 func (d *decoder) OutputsDisplayOrder() bool {
-	return d.cfg.Codec == codec.AV1 || d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9
+	return d.native || d.cfg.Codec == codec.AV1 || d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9
 }
 
 // Parser callbacks are C function pointers created once per process with
@@ -181,7 +190,12 @@ func (d *decoder) destroyParser() {
 
 func (d *decoder) destroyDecoder() {
 	if d.haveDecoder {
-		sys.CuvidDestroyDecoder(d.dec)
+		if d.mappings != nil {
+			d.mappings.retire()
+			d.mappings = nil
+		} else {
+			sys.CuvidDestroyDecoder(d.dec)
+		}
 		d.dec = 0
 		d.haveDecoder = false
 	}
@@ -209,7 +223,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(d.pending) >= maxPendingFrames {
+	if len(d.pending) >= maxPendingFrames || d.mappings != nil && d.mappings.count() >= maxPendingFrames+codec.NativeFramesLent {
 		return codec.ErrAgain
 	}
 	d.flushed = false
@@ -347,9 +361,13 @@ func (d *decoder) sequence(f *sys.VideoFormat) uintptr {
 		d.cbErr = unsupported(d.cfg.Codec, fmt.Sprintf("%dx%d does not fit the decoder's display rectangle", w, h))
 		return 0
 	}
-	// Every decoded picture is already in host memory, so the old decoder
-	// can go.
+	// Every decoded picture is already in host memory, or keeps the old
+	// decoder alive as a Native frame, so the old decoder can go.
 	d.destroyDecoder()
+	outputs := uint32(1)
+	if d.native {
+		outputs = outputSurfaces(n)
+	}
 	info := sys.DecodeCreateInfo{
 		Width:             sys.ULong(w),
 		Height:            sys.ULong(h),
@@ -364,7 +382,7 @@ func (d *decoder) sequence(f *sys.VideoFormat) uintptr {
 		DeinterlaceMode:   sys.DeinterlaceWeave,
 		TargetWidth:       sys.ULong(w),
 		TargetHeight:      sys.ULong(h),
-		NumOutputSurfaces: 1,
+		NumOutputSurfaces: sys.ULong(outputs),
 	}
 	if st := sys.CuvidCreateDecoder(&d.dec, &info); st != sys.CUDASuccess {
 		d.dec = 0
@@ -372,6 +390,9 @@ func (d *decoder) sequence(f *sys.VideoFormat) uintptr {
 		return 0
 	}
 	d.haveDecoder = true
+	if d.native {
+		d.mappings = &mappings{dev: d.dev.retain(), dec: d.dec}
+	}
 	d.format = *f
 	d.numSurfaces = n
 	return uintptr(n)
@@ -416,7 +437,13 @@ func (d *decoder) display(info *sys.ParserDispInfo) uintptr {
 		d.cbErr = &codec.BackendError{Backend: Name, Op: "cuvidParseVideoData", Message: "picture shown before the sequence header"}
 		return 0
 	}
-	f, err := d.copyPicture(info.PictureIndex, info.Timestamp)
+	var f *codec.Frame
+	var err error
+	if d.native {
+		f, err = d.nativeFrame(info.PictureIndex, info.Timestamp)
+	} else {
+		f, err = d.copyPicture(info.PictureIndex, info.Timestamp)
+	}
 	if err != nil {
 		d.cbErr = err
 		return 0
@@ -542,6 +569,9 @@ func (d *decoder) Close() error {
 		return nil
 	}
 	d.closed = true
+	for _, f := range d.pending {
+		f.Release()
+	}
 	d.pending = nil
 	d.dev.run(func() error { //nolint:errcheck // best effort teardown
 		d.destroyParser()

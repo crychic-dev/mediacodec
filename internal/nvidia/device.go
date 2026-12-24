@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
@@ -53,6 +54,9 @@ type device struct {
 	dev     int32
 	ctx     uintptr
 	name    string
+	// refs counts the holders of the primary context: the codec, and the
+	// NVDEC decoders that Native frames keep alive after it is closed.
+	refs atomic.Int32
 }
 
 func openDevice() (*device, error) {
@@ -78,6 +82,7 @@ func openDevice() (*device, error) {
 		return nil, fmt.Errorf("%w: %s=%d but only %d device(s) exist", errNoDevice, DeviceEnv, ordinal, count)
 	}
 	d := &device{ordinal: ordinal}
+	d.refs.Store(1)
 	if st := sys.CuDeviceGet(&d.dev, ordinal); st != sys.CUDASuccess {
 		return nil, cuError("cuDeviceGet", st)
 	}
@@ -100,7 +105,16 @@ func cString(b []byte) string {
 	return string(b)
 }
 
+// retain adds a holder of the context, which calls close when done.
+func (d *device) retain() *device {
+	d.refs.Add(1)
+	return d
+}
+
 func (d *device) close() {
+	if d.refs.Add(-1) > 0 {
+		return
+	}
 	if d.ctx != 0 {
 		sys.CuDevicePrimaryCtxRelease(d.dev)
 		d.ctx = 0

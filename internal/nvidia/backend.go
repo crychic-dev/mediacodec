@@ -35,7 +35,11 @@ func (Backend) Name() string { return Name }
 
 // Backend implements codec.Decoder.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.dev.name}
+	info := codec.BackendInfo{Name: Name, Hardware: true, Device: d.dev.name}
+	if d.native {
+		info.Native = codec.NativeCUDA
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.
@@ -162,7 +166,8 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 	if !ok {
 		return nil, unsupported(cfg.Codec, "only h264, hevc, vp8, vp9 and av1 decoding are implemented on the nvidia backend")
 	}
-	if cfg.OutputFormat != codec.NV12 {
+	native := cfg.AcceptsNative(codec.NativeCUDA)
+	if !native && cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the nvidia backend yet; use NV12")
 	}
 	if err := sys.LoadCuvid(); err != nil {
@@ -198,7 +203,9 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		dev.close()
 		return nil, err
 	}
-	return newDecoder(cfg, dev, ct, caps), nil
+	d := newDecoder(cfg, dev, ct, caps)
+	d.native = native
+	return d, nil
 }
 
 // NewEncoder implements codec.Backend.
