@@ -36,6 +36,9 @@ type decoder struct {
 	codec.OrderHolder
 	cfg   codec.DecoderConfig
 	class js.Value // the VideoDecoder constructor
+	// native is set when the frames are the browser's VideoFrames
+	// (codec.NativeVideoFrame) instead of copies in cfg.OutputFormat.
+	native bool
 
 	// dec is the VideoDecoder. The browser closes one for good when it
 	// reports an error, so a new one is created on the next Send (opened
@@ -96,10 +99,15 @@ func (d *decoder) OutputsDisplayOrder() bool {
 	return d.cfg.Codec != codec.H264 && d.cfg.Codec != codec.HEVC
 }
 
+// copiesNV12 reports whether the frames are NV12 copies in CPU memory,
+// which the browser does not convert to RGB.
+func (d *decoder) copiesNV12() bool { return !d.native && d.cfg.OutputFormat == codec.NV12 }
+
 func newDecoder(cfg codec.DecoderConfig, cls js.Value) *decoder {
 	d := &decoder{
 		cfg:          cfg,
 		class:        cls,
+		native:       cfg.AcceptsNative(codec.NativeVideoFrame),
 		wake:         newWaiter(),
 		inflight:     map[int64]inflightFrame{},
 		waitKeyframe: true,
@@ -224,7 +232,7 @@ const matrixUnspecified = 2
 // every such AV1 stream and goes by the height for H.264); the rule of
 // pixconv.ColorFor makes the colours those of the other backends.
 func (d *decoder) undeclaredColor(described bool, matrix uint8, fullRange bool, width, height int) *pixconv.Color {
-	if d.cfg.OutputFormat == codec.NV12 || (described && matrix != matrixUnspecified) {
+	if d.copiesNV12() || (described && matrix != matrixUnspecified) {
 		return nil
 	}
 	c := pixconv.ColorFor(matrixUnspecified, fullRange, width, height)
@@ -272,7 +280,7 @@ func (d *decoder) vpxConfig(h vpx.Header) streamConfig {
 	}
 	if d.cfg.Codec == codec.VP8 {
 		c.names = []string{"vp8"}
-		if d.cfg.OutputFormat != codec.NV12 {
+		if !d.copiesNV12() {
 			// VP8 names no matrix; its decoders apply BT.601.
 			c.color = &pixconv.Color{Matrix: pixconv.BT601}
 		}
@@ -436,7 +444,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		}
 	}
 	if key {
-		if d.cfg.OutputFormat == codec.NV12 && (want.depth > 8 || !want.subsampled) {
+		if d.copiesNV12() && (want.depth > 8 || !want.subsampled) {
 			// The browser hands such pictures over in planar formats of
 			// their own depth and sampling, and converts to RGB only.
 			return unsupported(d.cfg.Codec, codec.Decode, fmt.Sprintf("the stream's %d-bit pictures (4:2:0: %v) have no NV12 form; ask for RGBA or BGRA output, which the browser converts to", want.depth, want.subsampled))
@@ -474,7 +482,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 // pendingLimit is the number of frames held for Receive beyond which Send
 // reports ErrAgain.
 func (d *decoder) pendingLimit() int {
-	if d.cfg.OutputFormat == codec.Native {
+	if d.native {
 		return maxNativePending
 	}
 	return maxPending
@@ -506,7 +514,7 @@ func (d *decoder) output(vf js.Value) {
 	gen := d.gen
 	s := &slot{}
 	d.slots = append(d.slots, s)
-	if d.cfg.OutputFormat == codec.Native {
+	if d.native {
 		// The frame itself is the picture: nothing is copied, and the
 		// VideoFrame stays open until the frame is released.
 		s.frame, s.err, s.done = d.nativeFrame(vf), nil, true

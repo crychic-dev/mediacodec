@@ -18,7 +18,11 @@ func (Backend) Name() string { return Name }
 // Backend implements codec.Decoder. Without AllowSoftware the codec is
 // configured to require hardware acceleration; with it the browser picks.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: !d.cfg.AllowSoftware}
+	info := codec.BackendInfo{Name: Name, Hardware: !d.cfg.AllowSoftware}
+	if d.native {
+		info.Native = codec.NativeVideoFrame
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.
@@ -129,9 +133,9 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		return nil, unsupported(cfg.Codec, codec.Decode, noWebCodecs)
 	}
 	switch cfg.OutputFormat {
-	case codec.NV12, codec.Native:
+	case codec.NV12:
 	case codec.RGBA, codec.BGRA:
-		if !rgbCopySupported() {
+		if !cfg.AcceptsNative(codec.NativeVideoFrame) && !rgbCopySupported() {
 			return nil, unsupported(cfg.Codec, codec.Decode, "this browser's VideoFrame.copyTo does not convert to "+cfg.OutputFormat.String()+"; use NV12")
 		}
 	default:

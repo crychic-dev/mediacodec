@@ -151,6 +151,16 @@ type (
 	UnsupportedError = codec.UnsupportedError
 	BackendError     = codec.BackendError
 	BackendInfo      = codec.BackendInfo
+
+	NativeKind          = codec.NativeKind
+	SurfaceFormat       = codec.SurfaceFormat
+	DMABufFrame         = codec.DMABufFrame
+	DMABufPlane         = codec.DMABufPlane
+	IOSurfaceFrame      = codec.IOSurfaceFrame
+	D3D11Frame          = codec.D3D11Frame
+	HardwareBufferFrame = codec.HardwareBufferFrame
+	CUDAFrame           = codec.CUDAFrame
+	CUDAPlane           = codec.CUDAPlane
 )
 
 const (
@@ -167,6 +177,23 @@ const (
 	RGBA   = codec.RGBA
 	BGRA   = codec.BGRA
 	Native = codec.Native
+
+	NativeVideoFrame     = codec.NativeVideoFrame
+	NativeDMABuf         = codec.NativeDMABuf
+	NativeIOSurface      = codec.NativeIOSurface
+	NativeD3D11          = codec.NativeD3D11
+	NativeHardwareBuffer = codec.NativeHardwareBuffer
+	NativeCUDA           = codec.NativeCUDA
+
+	SurfaceNV12 = codec.SurfaceNV12
+	SurfaceP010 = codec.SurfaceP010
+
+	DRMFormatR8         = codec.DRMFormatR8
+	DRMFormatGR88       = codec.DRMFormatGR88
+	DRMFormatR16        = codec.DRMFormatR16
+	DRMFormatGR1616     = codec.DRMFormatGR1616
+	DRMFormatModLinear  = codec.DRMFormatModLinear
+	DRMFormatModInvalid = codec.DRMFormatModInvalid
 
 	VBR = codec.VBR
 	CBR = codec.CBR
@@ -333,6 +360,13 @@ func NewDecoder(ctx context.Context, c Codec, opts ...DecoderOption) (Decoder, e
 	if cfg.TimeScale <= 0 {
 		return nil, fmt.Errorf("mediacodec: time scale must be positive, got %d", cfg.TimeScale)
 	}
+	if cfg.OutputFormat == Native {
+		cfg.OutputFormat = NV12
+		cfg.NativeOnly = true
+		if len(cfg.NativeKinds) == 0 {
+			cfg.NativeKinds = allNativeKinds
+		}
+	}
 	return newDecoder(ctx, backends(), cfg)
 }
 
@@ -360,6 +394,10 @@ func openDecoder(ctx context.Context, b codec.Backend, cfg codec.DecoderConfig) 
 	}
 	if err != nil {
 		return nil, err
+	}
+	if cfg.NativeOnly && d.Backend().Native == 0 {
+		d.Close()
+		return nil, &UnsupportedError{Backend: b.Name(), Codec: cfg.Codec, Direction: Decode, Reason: "the decoder cannot leave its frames in GPU memory of the requested kinds"}
 	}
 	if cfg.DisplayOrder {
 		if o, ok := d.(codec.DisplayOrderer); !ok || !o.OutputsDisplayOrder() {
@@ -497,8 +535,9 @@ func WithTimeScale(unitsPerSecond int32) Option {
 }
 
 // WithOutputFormat requests a pixel format for decoded frames: NV12 (the
-// default), RGBA or BGRA, or Native for frames that stay with the decoder
-// (see Native; browsers only, ErrUnsupported elsewhere). RGBA and BGRA frames have one plane with rows of
+// default), RGBA or BGRA, or Native for frames that stay in GPU memory
+// (WithNativeOutput of every kind, where a decoder that cannot do that is
+// not taken: the error matches ErrUnsupported when none can). RGBA and BGRA frames have one plane with rows of
 // exactly 4*Width bytes, ready for ebiten.Image.WritePixels or image.RGBA.
 // The backend converts where it can; for a backend that returns NV12 only
 // the frames are converted in Go, with the colour matrix and range the
@@ -506,6 +545,30 @@ func WithTimeScale(unitsPerSecond int32) Option {
 // larger than 704x576 and BT.601 otherwise; for VP8, BT.601).
 func WithOutputFormat(f PixelFormat) DecoderOption {
 	return decoderOption(func(c *codec.DecoderConfig) { c.OutputFormat = f })
+}
+
+// allNativeKinds lists every NativeKind.
+var allNativeKinds = []NativeKind{NativeVideoFrame, NativeDMABuf, NativeIOSurface, NativeD3D11, NativeHardwareBuffer, NativeCUDA}
+
+// WithNativeOutput asks for decoded frames that stay in the GPU memory the
+// decoder put them in, as one of kinds (any kind when none is given): the
+// frames are in the Native format, without Planes, and Frame.Native
+// describes the memory. A decoder whose backend cannot do that returns
+// frames in the format of WithOutputFormat (NV12 by default) instead; the
+// selection does not skip it. Backend().Native reports the kind the decoder
+// returns, or 0 for CPU memory.
+//
+// A decoder has a few pictures to lend: while the caller holds four Native
+// frames, Send reports ErrAgain until one is released (in a browser the
+// browser's decoder sets the limit). Release a frame only once the GPU has
+// finished reading it (see Frame.Native).
+func WithNativeOutput(kinds ...NativeKind) DecoderOption {
+	return decoderOption(func(c *codec.DecoderConfig) {
+		c.NativeKinds = append([]NativeKind(nil), kinds...)
+		if len(kinds) == 0 {
+			c.NativeKinds = allNativeKinds
+		}
+	})
 }
 
 // WithDecodeOrder makes Receive return frames in decode order, as the

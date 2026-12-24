@@ -437,3 +437,23 @@ func BenchmarkNV12ToRGB_1080p(b *testing.B) {
 		NV12ToRGB(dst, width*4, y, width, uv, width, width, height, Color{BT709, false}, false)
 	}
 }
+
+// nativeSource returns one frame that stays on the GPU.
+type nativeSource struct {
+	codec.Decoder
+	f *codec.Frame
+}
+
+func (s nativeSource) Receive(context.Context) (*codec.Frame, error) { return s.f, nil }
+
+// TestDecoderPassesNativeFrames: a frame in GPU memory is handed on as it
+// is; only CPU frames are converted.
+func TestDecoderPassesNativeFrames(t *testing.T) {
+	f := &codec.Frame{Width: 64, Height: 48, Format: codec.Native}
+	desc := &codec.DMABufFrame{Format: codec.SurfaceNV12}
+	codec.SetNative(f, desc)
+	got, err := WrapDecoder(nativeSource{f: f}, codec.H264, codec.RGBA).Receive(context.Background())
+	if err != nil || got != f || got.Native() != desc {
+		t.Fatalf("Receive = %p (%v), want the native frame %p", got, err, f)
+	}
+}

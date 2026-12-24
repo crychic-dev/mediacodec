@@ -72,7 +72,11 @@ func units(t *testing.T, c codec.Codec, stream []byte) [][]byte {
 // the reorder layer where the backend asks for it.
 func openDecoder(t *testing.T, c codec.Codec, format codec.PixelFormat) codec.Decoder {
 	t.Helper()
-	d, err := Backend{}.NewDecoder(context.Background(), codec.DecoderConfig{Codec: c, OutputFormat: format, TimeScale: 90000, DisplayOrder: true, AllowSoftware: true})
+	cfg := codec.DecoderConfig{Codec: c, OutputFormat: format, TimeScale: 90000, DisplayOrder: true, AllowSoftware: true}
+	if format == codec.Native {
+		cfg.OutputFormat, cfg.NativeKinds = codec.NV12, []codec.NativeKind{codec.NativeVideoFrame}
+	}
+	d, err := Backend{}.NewDecoder(context.Background(), cfg)
 	if errors.Is(err, codec.ErrUnsupported) {
 		t.Skipf("not available in this browser: %v", err)
 	}

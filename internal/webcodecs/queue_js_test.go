@@ -13,7 +13,7 @@ import (
 func TestSendBoundsOutstandingBrowserWork(t *testing.T) {
 	ctx := context.Background()
 	e := &encoder{cfg: codec.EncoderConfig{Width: 2, Height: 2}, inflight: map[int64]int64{}}
-	d := &decoder{cfg: codec.DecoderConfig{OutputFormat: codec.Native}, inflight: map[int64]inflightFrame{}}
+	d := &decoder{native: true, inflight: map[int64]inflightFrame{}}
 	for i := range maxPending {
 		e.inflight[int64(i)] = int64(i)
 		d.inflight[int64(i)] = inflightFrame{}

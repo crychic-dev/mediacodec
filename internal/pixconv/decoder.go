@@ -175,8 +175,8 @@ func (d *Decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 		return nil, codec.ErrClosed
 	}
 	f, err := d.inner.Receive(ctx)
-	if err != nil {
-		return nil, err
+	if err != nil || f.Format == codec.Native {
+		return f, err
 	}
 	defer f.Release()
 	if err := f.Validate(); err != nil {

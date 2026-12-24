@@ -63,13 +63,10 @@ const (
 	// BGRA is RGBA with B first in memory (the native 32-bit format of
 	// Metal, Direct3D and Core Video).
 	BGRA
-	// Native leaves a decoded picture where the decoder put it instead of
-	// copying it into CPU memory: the frame has no Planes and Frame.Native
-	// returns the backend's own object, which Release gives back. In a
-	// browser that object is the WebCodecs VideoFrame (a syscall/js
-	// Value), which WebGL, WebGPU and canvases take as an image source
-	// without the pixels leaving the GPU. Only decoders offer it, and of
-	// the backends only WebCodecs so far; the others report ErrUnsupported.
+	// Native leaves a decoded picture in the GPU memory the decoder put it
+	// in instead of copying it into CPU memory: the frame has no Planes and
+	// Frame.Native returns a description of that memory, whose type
+	// NativeKind names. Only decoders produce it.
 	Native
 )
 
@@ -297,10 +294,16 @@ func (f *Frame) Release() {
 	f.native = nil
 }
 
-// Native returns the backend's own object for a frame in the Native
-// format, and nil for every other frame: in a browser the WebCodecs
-// VideoFrame as a syscall/js Value. The object belongs to the frame; it is
-// gone after Release.
+// Native returns the description of the GPU memory of a frame in the
+// Native format, and nil for every other frame: a *DMABufFrame,
+// *IOSurfaceFrame, *D3D11Frame, *HardwareBufferFrame or *CUDAFrame, or in a
+// browser the WebCodecs VideoFrame as a syscall/js Value. NativeKind names
+// which.
+//
+// The memory belongs to the frame. Release it only once the GPU has
+// finished every read of it, that is when the fence of the last GPU
+// submission that sampled or copied it has signalled: after Release the
+// decoder writes new pictures into the same memory.
 func (f *Frame) Native() any { return f.native }
 
 // SetRelease installs the release callback. Backends call it when they
@@ -385,6 +388,9 @@ type BackendInfo struct {
 	// Device names the GPU, transform or codec as the system reports it,
 	// as in Capability.Device. Empty when the backend does not say.
 	Device string
+	// Native is the kind of the Native frames a decoder returns, or 0 when
+	// it returns frames in CPU memory.
+	Native NativeKind
 }
 
 var (
@@ -462,14 +468,33 @@ type DecoderConfig struct {
 	// HardwareOnly stops the selection after the hardware engines. Backends
 	// do not look at it.
 	HardwareOnly bool
-	// OutputFormat is the pixel format of returned frames.
+	// OutputFormat is the pixel format of returned frames in CPU memory.
+	// It is never Native: the public API turns that into NativeKinds.
 	OutputFormat PixelFormat
+	// NativeKinds lists the kinds of Native frames the caller takes. A
+	// backend that can leave its pictures on the GPU as one of them
+	// returns Native frames and reports the kind in BackendInfo.Native;
+	// otherwise it returns OutputFormat frames.
+	NativeKinds []NativeKind
+	// NativeOnly makes the selection refuse a decoder that returns frames
+	// in CPU memory. Backends do not look at it.
+	NativeOnly bool
 	// TimeScale is the number of PTS units per second.
 	TimeScale int32
 	// DisplayOrder asks for frames in display order. Backends that emit
 	// decode order are wrapped in the reorder layer by the public API;
 	// a backend that reorders natively should implement DisplayOrderer.
 	DisplayOrder bool
+}
+
+// AcceptsNative reports whether the caller takes Native frames of kind k.
+func (c *DecoderConfig) AcceptsNative(k NativeKind) bool {
+	for _, a := range c.NativeKinds {
+		if a == k {
+			return true
+		}
+	}
+	return false
 }
 
 // DisplayOrderer is implemented by decoders that already emit frames in
