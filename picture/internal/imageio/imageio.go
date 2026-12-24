@@ -59,14 +59,21 @@ var (
 	cgImageSourceCopyPropertiesAtIndex func(src uintptr, i int, options uintptr) uintptr
 	cgImageSourceCreateThumbnail       func(src uintptr, i int, options uintptr) uintptr
 	cgImageSourceCopyTypeIdentifiers   func() uintptr
+	cgImageSourceGetCount              func(src uintptr) uintptr
 	cgImageDestinationCreateWithData   func(data, uti uintptr, count int, options uintptr) uintptr
 	cgImageDestinationAddImage         func(dest, img, properties uintptr)
 	cgImageDestinationFinalize         func(dest uintptr) bool
 
-	kCFBooleanTrue, kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks uintptr
-	kCGColorSpaceSRGB                                                              uintptr
-	keyWidth, keyHeight, keyOrientation                                            uintptr
-	keyAlways, keyTransform, keyMaxPixelSize, keyCacheNow, keyQuality              uintptr
+	kCFBooleanTrue, kCFBooleanFalse, kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks uintptr
+	kCGColorSpaceSRGB                                                                               uintptr
+	keyWidth, keyHeight, keyOrientation                                                             uintptr
+	keyAlways, keyTransform, keyMaxPixelSize, keyCacheNow, keyQuality                               uintptr
+	keyShouldCache                                                                                  uintptr
+	// The frame properties of animations, by format; the WebP ones are 0
+	// before macOS 11 and iOS 14.
+	keyGIF, keyGIFDelay, keyGIFUnclampedDelay    uintptr
+	keyPNG, keyAPNGDelay, keyAPNGUnclampedDelay  uintptr
+	keyWebP, keyWebPDelay, keyWebPUnclampedDelay uintptr
 
 	srgb uintptr
 )
@@ -133,6 +140,7 @@ var load = sync.OnceValue(func() error {
 	fn(cf, &cfArrayGetValueAtIndex, "CFArrayGetValueAtIndex")
 	fn(cf, &cfURLCreateFromFileSystemRep, "CFURLCreateFromFileSystemRepresentation")
 	value(cf, &kCFBooleanTrue, "kCFBooleanTrue")
+	value(cf, &kCFBooleanFalse, "kCFBooleanFalse")
 	addr(cf, &kCFTypeDictionaryKeyCallBacks, "kCFTypeDictionaryKeyCallBacks")
 	addr(cf, &kCFTypeDictionaryValueCallBacks, "kCFTypeDictionaryValueCallBacks")
 	fn(cg, &cgImageGetWidth, "CGImageGetWidth")
@@ -148,6 +156,7 @@ var load = sync.OnceValue(func() error {
 	fn(io, &cgImageSourceCopyPropertiesAtIndex, "CGImageSourceCopyPropertiesAtIndex")
 	fn(io, &cgImageSourceCreateThumbnail, "CGImageSourceCreateThumbnailAtIndex")
 	fn(io, &cgImageSourceCopyTypeIdentifiers, "CGImageSourceCopyTypeIdentifiers")
+	fn(io, &cgImageSourceGetCount, "CGImageSourceGetCount")
 	fn(io, &cgImageDestinationCreateWithData, "CGImageDestinationCreateWithData")
 	fn(io, &cgImageDestinationAddImage, "CGImageDestinationAddImage")
 	fn(io, &cgImageDestinationFinalize, "CGImageDestinationFinalize")
@@ -159,8 +168,21 @@ var load = sync.OnceValue(func() error {
 	value(io, &keyMaxPixelSize, "kCGImageSourceThumbnailMaxPixelSize")
 	value(io, &keyCacheNow, "kCGImageSourceShouldCacheImmediately")
 	value(io, &keyQuality, "kCGImageDestinationLossyCompressionQuality")
+	value(io, &keyShouldCache, "kCGImageSourceShouldCache")
+	value(io, &keyGIF, "kCGImagePropertyGIFDictionary")
+	value(io, &keyGIFDelay, "kCGImagePropertyGIFDelayTime")
+	value(io, &keyGIFUnclampedDelay, "kCGImagePropertyGIFUnclampedDelayTime")
+	value(io, &keyPNG, "kCGImagePropertyPNGDictionary")
+	value(io, &keyAPNGDelay, "kCGImagePropertyAPNGDelayTime")
+	value(io, &keyAPNGUnclampedDelay, "kCGImagePropertyAPNGUnclampedDelayTime")
 	if len(missing) > 0 {
 		return errors.New("imageio: missing symbols: " + strings.Join(missing, ", "))
+	}
+	value(io, &keyWebP, "kCGImagePropertyWebPDictionary")
+	value(io, &keyWebPDelay, "kCGImagePropertyWebPDelayTime")
+	value(io, &keyWebPUnclampedDelay, "kCGImagePropertyWebPUnclampedDelayTime")
+	if len(missing) > 0 {
+		keyWebP, keyWebPDelay, keyWebPUnclampedDelay = 0, 0, 0
 	}
 	srgb = cgColorSpaceCreateWithName(kCGColorSpaceSRGB)
 	return nil
@@ -337,18 +359,9 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*i
 	if err := r.Check(w, h); err != nil {
 		return nil, err
 	}
-	keys := []uintptr{keyAlways, keyTransform, keyCacheNow}
-	values := []uintptr{kCFBooleanTrue, kCFBooleanTrue, kCFBooleanTrue}
-	if tw, th := r.Size(w, h); tw != w || th != h {
-		n := number(float64(max(tw, th)))
-		defer release(n)
-		keys, values = append(keys, keyMaxPixelSize), append(values, n)
-	}
-	opts := dictionary(keys, values)
-	defer release(opts)
-	img := cgImageSourceCreateThumbnail(s, 0, opts)
-	if img == 0 {
-		return nil, errors.New("imageio: cannot decode the picture")
+	img, err := thumbnail(s, 0, w, h, r, true)
+	if err != nil {
+		return nil, err
 	}
 	defer release(img)
 	if err := ctx.Err(); err != nil {
@@ -359,16 +372,48 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*i
 		return nil, err
 	}
 	out := image.NewRGBA(image.Rect(0, 0, iw, ih))
-	var pin runtime.Pinner
-	pin.Pin(&out.Pix[0])
-	defer pin.Unpin()
-	bitmap := cgBitmapContextCreate(unsafe.Pointer(&out.Pix[0]), uintptr(iw), uintptr(ih), 8, uintptr(out.Stride), srgb, premultipliedRGBA)
-	if bitmap == 0 {
-		return nil, errors.New("imageio: cannot make a bitmap context")
+	if err := drawImage(out, img); err != nil {
+		return nil, err
 	}
-	cgContextDrawImage(bitmap, cgRect{W: float64(iw), H: float64(ih)}, img)
-	release(bitmap)
 	return out, nil
+}
+
+// thumbnail returns picture i of s, upright and no larger than r allows
+// for a w x h picture. cache keeps it in the source.
+func thumbnail(s uintptr, i, w, h int, r core.Request, cache bool) (uintptr, error) {
+	keys := []uintptr{keyAlways, keyTransform, keyCacheNow}
+	values := []uintptr{kCFBooleanTrue, kCFBooleanTrue, kCFBooleanTrue}
+	if !cache {
+		keys, values = append(keys, keyShouldCache), append(values, kCFBooleanFalse)
+	}
+	if tw, th := r.Size(w, h); tw != w || th != h {
+		n := number(float64(max(tw, th)))
+		defer release(n)
+		keys, values = append(keys, keyMaxPixelSize), append(values, n)
+	}
+	opts := dictionary(keys, values)
+	defer release(opts)
+	img := cgImageSourceCreateThumbnail(s, i, opts)
+	if img == 0 {
+		return 0, errors.New("imageio: cannot decode the picture")
+	}
+	return img, nil
+}
+
+// drawImage draws img over all of dst, which must be transparent where
+// img is.
+func drawImage(dst *image.RGBA, img uintptr) error {
+	w, h := dst.Rect.Dx(), dst.Rect.Dy()
+	var pin runtime.Pinner
+	pin.Pin(&dst.Pix[0])
+	defer pin.Unpin()
+	bitmap := cgBitmapContextCreate(unsafe.Pointer(&dst.Pix[0]), uintptr(w), uintptr(h), 8, uintptr(dst.Stride), srgb, premultipliedRGBA)
+	if bitmap == 0 {
+		return errors.New("imageio: cannot make a bitmap context")
+	}
+	cgContextDrawImage(bitmap, cgRect{W: float64(w), H: float64(h)}, img)
+	release(bitmap)
+	return nil
 }
 
 // Encode implements core.Backend.
