@@ -1,0 +1,9 @@
+diff --git a/libde265/cabac.cc b/libde265/cabac.cc
+index b07aa9e..0e09188 100644
+--- a/libde265/cabac.cc
++++ b/libde265/cabac.cc
+@@ -160,3 +160,3 @@ void CABAC_decoder::init_CABAC()
+
+-#if defined(__x86_64__) && defined(__GNUC__) && !defined(DE265_LOG_TRACE)
++#if defined(__x86_64__) && defined(__GNUC__) && !defined(DE265_LOG_TRACE) && !defined(DE265_NO_CABAC_ASM)
+ #define DE265_CABAC_ASM_X86_64 1

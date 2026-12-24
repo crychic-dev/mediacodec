@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+// libc++ without threads leaves out std::mutex. libde265 decodes in the thread
+// that calls it unless worker threads are started, which this build never
+// does, so one thread is enough: a lock has nothing to wait for.
+#ifndef GOASM_MUTEX
+#define GOASM_MUTEX
+#include_next <mutex>
+_LIBCPP_BEGIN_NAMESPACE_STD
+class mutex {
+public:
+	constexpr mutex() noexcept = default;
+	mutex(const mutex &) = delete;
+	mutex &operator=(const mutex &) = delete;
+	void lock() {}
+	bool try_lock() { return true; }
+	void unlock() {}
+};
+_LIBCPP_END_NAMESPACE_STD
+#endif

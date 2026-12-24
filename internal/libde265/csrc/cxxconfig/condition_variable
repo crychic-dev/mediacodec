@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MIT
+// libc++ without threads leaves out std::condition_variable. libde265 decodes in the thread
+// that calls it unless worker threads are started, which this build never
+// does, so one thread is enough: no other thread can notify, so a wait
+// that has to block traps.
+#ifndef GOASM_CONDITION_VARIABLE
+#define GOASM_CONDITION_VARIABLE
+#include <mutex>
+#include_next <condition_variable>
+_LIBCPP_BEGIN_NAMESPACE_STD
+class condition_variable {
+public:
+	constexpr condition_variable() noexcept = default;
+	condition_variable(const condition_variable &) = delete;
+	condition_variable &operator=(const condition_variable &) = delete;
+	void notify_one() noexcept {}
+	void notify_all() noexcept {}
+	void wait(unique_lock<mutex> &) { __builtin_trap(); }
+};
+_LIBCPP_END_NAMESPACE_STD
+#endif

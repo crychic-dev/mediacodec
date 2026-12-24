@@ -24,10 +24,20 @@ It includes code of these projects, under their own licenses:
 - dav1d 1.5.5 (https://code.videolan.org/videolan/dav1d), Copyright the
   VideoLAN and dav1d authors, BSD-2-Clause, internal/dav1d/COPYING: the Go
   assembly in internal/dav1d/cdav1d is generated from its C.
+- OpenH264 2.7.0 (https://github.com/cisco/openh264), Copyright Cisco
+  Systems, BSD-2-Clause, internal/openh264/LICENSE. The decoder is compiled
+  to Go assembly in internal/openh264/copenh264.
+- libde265 1.1.3 (https://github.com/strukturag/libde265), Copyright
+  struktur AG and contributors, LGPL-3.0-or-later, internal/libde265/COPYING.
+  scripts/gen-libde265.sh applies internal/libde265/patches and compiles
+  the decoder to Go assembly in internal/libde265/cde265.
+- libc++ 22.1.8 (https://libcxx.llvm.org), Apache-2.0 WITH LLVM-exception,
+  internal/libde265/LICENSE.libcxx: headers and runtime support compiled
+  into internal/libde265/cde265.
 - musl (https://musl.libc.org), Copyright Rich Felker and others, MIT,
   internal/dav1d/COPYRIGHT.musl: the string and math functions of goasm's
-  libc, generated into internal/dav1d/cdav1d with dav1d.
+  libc, compiled into all three generated decoders.
 - goasm (github.com/crychic-dev/goasm), Copyright The liustack/sqlite
   Authors and the crychic-dev contributors, MIT, internal/goasm/LICENSE:
-  internal/goasm/host is a copy of its host runtime, internal/dav1d/csrc
-  is taken from its dav1d example, and it generated internal/dav1d/cdav1d.
+  internal/goasm/host is a copy of its host runtime. The dav1d, OpenH264
+  and libde265 bindings and csrc directories adapt its examples.

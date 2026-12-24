@@ -1,0 +1,22 @@
+diff --git a/libde265/contextmodel.cc b/libde265/contextmodel.cc
+index 95047e1..48094ca 100644
+--- a/libde265/contextmodel.cc
++++ b/libde265/contextmodel.cc
+@@ -22,4 +22,2 @@
+ #include <assert.h>
+-#include <iomanip>
+-#include <sstream>
+
+@@ -159,5 +157,9 @@ std::string context_model_table::debug_dump() const
+
+-  std::stringstream sstr;
+-  sstr << std::hex << hash;
+-  return sstr.str();
++  std::string hex;
++  unsigned h = hash;
++  do {
++    hex.insert(hex.begin(), "0123456789abcdef"[h & 15]);
++    h >>= 4;
++  } while (h);
++  return hex;
+ }

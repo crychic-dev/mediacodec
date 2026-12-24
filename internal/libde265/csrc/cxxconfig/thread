@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MIT
+// libc++ without threads leaves out std::thread. libde265 decodes in the thread
+// that calls it unless worker threads are started, which this build never
+// does, so one thread is enough: starting a thread traps.
+#ifndef GOASM_THREAD
+#define GOASM_THREAD
+#include_next <thread>
+_LIBCPP_BEGIN_NAMESPACE_STD
+class thread {
+public:
+	thread() noexcept = default;
+	template <class F, class... A>
+	explicit thread(F &&, A &&...) {
+		__builtin_trap();
+	}
+	thread(const thread &) = delete;
+	thread &operator=(const thread &) = delete;
+	thread &operator=(thread &&) noexcept { return *this; }
+	bool joinable() const noexcept { return false; }
+	void join() { __builtin_trap(); }
+};
+_LIBCPP_END_NAMESPACE_STD
+#endif
