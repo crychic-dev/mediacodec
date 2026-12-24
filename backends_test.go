@@ -28,7 +28,7 @@ func TestUnsupportedVPXDirections(t *testing.T) {
 			continue
 		}
 		for _, c := range []Codec{VP8, VP9} {
-			if b.Name() != "nvidia" {
+			if b.Name() == "vaapi" {
 				d, err := b.NewDecoder(ctx, codec.DecoderConfig{Codec: c, AllowSoftware: true, OutputFormat: NV12, TimeScale: DefaultTimeScale})
 				if !errors.Is(err, ErrUnsupported) {
 					if d != nil {

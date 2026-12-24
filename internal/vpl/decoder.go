@@ -13,6 +13,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 )
 
 // maxStalledCalls bounds consecutive MFXVideoDECODE_DecodeFrameAsync calls
@@ -80,6 +81,13 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	}
 	d.flushed = false
 
+	if d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9 {
+		err := vpx.DecodeFrames(d.cfg.Codec, p.Data, &d.waitKeyframe, func(frame []byte) error { return d.decode(ctx, frame, p.PTS) })
+		if err != nil && !d.inited {
+			d.waitKeyframe = true
+		}
+		return err
+	}
 	data := p.Data
 	if d.cfg.Codec == codec.AV1 {
 		// p.Data is one temporal unit in the low-overhead OBU format,
@@ -141,6 +149,7 @@ func (d *decoder) decode(ctx context.Context, data []byte, pts int64) error {
 		MaxLength:  uint32(len(data)),
 		TimeStamp:  toStamp(pts),
 	}
+	d.bs.DataFlag = d.dataFlag()
 	if !d.inited {
 		if err := d.init(); err != nil {
 			return err
@@ -155,7 +164,7 @@ func (d *decoder) decode(ctx context.Context, data []byte, pts int64) error {
 // field-coded stream delivers a frame in two access units, where the flag
 // would be wrong.
 func (d *decoder) dataFlag() uint16 {
-	if d.progressive {
+	if d.progressive || d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9 {
 		return sys.BitstreamCompleteFrame
 	}
 	return 0

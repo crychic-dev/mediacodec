@@ -27,16 +27,21 @@ func (e *encoder) Backend() codec.BackendInfo {
 }
 
 // probeCodecs are the codecs with both a decode and an encode path here;
-// decodeCodecs adds AV1, which is decoded only.
+// decodeCodecs also includes decode-only codecs.
 var (
 	probeCodecs  = []codec.Codec{codec.H264, codec.HEVC}
-	decodeCodecs = []codec.Codec{codec.H264, codec.HEVC, codec.AV1}
+	decodeCodecs = []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9}
 )
 
 // decodeCodecID returns the MFX codec identifier of a codec the backend
 // decodes.
 func decodeCodecID(c codec.Codec) (uint32, bool) {
-	if c == codec.AV1 {
+	switch c {
+	case codec.VP8:
+		return sys.CodecVP8, true
+	case codec.VP9:
+		return sys.CodecVP9, true
+	case codec.AV1:
 		return sys.CodecAV1, true
 	}
 	return codecID(c)
@@ -52,6 +57,10 @@ const (
 
 func probeProfile(c codec.Codec) uint16 {
 	switch c {
+	case codec.VP8:
+		return sys.ProfileVP8_0
+	case codec.VP9:
+		return sys.ProfileVP9_0
 	case codec.HEVC:
 		return sys.ProfileHEVCMain
 	case codec.AV1:
@@ -131,7 +140,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	id, ok := decodeCodecID(cfg.Codec)
 	if !ok {
-		return nil, unsupported(cfg.Codec, "only h264, hevc and av1 decoding are implemented on the vpl backend")
+		return nil, unsupported(cfg.Codec, "only h264, hevc, vp8, vp9 and av1 decoding are implemented on the vpl backend")
 	}
 	if cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the vpl backend yet; use NV12")
