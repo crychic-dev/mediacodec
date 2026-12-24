@@ -1,12 +1,13 @@
 // Package webm reads and writes WebM files, turning their blocks into
 // packets and back. WebM is the Matroska subset of
 // the web; this package reads its AV1, VP8 and VP9 video ("V_AV1",
-// "V_VP8", "V_VP9") and Opus audio ("A_OPUS") tracks, as well as the H.264
-// and HEVC video of Matroska files ("V_MPEG4/ISO/AVC", "V_MPEGH/ISO/HEVC"),
-// writes AV1 and Opus, the pair browsers record and play everywhere, and
-// leaves the rest (Vorbis) alone.
+// "V_VP8", "V_VP9") and Opus and Vorbis audio ("A_OPUS", "A_VORBIS")
+// tracks, as well as the H.264 and HEVC video and the FLAC and MP3 audio
+// of Matroska files ("V_MPEG4/ISO/AVC", "V_MPEGH/ISO/HEVC", "A_FLAC",
+// "A_MPEG/L3"), writes AV1 and Opus, the pair browsers record and play
+// everywhere, and leaves the rest alone.
 //
-// The Demuxer indexes every frame of the video and Opus tracks when it opens
+// The Demuxer indexes every frame of the video and audio tracks when it opens
 // a file, so it needs neither Cues nor known element sizes: the files a
 // browser's MediaRecorder leaves behind (one Segment and Clusters of
 // unknown size, no Cues) open and seek like any other, and a file cut off
@@ -30,9 +31,12 @@ import (
 
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/mediaformat/flac"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/av1"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp3"
 	"github.com/crychic-dev/mediacodec/mediaformat/opus"
+	"github.com/crychic-dev/mediacodec/mediaformat/vorbis"
 )
 
 // MaxFrames bounds the number of frames NewDemuxer indexes over all the
@@ -55,7 +59,9 @@ type Track struct {
 	// CodecID is the Matroska codec ID: "V_AV1", "A_OPUS", "V_VP9", ...
 	CodecID string
 	// CodecPrivate is the codec configuration: the av1C record for AV1,
-	// avcC for H.264, hvcC for HEVC, the OpusHead for Opus.
+	// avcC for H.264, hvcC for HEVC, the OpusHead for Opus, the three
+	// headers in Xiph lacing for Vorbis, "fLaC" and the metadata blocks
+	// for FLAC.
 	CodecPrivate []byte
 
 	codecDelay      uint64 // ns; for Opus the pre-skip when the track gives none
@@ -64,6 +70,7 @@ type Track struct {
 	encoded         bool   // ContentEncodings: compressed or encrypted
 	width, height   int
 	channels        int
+	sampleRate      float64
 
 	d      *Demuxer
 	frames []frame
@@ -105,10 +112,15 @@ type VideoTrack struct {
 	paramSets [][]byte
 }
 
-// AudioTrack is the Opus track of a file.
+// AudioTrack is the audio track of a file: Opus, Vorbis, FLAC or MP3.
 type AudioTrack struct {
 	*Track
 	format mediaformat.AudioFormat
+	// vorbis holds the headers of a Vorbis track, which the length of
+	// each packet depends on.
+	vorbis vorbis.Header
+	// preroll is how far before a seek target decoding has to start.
+	preroll time.Duration
 }
 
 // Demuxer is an open WebM file. Its tracks may be read from different
@@ -144,7 +156,7 @@ func Open(path string) (*Demuxer, error) {
 	return d, nil
 }
 
-// NewDemuxer parses the header of rs and indexes its video and Opus frames.
+// NewDemuxer parses the header of rs and indexes its video and audio frames.
 // Frame data is read on demand, so rs must stay open while the Demuxer is
 // used. The file is taken to start at the current position of rs.
 func NewDemuxer(rs io.ReadSeeker) (*Demuxer, error) {
@@ -172,7 +184,7 @@ func NewDemuxer(rs io.ReadSeeker) (*Demuxer, error) {
 		for i, t := range d.tracks {
 			ids[i] = t.CodecID
 		}
-		return nil, fmt.Errorf("webm: no AV1, VP8, VP9 or Opus track (the file has %v)", ids)
+		return nil, fmt.Errorf("webm: no AV1, VP8, VP9, H.264, HEVC, Opus, Vorbis, FLAC or MP3 track (the file has %v)", ids)
 	}
 	return d, nil
 }
@@ -349,7 +361,7 @@ func (d *Demuxer) parseTracks(b []byte) error {
 		switch {
 		case d.video == nil && t.Type == trackVideo && videoCodecs[t.CodecID] != "" && !t.encoded:
 			d.video = newVideoTrack(t)
-		case d.audio == nil && t.Type == trackAudio && t.CodecID == "A_OPUS" && !t.encoded:
+		case d.audio == nil && t.Type == trackAudio && audioCodecs[t.CodecID] != "" && !t.encoded:
 			d.audio = newAudioTrack(t)
 		}
 	}
@@ -427,12 +439,19 @@ func (t *Track) parseAudio(b []byte) error {
 		return err
 	}
 	for _, e := range els {
-		if e.id == idChannels {
+		switch e.id {
+		case idChannels:
 			v, err := e.uint()
 			if err != nil {
 				return err
 			}
 			t.channels = int(min(v, 255))
+		case idSamplingFreq:
+			v, err := e.float()
+			if err != nil {
+				return err
+			}
+			t.sampleRate = v
 		}
 	}
 	return nil
@@ -482,31 +501,75 @@ func newVideoTrack(t *Track) *VideoTrack {
 	return v
 }
 
+// audioCodecs maps the Matroska codec IDs of the audio tracks this
+// package reads to their codecs.
+var audioCodecs = map[string]mediaformat.Codec{
+	"A_OPUS":    mediaformat.Opus,
+	"A_VORBIS":  mediaformat.Vorbis,
+	"A_FLAC":    mediaformat.FLAC,
+	"A_MPEG/L3": mediaformat.MP3,
+}
+
+// mp3Preroll is the number of MP3 frames decoding starts before a seek
+// target: enough for the bit reservoir of the frames before it even at
+// the lowest bitrates.
+const mp3Preroll = 10
+
+// newAudioTrack returns the audio track of t, or nil when its codec
+// configuration is unusable.
 func newAudioTrack(t *Track) *AudioTrack {
-	head, err := opus.ParseHead(t.CodecPrivate)
-	if err != nil {
-		if t.channels != 1 && t.channels != 2 {
+	a := &AudioTrack{Track: t}
+	f := &a.format
+	f.Codec = audioCodecs[t.CodecID]
+	switch f.Codec {
+	case mediaformat.Opus:
+		head, err := opus.ParseHead(t.CodecPrivate)
+		if err != nil {
+			if t.channels != 1 && t.channels != 2 {
+				return nil
+			}
+			// A file without an OpusHead: mono or stereo needs no mapping.
+			head = opus.Head{Channels: t.channels, InputSampleRate: opus.SampleRate}
+		}
+		f.Config, f.SampleRate, f.Channels, f.Delay = head.Marshal(), opus.SampleRate, head.Channels, head.PreSkip
+		if t.codecDelay == 0 {
+			// The packets' times count from the presentation either way.
+			t.codecDelay = uint64(timescale.Rescale(int64(head.PreSkip), opus.SampleRate, int64(time.Second)))
+		}
+		a.preroll = time.Duration(t.seekPreRoll)
+		if a.preroll <= 0 || a.preroll > time.Second {
+			a.preroll = 80 * time.Millisecond
+		}
+	case mediaformat.Vorbis:
+		h, headers, err := vorbis.ParseConfig(t.CodecPrivate)
+		if err != nil {
 			return nil
 		}
-		// A file without an OpusHead: mono or stereo needs no mapping.
-		head = opus.Head{Channels: t.channels, InputSampleRate: opus.SampleRate}
-	}
-	a := &AudioTrack{Track: t}
-	a.format = mediaformat.AudioFormat{
-		Codec:      mediaformat.Opus,
-		Config:     head.Marshal(),
-		SampleRate: opus.SampleRate,
-		Channels:   head.Channels,
-		Delay:      head.PreSkip,
+		*f = vorbis.Format(h, headers[0], headers[1], headers[2])
+		a.vorbis = h
+		a.preroll = time.Duration(h.BlockSizes[1]) * time.Second / time.Duration(h.SampleRate)
+	case mediaformat.FLAC:
+		si, body, err := flac.ParseConfig(t.CodecPrivate)
+		if err != nil {
+			return nil
+		}
+		*f = si.Format(body)
+	case mediaformat.MP3:
+		rate := int(t.sampleRate)
+		if rate <= 0 || rate > 48000 || t.channels < 1 || t.channels > 2 {
+			return nil
+		}
+		f.SampleRate, f.Channels, f.FrameSamples = rate, t.channels, 1152
+		if rate < 32000 {
+			f.FrameSamples = 576
+		}
+		a.preroll = mp3Preroll * time.Duration(f.FrameSamples) * time.Second / time.Duration(rate)
 	}
 	if t.codecDelay > 0 {
-		a.format.Delay = int(timescale.Rescale(int64(min(t.codecDelay, math.MaxInt64)), int64(time.Second), opus.SampleRate))
-	} else {
-		// The packets' times count from the presentation either way.
-		t.codecDelay = uint64(timescale.Rescale(int64(head.PreSkip), opus.SampleRate, int64(time.Second)))
+		f.Delay = int(timescale.Rescale(int64(min(t.codecDelay, math.MaxInt64)), int64(time.Second), int64(f.SampleRate)))
 	}
-	if t.defaultDuration > 0 {
-		a.format.FrameSamples = int(timescale.Rescale(int64(min(t.defaultDuration, math.MaxInt64)), int64(time.Second), opus.SampleRate))
+	if t.defaultDuration > 0 && f.FrameSamples == 0 && f.Codec != mediaformat.Vorbis {
+		f.FrameSamples = int(timescale.Rescale(int64(min(t.defaultDuration, math.MaxInt64)), int64(time.Second), int64(f.SampleRate)))
 	}
 	return a
 }
@@ -834,7 +897,8 @@ func (d *Demuxer) Close() error {
 // when the file has none.
 func (d *Demuxer) Video() *VideoTrack { return d.video }
 
-// Audio returns the Opus track, or nil when the file has none.
+// Audio returns the first audio track this package reads, or nil when
+// the file has none.
 func (d *Demuxer) Audio() *AudioTrack { return d.audio }
 
 // Tracks lists every track of the file in file order, including the ones
@@ -1022,33 +1086,65 @@ func (a *AudioTrack) Format() mediaformat.AudioFormat {
 	return f
 }
 
-// Packet reads frame i as a decoder packet. Its PTS is in samples at
-// 48 kHz on the presentation's time line: the block timestamp minus the
-// codec delay, so the first packet starts before 0. Its Duration is the
-// samples the packet decodes to, less the DiscardPadding of the last one.
+// Packet reads frame i as a decoder packet. Its PTS is in samples (at
+// 48 kHz for Opus) on the presentation's time line: the block timestamp
+// minus the codec delay, so the first packet of an Opus track starts
+// before 0. Its Duration is the samples the packet decodes to, less the
+// DiscardPadding of the last one. The first Vorbis packet of a track
+// decodes to none.
 func (a *AudioTrack) Packet(i int) (mediaformat.Packet, error) {
 	data, err := a.read(i)
 	if err != nil {
 		return mediaformat.Packet{}, err
 	}
 	f := a.frames[i]
+	rate := int64(a.format.SampleRate)
 	p := mediaformat.Packet{Data: data, PTS: a.pts(f.ts), Keyframe: true}
 	p.DTS = p.PTS
-	n, err := opus.PacketSamples(data)
+	n, err := a.samples(i, data)
 	if err == nil {
-		p.Duration = int64(n)
+		p.Duration = n
 	} else {
-		p.Duration = timescale.Rescale(timescale.Trunc(f.dur, 1, a.d.scale), int64(time.Second), opus.SampleRate)
+		p.Duration = timescale.Rescale(timescale.Trunc(f.dur, 1, a.d.scale), int64(time.Second), rate)
 	}
 	if f.discard > 0 && (err == nil || !f.given) {
-		p.Duration = max(p.Duration-timescale.Rescale(f.discard, int64(time.Second), opus.SampleRate), 0)
+		p.Duration = max(p.Duration-timescale.Rescale(f.discard, int64(time.Second), rate), 0)
 	}
 	return p, nil
 }
 
-// pts converts a block timestamp to the presentation's samples at 48 kHz.
+// samples returns the number of samples frame i, whose data is given,
+// decodes to.
+func (a *AudioTrack) samples(i int, data []byte) (int64, error) {
+	switch a.format.Codec {
+	case mediaformat.Opus:
+		n, err := opus.PacketSamples(data)
+		return int64(n), err
+	case mediaformat.Vorbis:
+		if i == 0 {
+			return 0, nil
+		}
+		cur, err := a.vorbis.BlockSize(data)
+		if err != nil {
+			return 0, err
+		}
+		before, err := a.read(i - 1)
+		if err != nil {
+			return 0, err
+		}
+		prev, err := a.vorbis.BlockSize(before)
+		return int64(prev/4 + cur/4), err
+	case mediaformat.FLAC:
+		h, err := flac.ParseFrameHeader(data)
+		return int64(h.BlockSize), err
+	}
+	h, err := mp3.ParseHeader(data)
+	return int64(h.Samples), err
+}
+
+// pts converts a block timestamp to the presentation's samples.
 func (a *AudioTrack) pts(ticks int64) int64 {
-	return timescale.Rescale(timescale.Trunc(ticks, 1, a.d.scale)-int64(min(a.codecDelay, math.MaxInt64/2)), int64(time.Second), opus.SampleRate)
+	return timescale.Rescale(timescale.Trunc(ticks, 1, a.d.scale)-int64(min(a.codecDelay, math.MaxInt64/2)), int64(time.Second), int64(a.format.SampleRate))
 }
 
 // Length is the presentation length of the track, without the codec
@@ -1057,7 +1153,7 @@ func (a *AudioTrack) pts(ticks int64) int64 {
 func (a *AudioTrack) Length() time.Duration {
 	if len(a.frames) > 0 {
 		if p, err := a.Packet(len(a.frames) - 1); err == nil {
-			return max(time.Duration((p.PTS+p.Duration)*int64(time.Second)/opus.SampleRate), 0)
+			return max(time.Duration(timescale.Trunc(p.PTS+p.Duration, int64(a.format.SampleRate), int64(time.Second))), 0)
 		}
 	}
 	return max(a.length()-time.Duration(min(a.codecDelay, math.MaxInt64/2)), 0)
