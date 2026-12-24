@@ -393,3 +393,19 @@ func TestVPXDecodeParams(t *testing.T) {
 		}
 	}
 }
+
+func TestVP9EncodeParams(t *testing.T) {
+	var p encodeParams
+	cfg := baseConfig(codec.VP9)
+	cfg.Bitrate = 2000000
+	cfg.BT709 = true
+	if err := p.fill(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if p.par.MFX.CodecID != sys.CodecVP9 || p.par.MFX.CodecProfile != 1 || p.vp9.Header.BufferID != 0x52415039 || p.vp9.Header.BufferSz != 256 || p.vp9.WriteIVFHeaders != sys.CodingOptionOff || p.vp9.FrameHeight != 1080 || p.vp9.FrameWidth != 1920 || p.ext[0] != unsafe.Pointer(&p.vp9) {
+		t.Fatalf("vp9 parameters: %+v", p.vp9)
+	}
+	if !p.reduce() || p.reduce() || p.par.NumExtParam != 1 {
+		t.Fatal("VP9 extension must survive fallback")
+	}
+}

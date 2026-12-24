@@ -29,7 +29,7 @@ func (e *encoder) Backend() codec.BackendInfo {
 // probeCodecs are the codecs with both a decode and an encode path here;
 // decodeCodecs also includes decode-only codecs.
 var (
-	probeCodecs  = []codec.Codec{codec.H264, codec.HEVC}
+	probeCodecs  = []codec.Codec{codec.H264, codec.HEVC, codec.VP9}
 	decodeCodecs = []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9}
 )
 
@@ -39,8 +39,6 @@ func decodeCodecID(c codec.Codec) (uint32, bool) {
 	switch c {
 	case codec.VP8:
 		return sys.CodecVP8, true
-	case codec.VP9:
-		return sys.CodecVP9, true
 	case codec.AV1:
 		return sys.CodecAV1, true
 	}

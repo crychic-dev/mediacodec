@@ -37,6 +37,9 @@ func TestUnsupportedVPXDirections(t *testing.T) {
 					t.Errorf("%s %s decode: got %v, want ErrUnsupported", b.Name(), c, err)
 				}
 			}
+			if b.Name() == "vpl" && c == VP9 {
+				continue
+			}
 			e, err := b.NewEncoder(ctx, codec.EncoderConfig{Codec: c, AllowSoftware: true, Width: 64, Height: 64, InputFormat: NV12, TimeScale: DefaultTimeScale, RateControl: VBR})
 			if !errors.Is(err, ErrUnsupported) {
 				if e != nil {

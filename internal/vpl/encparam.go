@@ -25,6 +25,8 @@ func codecID(c codec.Codec) (uint32, bool) {
 	switch c {
 	case codec.H264:
 		return sys.CodecAVC, true
+	case codec.VP9:
+		return sys.CodecVP9, true
 	case codec.HEVC:
 		return sys.CodecHEVC, true
 	}
@@ -50,6 +52,7 @@ func frameRateFraction(fps float64) (num, den uint32) {
 // parameters and the coding-option extension buffers attached to them.
 type encodeParams struct {
 	par  sys.VideoParam
+	vp9  sys.ExtVP9Param
 	co   sys.ExtCodingOption
 	co2  sys.ExtCodingOption2
 	co3  sys.ExtCodingOption3
@@ -61,9 +64,14 @@ type encodeParams struct {
 // attach links the extension buffers into par. The structure must not be
 // copied afterwards.
 func (p *encodeParams) attach() {
-	p.ext[0] = unsafe.Pointer(&p.co)
-	p.ext[1] = unsafe.Pointer(&p.co2)
-	p.next = 2
+	if p.par.MFX.CodecID == sys.CodecVP9 {
+		p.ext[0] = unsafe.Pointer(&p.vp9)
+		p.next = 1
+	} else {
+		p.ext[0] = unsafe.Pointer(&p.co)
+		p.ext[1] = unsafe.Pointer(&p.co2)
+		p.next = 2
+	}
 	// The optional buffers come last, so that they are the first to go.
 	if p.vsi.Header.BufferID != 0 {
 		p.ext[p.next] = unsafe.Pointer(&p.vsi)
@@ -89,6 +97,12 @@ func (p *encodeParams) detach() {
 // when nothing is left to drop.
 func (p *encodeParams) reduce() bool {
 	switch {
+	case p.par.MFX.CodecID == sys.CodecVP9:
+		// Dropping WriteIVFHeaders would change the packet format.
+		if p.par.NumExtParam <= 1 {
+			return false
+		}
+		p.par.NumExtParam--
 	case p.par.NumExtParam > 2:
 		p.par.NumExtParam--
 	case p.par.NumExtParam > 0:
@@ -105,7 +119,7 @@ func (p *encodeParams) fill(cfg codec.EncoderConfig) error {
 	fail := func(reason string) error { return unsupportedEncode(cfg.Codec, reason) }
 	id, ok := codecID(cfg.Codec)
 	if !ok {
-		return fail("only h264 and hevc encoding are implemented on the vpl backend")
+		return fail("only h264, hevc and vp9 encoding are implemented on the vpl backend")
 	}
 	if cfg.InputFormat != codec.NV12 {
 		return fail("input format " + cfg.InputFormat.String() + " is not available on the vpl backend yet; use NV12")
@@ -126,6 +140,13 @@ func (p *encodeParams) fill(cfg codec.EncoderConfig) error {
 
 	bframes := cfg.BFrames && !cfg.LowLatency
 	switch cfg.Codec {
+	case codec.VP9:
+		if cfg.Profile != codec.ProfileDefault {
+			return fail("vp9 requires the default profile")
+		}
+		bframes = false
+		m.CodecProfile = sys.ProfileVP9_0
+		p.vp9 = sys.ExtVP9Param{Header: sys.ExtBuffer{BufferID: sys.ExtBuffVP9Param, BufferSz: uint32(unsafe.Sizeof(p.vp9))}, FrameWidth: uint16(cfg.Width), FrameHeight: uint16(cfg.Height), WriteIVFHeaders: sys.CodingOptionOff}
 	case codec.H264:
 		switch cfg.Profile {
 		case codec.ProfileBaseline:

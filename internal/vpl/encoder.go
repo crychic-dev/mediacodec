@@ -12,6 +12,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
@@ -157,7 +158,7 @@ func (e *encoder) queryState() (*sys.InfoMFX, error) {
 	got.MFX.CodecID = e.params.par.MFX.CodecID
 	got.ExtParam = unsafe.Pointer(&ext[0])
 	got.NumExtParam = uint16(len(ext))
-	if st := sys.EncodeGetVideoParam(e.ses.ses, &got); st >= 0 {
+	if e.cfg.Codec != codec.VP9 && sys.EncodeGetVideoParam(e.ses.ses, &got) >= 0 {
 		var ps []byte
 		if e.cfg.Codec == codec.HEVC {
 			ps = append(ps, withStartCode(vps[:min(int(vp.VPSBufSize), len(vps))])...)
@@ -293,6 +294,9 @@ func (e *encoder) Send(ctx context.Context, f *codec.Frame) error {
 	var ctrl *sys.EncodeCtrl
 	if e.forceNext || f.ForceKeyframe {
 		ctrl = &sys.EncodeCtrl{FrameType: sys.FrameTypeI | sys.FrameTypeRef | sys.FrameTypeIDR}
+		if e.cfg.Codec == codec.VP9 {
+			ctrl.FrameType = sys.FrameTypeI | sys.FrameTypeRef
+		}
 		// The encoder may consult the control until the frame is coded.
 		if len(e.controls) >= keptControls {
 			e.controls = e.controls[1:]
@@ -388,6 +392,10 @@ func (e *encoder) collect(syncPoint uintptr) error {
 // sets in front of keyframes when the encoder did not.
 func (e *encoder) packet(data []byte, pts, dts int64) codec.Packet {
 	c := e.cfg.Codec
+	if c == codec.VP9 {
+		h, _ := vpx.ParseVP9(data)
+		return codec.Packet{Data: data, PTS: pts, DTS: dts, Keyframe: h.Keyframe}
+	}
 	sps := annexb.H264NALSPS
 	if c == codec.HEVC {
 		sps = annexb.HEVCNALSPS

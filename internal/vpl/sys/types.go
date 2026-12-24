@@ -125,6 +125,7 @@ var (
 	ExtBuffCodingOption3      = fourCC('C', 'D', 'O', '3')
 	ExtBuffVideoSignalInfo    = fourCC('V', 'S', 'I', 'N')
 	ExtBuffCodingOptionSPSPPS = fourCC('C', 'O', 'S', 'P')
+	ExtBuffVP9Param           = fourCC('9', 'P', 'A', 'R')
 	ExtBuffCodingOptionVPS    = fourCC('C', 'O', 'V', 'P')
 )
 
@@ -458,4 +459,14 @@ type ExtCodingOptionVPS struct {
 	VPSBufSize uint16
 	VPSID      uint16
 	_          [6]uint16
+}
+
+// ExtVP9Param mirrors mfxExtVP9Param.
+type ExtVP9Param struct {
+	Header                                                      ExtBuffer
+	FrameWidth, FrameHeight, WriteIVFHeaders                    uint16
+	_                                                           [6]int16
+	QIndexDeltaLumaDC, QIndexDeltaChromaAC, QIndexDeltaChromaDC int16
+	NumTileRows, NumTileColumns                                 uint16
+	_                                                           [110]uint16
 }
