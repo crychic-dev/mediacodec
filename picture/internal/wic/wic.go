@@ -83,7 +83,8 @@ const (
 	factoryCreateComponentEnumerator = 23
 
 	// IWICBitmapDecoder
-	decoderGetFrame = 13
+	decoderGetFrameCount = 12
+	decoderGetFrame      = 13
 
 	// IWICBitmapSource, and IWICBitmapFrameDecode and IWICBitmapScaler
 	// after it
@@ -115,6 +116,7 @@ const (
 	sFalse            = 1
 	rpcEChangedMode   = 0x80010106
 	genericRead       = 0x80000000
+	vtUI1             = 17
 	vtUI2             = 18
 	vtR4              = 4
 	interpolationFant = 3
@@ -153,22 +155,41 @@ func hrError(op string, hr hresult) error {
 func withFactory(fn func(factory object) error) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	const coinitMultithreaded = 0
-	r, _, _ := procCoInitializeEx.Call(0, coinitMultithreaded)
-	if hr := hresult(uint32(r)); hr.failed() && hr != rpcEChangedMode {
-		return hrError("CoInitializeEx", hr)
-	} else if !hr.failed() {
-		defer procCoUninitialize.Call()
+	leave, err := joinMTA()
+	if err != nil {
+		return err
 	}
-	var factory object
-	const clsctxInprocServer = 1
-	r, _, _ = procCoCreateInstance.Call(uintptr(unsafe.Pointer(&clsidWICImagingFactory)), 0, clsctxInprocServer,
-		uintptr(unsafe.Pointer(&iidWICImagingFactory)), uintptr(unsafe.Pointer(&factory)))
-	if hr := hresult(uint32(r)); hr.failed() || factory == 0 {
-		return hrError("create the imaging factory", hr)
+	defer leave()
+	factory, err := newFactory()
+	if err != nil {
+		return err
 	}
 	defer factory.release()
 	return fn(factory)
+}
+
+// joinMTA makes the locked thread join COM's multithreaded apartment,
+// unless it is in an apartment already, and returns how to leave.
+func joinMTA() (leave func(), err error) {
+	const coinitMultithreaded = 0
+	r, _, _ := procCoInitializeEx.Call(0, coinitMultithreaded)
+	if hr := hresult(uint32(r)); hr.failed() && hr != rpcEChangedMode {
+		return nil, hrError("CoInitializeEx", hr)
+	} else if hr.failed() {
+		return func() {}, nil
+	}
+	return func() { procCoUninitialize.Call() }, nil
+}
+
+func newFactory() (object, error) {
+	var factory object
+	const clsctxInprocServer = 1
+	r, _, _ := procCoCreateInstance.Call(uintptr(unsafe.Pointer(&clsidWICImagingFactory)), 0, clsctxInprocServer,
+		uintptr(unsafe.Pointer(&iidWICImagingFactory)), uintptr(unsafe.Pointer(&factory)))
+	if hr := hresult(uint32(r)); hr.failed() || factory == 0 {
+		return 0, hrError("create the imaging factory", hr)
+	}
+	return factory, nil
 }
 
 // readable lists the media types of the registered decoders.
@@ -239,37 +260,11 @@ func withFrame(src *core.Source, fn func(factory, frame object, w, h, orientatio
 		return err
 	}
 	return withFactory(func(factory object) error {
-		var decoder object
-		if src.Path != "" {
-			path, err := windows.UTF16PtrFromString(src.Path)
-			if err != nil {
-				return err
-			}
-			const metadataCacheOnDemand = 0
-			if hr := factory.call(factoryCreateDecoderFromFilename, uintptr(unsafe.Pointer(path)), 0, genericRead, metadataCacheOnDemand, uintptr(unsafe.Pointer(&decoder))); hr.failed() || decoder == 0 {
-				return fmt.Errorf("%w: %w", hrError("open the file", hr), image.ErrFormat)
-			}
-		} else {
-			data, _ := src.Bytes()
-			if len(data) == 0 || uint64(len(data)) > uint64(^uint32(0)) {
-				return fmt.Errorf("wic: no data: %w", image.ErrFormat)
-			}
-			var pin runtime.Pinner
-			pin.Pin(&data[0])
-			defer pin.Unpin()
-			var stream object
-			if hr := factory.call(factoryCreateStream, uintptr(unsafe.Pointer(&stream))); hr.failed() || stream == 0 {
-				return hrError("create a stream", hr)
-			}
-			defer stream.release()
-			if hr := stream.call(streamInitializeFromMemory, uintptr(unsafe.Pointer(&data[0])), uintptr(len(data))); hr.failed() {
-				return hrError("open the stream", hr)
-			}
-			if hr := factory.call(factoryCreateDecoderFromStream, uintptr(stream), 0, 0, uintptr(unsafe.Pointer(&decoder))); hr.failed() || decoder == 0 {
-				return fmt.Errorf("%w: %w", hrError("open the picture", hr), image.ErrFormat)
-			}
+		decoder, free, err := openDecoder(factory, src)
+		if err != nil {
+			return err
 		}
-		defer decoder.release()
+		defer free()
 		var frame object
 		if hr := decoder.call(decoderGetFrame, 0, uintptr(unsafe.Pointer(&frame))); hr.failed() || frame == 0 {
 			return hrError("read the first frame", hr)
@@ -286,6 +281,49 @@ func withFrame(src *core.Source, fn func(factory, frame object, w, h, orientatio
 	})
 }
 
+// openDecoder opens a decoder of src and returns the function that frees
+// it and what it reads.
+func openDecoder(factory object, src *core.Source) (decoder object, free func(), err error) {
+	if src.Path != "" {
+		path, err := windows.UTF16PtrFromString(src.Path)
+		if err != nil {
+			return 0, nil, err
+		}
+		const metadataCacheOnDemand = 0
+		if hr := factory.call(factoryCreateDecoderFromFilename, uintptr(unsafe.Pointer(path)), 0, genericRead, metadataCacheOnDemand, uintptr(unsafe.Pointer(&decoder))); hr.failed() || decoder == 0 {
+			return 0, nil, fmt.Errorf("%w: %w", hrError("open the file", hr), image.ErrFormat)
+		}
+		return decoder, decoder.release, nil
+	}
+	data, _ := src.Bytes()
+	if len(data) == 0 || uint64(len(data)) > uint64(^uint32(0)) {
+		return 0, nil, fmt.Errorf("wic: no data: %w", image.ErrFormat)
+	}
+	// The stream reads data in place for as long as the decoder lives.
+	pin := new(runtime.Pinner)
+	pin.Pin(&data[0])
+	var stream object
+	if hr := factory.call(factoryCreateStream, uintptr(unsafe.Pointer(&stream))); hr.failed() || stream == 0 {
+		pin.Unpin()
+		return 0, nil, hrError("create a stream", hr)
+	}
+	if hr := stream.call(streamInitializeFromMemory, uintptr(unsafe.Pointer(&data[0])), uintptr(len(data))); hr.failed() {
+		stream.release()
+		pin.Unpin()
+		return 0, nil, hrError("open the stream", hr)
+	}
+	if hr := factory.call(factoryCreateDecoderFromStream, uintptr(stream), 0, 0, uintptr(unsafe.Pointer(&decoder))); hr.failed() || decoder == 0 {
+		stream.release()
+		pin.Unpin()
+		return 0, nil, fmt.Errorf("%w: %w", hrError("open the picture", hr), image.ErrFormat)
+	}
+	return decoder, func() {
+		decoder.release()
+		stream.release()
+		pin.Unpin()
+	}, nil
+}
+
 // propVariant is PROPVARIANT on 64-bit Windows.
 type propVariant struct {
 	vt  uint16
@@ -296,21 +334,33 @@ type propVariant struct {
 // orientation reads the EXIF orientation of frame from its photo
 // metadata, or 1.
 func orientation(frame object) int {
-	var reader object
-	if hr := frame.call(frameGetMetadataReader, uintptr(unsafe.Pointer(&reader))); hr.failed() || reader == 0 {
-		return 1
-	}
-	defer reader.release()
-	name, _ := windows.UTF16PtrFromString("System.Photo.Orientation")
-	var v propVariant
-	if hr := reader.call(metadataGetByName, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&v))); hr.failed() {
-		return 1
-	}
-	defer procPropVariantClear.Call(uintptr(unsafe.Pointer(&v)))
-	if o := int(uint16(v.val[0])); v.vt == vtUI2 && o >= 1 && o <= 8 {
+	if o, ok := metadata(frame, "System.Photo.Orientation"); ok && o >= 1 && o <= 8 {
 		return o
 	}
 	return 1
+}
+
+// metadata reads the unsigned integer at the metadata query name of
+// frame.
+func metadata(frame object, name string) (int, bool) {
+	var reader object
+	if hr := frame.call(frameGetMetadataReader, uintptr(unsafe.Pointer(&reader))); hr.failed() || reader == 0 {
+		return 0, false
+	}
+	defer reader.release()
+	query, _ := windows.UTF16PtrFromString(name)
+	var v propVariant
+	if hr := reader.call(metadataGetByName, uintptr(unsafe.Pointer(query)), uintptr(unsafe.Pointer(&v))); hr.failed() {
+		return 0, false
+	}
+	defer procPropVariantClear.Call(uintptr(unsafe.Pointer(&v)))
+	switch v.vt {
+	case vtUI1:
+		return int(uint8(v.val[0])), true
+	case vtUI2:
+		return int(uint16(v.val[0])), true
+	}
+	return 0, false
 }
 
 // upright returns the displayed size of a w x h frame with orientation o.
