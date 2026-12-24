@@ -10,6 +10,10 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/testutil"
 )
 
+// heldNativeFrames is the number of Native frames the tests hold while
+// they decode on: as many as a decoder lends.
+const heldNativeFrames = 4
+
 // TestNativeFormat: a decoder opened with the Native format leaves its
 // frames in GPU memory and says of which kind, or none opens; Native is
 // never silently replaced by a CPU format.

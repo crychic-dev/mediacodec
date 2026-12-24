@@ -23,7 +23,11 @@ func (Backend) Name() string { return Name }
 // Backend implements codec.Decoder. Without AllowSoftware the session
 // requires the hardware decoder; with it VideoToolbox may pick either.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: !d.cfg.AllowSoftware}
+	info := codec.BackendInfo{Name: Name, Hardware: !d.cfg.AllowSoftware}
+	if d.native {
+		info.Native = codec.NativeIOSurface
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.

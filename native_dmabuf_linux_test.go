@@ -20,10 +20,6 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 
-// heldNativeFrames is the number of Native frames the tests hold while
-// they decode on: as many as a decoder lends.
-const heldNativeFrames = 4
-
 // TestNativeDMABuf decodes with VA-API into DMA-BUFs and compares every
 // exported picture with the decoder's copy to CPU memory. It reads a linear
 // picture through a mapping of its DMA-BUFs, and a tiled one by importing

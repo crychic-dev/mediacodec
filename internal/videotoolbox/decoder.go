@@ -4,6 +4,7 @@ package videotoolbox
 
 import (
 	"context"
+	"image"
 	"io"
 	"sync"
 
@@ -94,6 +95,9 @@ type decoder struct {
 	// swizzle is set when the session emits BGRA although RGBA was
 	// requested; the copy then exchanges the R and B bytes.
 	swizzle bool
+	// native is set when frames are the session's IOSurface-backed NV12
+	// pixel buffers (codec.NativeIOSurface) instead of copies.
+	native bool
 
 	// outMu guards state shared with the output callback.
 	outMu    sync.Mutex
@@ -110,6 +114,7 @@ func newDecoder(cfg codec.DecoderConfig, vtCodec uint32) *decoder {
 		vtCodec:      vtCodec,
 		params:       newParamSetStore(cfg.Codec),
 		waitKeyframe: true,
+		native:       cfg.AcceptsNative(codec.NativeIOSurface),
 		inflight:     map[uintptr]inflightFrame{},
 	}
 	registryMu.Lock()
@@ -299,7 +304,9 @@ func (d *decoder) recreateSession(fd uintptr) error {
 	d.formatDesc = fd
 
 	bufFormat := d.cfg.OutputFormat
-	if bufFormat == codec.RGBA {
+	if d.native {
+		bufFormat = codec.NV12
+	} else if bufFormat == codec.RGBA {
 		// VideoToolbox accepts 'RGBA' as a destination format but the
 		// decode then fails with kCVReturnInvalidPixelFormat; BGRA is
 		// always available and is swapped into
@@ -337,6 +344,14 @@ func (d *decoder) createSession(fd uintptr, pixfmt uint32) (uintptr, int32) {
 	attrs := sys.NewDictionary()
 	n := sys.CFNumberInt32(int32(pixfmt))
 	sys.CFDictionarySetValue(attrs, sys.KCVPixelBufferPixelFormatTypeKey, n)
+	if d.native {
+		// An empty dictionary asks for IOSurface backing with default
+		// properties.
+		surface := sys.NewDictionary()
+		sys.CFDictionarySetValue(attrs, sys.KCVPixelBufferIOSurfacePropertiesKey, surface)
+		sys.Release(surface)
+		sys.CFDictionarySetValue(attrs, sys.KCVPixelBufferMetalCompatibilityKey, sys.KCFBooleanTrue)
+	}
 
 	record := sys.VTDecompressionOutputCallbackRecord{Callback: outputCallback(), RefCon: d.handle}
 	var session uintptr
@@ -394,9 +409,35 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 	d.pending = d.pending[:len(d.pending)-1]
 	d.outMu.Unlock()
 
+	if d.native {
+		return d.nativeFrame(pf.buf, pf.inflightFrame)
+	}
 	frame, err := d.copyFrame(pf.buf, pf.inflightFrame)
 	sys.Release(pf.buf)
 	return frame, err
+}
+
+// nativeFrame hands out a pixel buffer as a Native frame, which takes over
+// its retain.
+func (d *decoder) nativeFrame(pb uintptr, in inflightFrame) (*codec.Frame, error) {
+	if !isFormat(sys.CVPixelBufferGetPixelFormatType(pb), codec.NV12) || sys.CVPixelBufferGetPlaneCount(pb) != 2 || sys.CVPixelBufferGetIOSurface(pb) == 0 {
+		sys.Release(pb)
+		return nil, &codec.BackendError{Backend: Name, Op: "native frame", Status: int64(sys.CVPixelBufferGetPixelFormatType(pb)), Message: "the decoder returned a pixel buffer that is no IOSurface-backed NV12 buffer"}
+	}
+	width := int(sys.CVPixelBufferGetWidth(pb))
+	height := int(sys.CVPixelBufferGetHeight(pb))
+	native := &codec.IOSurfaceFrame{
+		Format:      codec.SurfaceNV12,
+		Visible:     image.Rect(0, 0, width, height),
+		PixelBuffer: pb,
+		Width:       uint32(sys.CVPixelBufferGetWidthOfPlane(pb, 0)),
+		Height:      uint32(sys.CVPixelBufferGetHeightOfPlane(pb, 0)),
+	}
+	f := &codec.Frame{Width: width, Height: height, Format: codec.Native, PTS: in.pts}
+	codec.SetFrameOrder(f, in.order)
+	codec.SetNative(f, native)
+	codec.SetRelease(f, func() { sys.Release(pb) })
+	return f, nil
 }
 
 func (d *decoder) copyFrame(pb uintptr, in inflightFrame) (*codec.Frame, error) {

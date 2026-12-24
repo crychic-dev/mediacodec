@@ -103,6 +103,7 @@ var (
 	CVPixelBufferGetBytesPerRowOfPlane func(pb uintptr, plane uintptr) uintptr
 	CVPixelBufferGetWidthOfPlane       func(pb uintptr, plane uintptr) uintptr
 	CVPixelBufferGetHeightOfPlane      func(pb uintptr, plane uintptr) uintptr
+	CVPixelBufferGetIOSurface          func(pb uintptr) uintptr
 
 	VTDecompressionSessionCreate                     func(alloc uintptr, formatDescription uintptr, decoderSpecification uintptr, destinationAttributes uintptr, callback *VTDecompressionOutputCallbackRecord, out *uintptr) int32
 	VTDecompressionSessionDecodeFrame                func(session uintptr, sampleBuffer uintptr, flags uint32, sourceFrameRefCon uintptr, infoFlagsOut *uint32) int32
@@ -124,6 +125,9 @@ var (
 	KCFTypeDictionaryKeyCallBacks    uintptr
 	KCFTypeDictionaryValueCallBacks  uintptr
 	KCVPixelBufferPixelFormatTypeKey uintptr
+	// KCVPixelBufferMetalCompatibilityKey asks for pixel buffers Metal can
+	// wrap as textures.
+	KCVPixelBufferMetalCompatibilityKey uintptr
 	// KVTRequireHardwareDecoder and KVTEnableHardwareDecoder are the
 	// kVTVideoDecoderSpecification_{Require,Enable}HardwareAcceleratedVideoDecoder
 	// keys. They exist on every macOS release this library supports and
@@ -250,7 +254,9 @@ func load() error {
 	cv.fn(&CVPixelBufferGetBytesPerRowOfPlane, "CVPixelBufferGetBytesPerRowOfPlane")
 	cv.fn(&CVPixelBufferGetWidthOfPlane, "CVPixelBufferGetWidthOfPlane")
 	cv.fn(&CVPixelBufferGetHeightOfPlane, "CVPixelBufferGetHeightOfPlane")
+	cv.fn(&CVPixelBufferGetIOSurface, "CVPixelBufferGetIOSurface")
 	cv.ptrConst(&KCVPixelBufferPixelFormatTypeKey, "kCVPixelBufferPixelFormatTypeKey")
+	cv.ptrConst(&KCVPixelBufferMetalCompatibilityKey, "kCVPixelBufferMetalCompatibilityKey")
 
 	vt.fn(&VTDecompressionSessionCreate, "VTDecompressionSessionCreate")
 	vt.fn(&VTDecompressionSessionDecodeFrame, "VTDecompressionSessionDecodeFrame")
