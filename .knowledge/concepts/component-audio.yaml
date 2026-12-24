@@ -508,16 +508,16 @@ verification:
     authority: observed
     scope:
       platform: linux
-    test: scripts/linux_audio_test.sh (TestEncoderEncodesLongFrameInParts in internal/libopus and internal/fdkaac)
+    test: scripts/linux_audio_test.sh (TestEncoderEncodesLongFrameInParts in internal/fdkaac; TestFrameEncoderEncodesLongFrameInParts in internal/audioutil, whose FrameEncoder libopus uses)
     evidence:
-      path: audiocodec/internal/libopus/longframe_test.go
+      path: audiocodec/internal/audioutil/frameenc_test.go
       note: '2026-10-16 on an Apple M3 through Docker (arm64): Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, each with all backends, libopus+fdk-aac and libopus+libavcodec; every audio test of the script passed as well'
     basis:
     - path: audiocodec/internal/libopus/backend.go
       input_hash: a4c0994eb768683dcc8b477dbd5ce2f79cd0e9c6640594c363111bf70c4adedc
     - path: audiocodec/internal/fdkaac/backend.go
       input_hash: e1206ef45704742fb77a10ed1c9a885d16c9b41d76f7b1432aaa2f2707c079d6
-    - path: audiocodec/internal/libopus/longframe_test.go
+    - path: audiocodec/internal/audioutil/frameenc_test.go
       input_hash: 49c829c4aeb55c9161be3172f0eaf5da75d76fcb14ff6de7c01e983e80054864
     - path: audiocodec/internal/fdkaac/longframe_test.go
       input_hash: 62c97d33864acca4ff4290fd672d88a9465c4fce1aff46968e429e39268ad200
