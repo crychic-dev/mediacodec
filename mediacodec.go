@@ -32,7 +32,7 @@
 // and BGRA output converted by the browser, and the Native format for
 // frames that stay on the GPU). Where the NVIDIA
 // driver is installed its backend is tried first. Raw frames are NV12, RGBA
-// or BGRA in CPU memory. VideoToolbox converts to and from the RGB formats
+// or BGRA in CPU memory, or stay in GPU memory with WithNativeOutput. VideoToolbox converts to and from the RGB formats
 // itself and NVENC takes them as input; everywhere else the library converts
 // in Go, so both formats work for decoding and encoding on every backend.
 // Decoded frames are returned in display order (see NewDecoder and
@@ -558,10 +558,9 @@ var allNativeKinds = []NativeKind{NativeVideoFrame, NativeDMABuf, NativeIOSurfac
 // selection does not skip it. Backend().Native reports the kind the decoder
 // returns, or 0 for CPU memory.
 //
-// A decoder has a few pictures to lend: while the caller holds four Native
-// frames, Send reports ErrAgain until one is released (in a browser the
-// browser's decoder sets the limit). Release a frame only once the GPU has
-// finished reading it (see Frame.Native).
+// The caller may hold four Native frames while decoding goes on; with more,
+// Send may report ErrAgain until one is released. Release a frame only once
+// the GPU has finished reading it (see Frame.Native).
 func WithNativeOutput(kinds ...NativeKind) DecoderOption {
 	return decoderOption(func(c *codec.DecoderConfig) {
 		c.NativeKinds = append([]NativeKind(nil), kinds...)

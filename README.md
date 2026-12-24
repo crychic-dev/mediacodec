@@ -58,6 +58,19 @@ Desktop builds need no cgo.
 | WebCodecs | Firefox | ✅ | — | — | 🧪 | 🧪 |
 | govpx | every target | — | — | — | ✅ | ✅ |
 
+### Native decoder output
+
+Frames that stay in GPU memory, with `WithNativeOutput` ([video](docs/video.md#native-frames)).
+
+| Backend | Platform | Kind | Status |
+| --- | --- | --- | :-: |
+| VA-API | Linux | DMA-BUF | ✅ AMD, 🧪 |
+| VideoToolbox | macOS, iOS | IOSurface | ⚠️ |
+| Media Foundation | Windows | shared D3D11 texture | ⚠️ |
+| MediaCodec | Android | AHardwareBuffer | ⚠️ |
+| NVDEC | Linux, Windows amd64 | CUDA device memory | ⚠️ |
+| WebCodecs | browsers | VideoFrame | 🧪 |
+
 ### Audio
 
 | Backend | Platform | AAC dec | AAC enc | Opus dec | Opus enc | MP3 dec | FLAC dec | Vorbis dec |

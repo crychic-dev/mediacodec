@@ -50,8 +50,9 @@ func (k NativeKind) String() string {
 	return fmt.Sprintf("nativekind(%d)", uint8(k))
 }
 
-// NativeFramesLent is the number of Native frames a decoder lets the caller
-// hold at once: with more, Send reports ErrAgain until one is released.
+// NativeFramesLent is the number of Native frames the caller may hold while
+// a decoder goes on decoding; with more, Send may report ErrAgain until one
+// is released.
 const NativeFramesLent = 4
 
 // SurfaceFormat is the layout of the picture in a native frame.

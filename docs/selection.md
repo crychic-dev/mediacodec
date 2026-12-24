@@ -44,7 +44,7 @@ Examples: `MEDIACODEC_BACKENDS=vaapi` runs VA-API on an Intel GPU that VPL would
 
 | Call | Returns |
 | --- | --- |
-| `dec.Backend()`, `enc.Backend()` | `BackendInfo{Name, Hardware, Device}` |
+| `dec.Backend()`, `enc.Backend()` | `BackendInfo{Name, Hardware, Device, Native}`; `Native` is the kind of [native frames](video.md#native-frames) a decoder returns |
 | `Probe(ctx)` | Every `Capability`: platform backends first, then Go codecs (`Hardware: false`) |
 | `HasHardware(ctx, codec, dir)` | Whether `WithHardwareOnly` can succeed |
 

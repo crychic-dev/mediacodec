@@ -25,7 +25,7 @@ AV1, VP8 and VP9 yield at most one frame per packet, with that packet's PTS.
 
 Frames come out in display order. For H.264 and HEVC the library derives picture order counts from slice headers and holds frames up to the stream's reorder bound. Streams without VUI reorder information are held for the level's DPB size; use `WithDecodeOrder` when latency matters.
 
-`WithDecodeOrder` affects only H.264 and HEVC on VideoToolbox, VA-API, NVDEC, MediaCodec and WebCodecs. The other backends always return display order.
+`WithDecodeOrder` affects only H.264 and HEVC on VideoToolbox, VA-API, NVDEC, MediaCodec and WebCodecs. The other backends always return display order, and so does NVDEC with [native frames](#native-frames).
 
 ## Pixel formats
 
@@ -33,10 +33,47 @@ Frames come out in display order. For H.264 and HEVC the library derives picture
 | --- | --- | --- |
 | `NV12` | Y plane + interleaved CbCr | Native everywhere |
 | `RGBA`, `BGRA` | One plane, rows of exactly `4*Width` bytes | VideoToolbox, browser `copyTo` and NVENC input convert natively; otherwise Go |
-| `Native` | The browser's `VideoFrame`, no planes | WebCodecs decoders only |
+| `Native` | GPU memory that `Frame.Native` describes, no planes ([native frames](#native-frames)) | Decoders only |
 
 - Go conversion of encoder input uses BT.709 video range and tags the stream; VP8 uses BT.601.
 - Decoder output follows the stream's colour description. Untagged: BT.709 above 704x576, BT.601 otherwise.
+
+## Native frames
+
+`WithNativeOutput(kinds...)` keeps decoded pictures in the GPU memory the decoder put them in. A frame then has `Format == Native`, no `Planes`, and `Frame.Native()` returns a description that maps onto one texture import per plane: luma as `R8`, chroma as `RG8` at half size (`R16` and `RG16` for P010).
+
+| Backend | Kind | `Frame.Native()` | Per plane | Status |
+| --- | --- | --- | --- | :-: |
+| VA-API | `NativeDMABuf` | `*DMABufFrame` | FD, offset, pitch, DRM FourCC (`R8`, `GR88`), modifier | ✅ AMD [1], 🧪 |
+| VideoToolbox | `NativeIOSurface` | `*IOSurfaceFrame`: retained IOSurface-backed `CVPixelBufferRef`, NV12 | plane index 0, 1 | ⚠️ |
+| Media Foundation | `NativeD3D11` | `*D3D11Frame`: NT handle, keyed-mutex keys, NV12 or P010 | plane index 0, 1 | ⚠️ |
+| MediaCodec | `NativeHardwareBuffer` | `*HardwareBufferFrame`: `AHardwareBuffer` in `AIMAGE_FORMAT_PRIVATE` | one buffer, sampled through an external or Y'CbCr sampler | ⚠️ |
+| NVDEC | `NativeCUDA` | `*CUDAFrame`: mapped device pointers, pitch, `CUcontext` | device pointer, pitch | ⚠️ |
+| WebCodecs | `NativeVideoFrame` | the `VideoFrame` (`js.Value`) | WebGL, WebGPU and canvas take it whole | 🧪 |
+
+1. H.264, HEVC and VP9 on Renoir, which exports tiled DMA-BUFs; the test reads them back by importing the planes as described into a new VA surface.
+
+- A backend that cannot keep a frame on the GPU, or not as one of `kinds`, returns CPU frames in the `WithOutputFormat` format; the selection does not skip it. `Backend().Native` reports the kind, 0 for CPU frames. Intel VPL and the Go codecs always return CPU frames.
+- `WithOutputFormat(Native)` takes only decoders that keep their frames on the GPU; when none does, `NewDecoder` fails with `ErrUnsupported`.
+- `Visible` is the displayed rectangle in luma texels. The surface is usually larger (the coded size).
+- The picture is complete when `Receive` returns it: VA-API has run `vaSyncSurface`, Media Foundation has released the keyed mutex after its GPU copy, NVDEC has mapped it (work on the context's default stream sees it).
+
+### Lifetime
+
+- The frame owns what it describes: DMA-BUF FDs, the pixel buffer's retain, the NT handle and the pool texture, the `AImage`, the NVDEC mapping. `Release` closes or returns them.
+- Release a frame only after the GPU has finished reading it: once the fence of the last submission that sampled or copied it has signalled. After `Release` the decoder writes new pictures into the same memory.
+- A texture import that takes its own reference (as nsgo's `Device.ImportTexture` does once the first frame submitted after the import completes) still shows whatever the decoder writes later; keep the frame until the reads are done.
+- Frames stay valid after `Close` and across size changes until their own `Release`; the decoder keeps what they need alive.
+- The caller may hold four Native frames while decoding goes on. With more, VA-API, NVDEC and MediaCodec report `ErrAgain` from `Send` until one is released; Media Foundation allocates more textures, and VideoToolbox's own buffer pool sets the limit.
+- Media Foundation frames carry equal acquire and release keys: acquire the keyed mutex with `AcquireKey` for each read.
+
+### Backend notes
+
+- **VA-API**: needs `vaExportSurfaceHandle` (libva 2.1) and a driver that exports NV12 as two single-plane layers; `NewDecoder` checks once with a small surface. Exported surfaces stay out of the decode pool until released.
+- **VideoToolbox**: the session is asked for IOSurface-backed, Metal-compatible NV12 pixel buffers.
+- **Media Foundation**: the decoder's texture array slice is copied on the GPU into a pool of shareable textures (`D3D11_RESOURCE_MISC_SHARED_NTHANDLE | SHARED_KEYEDMUTEX`); every frame gets a new NT handle.
+- **MediaCodec**: the codec renders into an `AImageReader` with GPU-sampled usage; the crop is the image's.
+- **NVDEC**: frames come from the parser in display order and stay mapped until released; a decoder retired by a size change or `Close` lives on until its last frame goes.
 
 ## SetBitrate
 
