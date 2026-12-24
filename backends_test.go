@@ -28,15 +28,6 @@ func TestUnsupportedVPXDirections(t *testing.T) {
 			continue
 		}
 		for _, c := range []Codec{VP8, VP9} {
-			if b.Name() == "vaapi" && c == VP8 {
-				d, err := b.NewDecoder(ctx, codec.DecoderConfig{Codec: c, AllowSoftware: true, OutputFormat: NV12, TimeScale: DefaultTimeScale})
-				if !errors.Is(err, ErrUnsupported) {
-					if d != nil {
-						d.Close()
-					}
-					t.Errorf("%s %s decode: got %v, want ErrUnsupported", b.Name(), c, err)
-				}
-			}
 			if b.Name() == "vpl" && c == VP9 {
 				continue
 			}

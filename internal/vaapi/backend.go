@@ -56,7 +56,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 		return nil, ctx.Err()
 	}
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP9} {
+	for _, c := range []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9} {
 		for _, p := range decodeProfiles(c) {
 			if d.decodeProfiles[p] {
 				w, h := d.maxPictureSize(p, sys.EntrypointVLD)
@@ -85,6 +85,8 @@ func decodeProfiles(c codec.Codec) []int32 {
 		// A driver with only the Main 10 profile still decodes Main
 		// streams, but none is known to omit Main; Probe keys on it.
 		return hevcProfiles[:1]
+	case codec.VP8:
+		return []int32{sys.ProfileVP8Version0_3}
 	case codec.VP9:
 		return []int32{sys.ProfileVP9Profile0}
 	case codec.AV1:
@@ -101,6 +103,8 @@ func decodeCandidates(c codec.Codec) []int32 {
 		return h264Profiles
 	case codec.HEVC:
 		return hevcProfiles
+	case codec.VP8:
+		return []int32{sys.ProfileVP8Version0_3}
 	case codec.VP9:
 		return []int32{sys.ProfileVP9Profile0}
 	case codec.AV1:
@@ -113,7 +117,7 @@ func decodeCandidates(c codec.Codec) []int32 {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	candidates := decodeCandidates(cfg.Codec)
 	if candidates == nil {
-		return nil, unsupported(cfg.Codec, "only h264, hevc, vp9 and av1 decoding are implemented on the vaapi backend")
+		return nil, unsupported(cfg.Codec, "only h264, hevc, vp8, vp9 and av1 decoding are implemented on the vaapi backend")
 	}
 	if cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the vaapi backend yet; use NV12")

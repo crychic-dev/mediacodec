@@ -109,7 +109,7 @@ struct context {
     VABufferID bufs[MAX_PIC_BUFFERS];
     int num_bufs;
     /* encoder state */
-    int vp9_pictures;
+    int vp8_pictures, vp9_pictures;
     int av1_pictures;  /* AV1 pictures decoded so far */
     int have_seq;
     unsigned ctb_log2; /* HEVC */
@@ -197,19 +197,19 @@ static int is_h264(VAProfile p)
     return p == VAProfileH264ConstrainedBaseline || p == VAProfileH264Main || p == VAProfileH264High;
 }
 static int is_av1(VAProfile p) { return p == VAProfileAV1Profile0; }
-static int is_known(VAProfile p) { return is_h264(p) || is_hevc(p) || is_av1(p) || p == VAProfileVP9Profile0; }
+static int is_known(VAProfile p) { return is_h264(p) || is_hevc(p) || is_av1(p) || p == VAProfileVP9Profile0 || p == VAProfileVP8Version0_3; }
 static int is_encode(VAEntrypoint e) { return e == VAEntrypointEncSlice; }
 /* AV1 is decode only, as on GPUs that have an AV1 decoder and no encoder. */
 static int has_entrypoint(VAProfile p, VAEntrypoint e)
 {
-    return e == VAEntrypointVLD || (is_encode(e) && !is_av1(p) && p != VAProfileVP9Profile0);
+    return e == VAEntrypointVLD || (is_encode(e) && !is_av1(p) && p != VAProfileVP9Profile0 && p != VAProfileVP8Version0_3);
 }
 
 /* ---- configuration ---- */
 
 static const VAProfile profiles[] = {
     VAProfileH264ConstrainedBaseline, VAProfileH264Main, VAProfileH264High, VAProfileHEVCMain,
-    VAProfileAV1Profile0, VAProfileVP9Profile0,
+    VAProfileAV1Profile0, VAProfileVP8Version0_3, VAProfileVP9Profile0,
 };
 
 static VAStatus fake_QueryConfigProfiles(VADriverContextP ctx, VAProfile *list, int *num)
@@ -225,7 +225,7 @@ static VAStatus fake_QueryConfigEntrypoints(VADriverContextP ctx, VAProfile prof
         return VA_STATUS_ERROR_UNSUPPORTED_PROFILE;
     list[0] = VAEntrypointVLD;
     list[1] = VAEntrypointEncSlice;
-    *num = (is_av1(profile) || profile == VAProfileVP9Profile0) ? 1 : 2;
+    *num = (is_av1(profile) || profile == VAProfileVP9Profile0 || profile == VAProfileVP8Version0_3) ? 1 : 2;
     return VA_STATUS_SUCCESS;
 }
 
@@ -934,6 +934,40 @@ static uint32_t picture_number(VASurfaceID id)
     return s ? (uint32_t)s->poc : 0xfffffffeu;
 }
 
+static VAStatus decode_vp8(struct context *c)
+{
+    struct buffer *pb = find(c, VAPictureParameterBufferType, 0);
+    struct buffer *sb = find(c, VASliceParameterBufferType, 0);
+    struct buffer *qb = find(c, VAIQMatrixBufferType, 0);
+    struct buffer *prob = find(c, VAProbabilityBufferType, 0);
+    struct buffer *data = find(c, VASliceDataBufferType, 0);
+    VAPictureParameterBufferVP8 pp;
+    VASliceParameterBufferVP8 *sp;
+    char ph[2 * sizeof pp + 1], sh[2 * sizeof *sp + 1];
+    char qh[2 * sizeof(VAIQMatrixBufferVP8) + 1], pr[2 * sizeof(VAProbabilityDataBufferVP8) + 1];
+    if (!pb || pb->size != sizeof pp || !sb || sb->size != sizeof *sp || !data ||
+        !qb || qb->size != sizeof(VAIQMatrixBufferVP8) || !prob || prob->size != sizeof(VAProbabilityDataBufferVP8))
+        return fail("vp8: missing or wrong size picture, probability, matrix, slice or data buffer");
+    memcpy(&pp, pb->data, sizeof pp);
+    sp = (VASliceParameterBufferVP8 *)sb->data;
+    if (sp->slice_data_size != data->size || sp->num_of_partitions > 9)
+        return fail("vp8: invalid partition sizes");
+    /* Inter mode probabilities are absent on key frames. */
+    if (!pp.pic_fields.bits.key_frame)
+        pp.prob_intra = pp.prob_last = pp.prob_gf = 0;
+    pp.last_ref_frame = picture_number(pp.last_ref_frame);
+    pp.golden_ref_frame = picture_number(pp.golden_ref_frame);
+    pp.alt_ref_frame = picture_number(pp.alt_ref_frame);
+    hex(ph, &pp, sizeof pp);
+    hex(sh, sp, sizeof *sp);
+    /* FFmpeg leaves the reserved tail of these buffers uninitialized. */
+    hex(qh, qb->data, sizeof(((VAIQMatrixBufferVP8 *)0)->quantization_index));
+    hex(pr, prob->data, sizeof(((VAProbabilityDataBufferVP8 *)0)->dct_coeff_probs));
+    paint(get_surface(c->target), c->vp8_pictures++);
+    logf_("dec codec=vp8 pp=%s sp=%s iq=%s prob=%s", ph, sh, qh, pr);
+    return VA_STATUS_SUCCESS;
+}
+
 static VAStatus decode_vp9(struct context *c)
 {
     struct buffer *pb = find(c, VAPictureParameterBufferType, 0);
@@ -1430,6 +1464,8 @@ static VAStatus fake_EndPicture(VADriverContextP ctx, VAContextID id)
         /* A context created without render targets (as ffmpeg does) takes
          * any surface. */
         st = fail("dec: surface %#x is not a render target of the context", c->target);
+    else if (cfg->profile == VAProfileVP8Version0_3)
+        st = decode_vp8(c);
     else if (cfg->profile == VAProfileVP9Profile0)
         st = decode_vp9(c);
     else if (is_av1(cfg->profile))

@@ -84,13 +84,14 @@ type decoder struct {
 	hevc *hevcDecoder
 	// av1 holds the AV1 bitstream state; it is nil for other decoders.
 	av1    *av1Decoder
+	vp8    *vp8Decoder
 	vp9    *vp9Decoder
 	frames []*codec.Frame
 }
 
-// OutputsDisplayOrder implements codec.DisplayOrderer. AV1 and VP9 signal
+// OutputsDisplayOrder implements codec.DisplayOrderer. AV1 and VPx signal
 // presentation directly; H.264 and HEVC are reordered by the public API.
-func (d *decoder) OutputsDisplayOrder() bool { return d.av1 != nil || d.vp9 != nil }
+func (d *decoder) OutputsDisplayOrder() bool { return d.av1 != nil || d.vp8 != nil || d.vp9 != nil }
 
 func newDecoder(cfg codec.DecoderConfig, dpy *display) *decoder {
 	d := &decoder{cfg: cfg, dpy: dpy, ps: h264.NewParameterSets(), waitKeyframe: true}
@@ -98,6 +99,8 @@ func newDecoder(cfg codec.DecoderConfig, dpy *display) *decoder {
 	switch cfg.Codec {
 	case codec.HEVC:
 		d.hevc = newHEVCDecoder(d)
+	case codec.VP8:
+		d.vp8 = &vp8Decoder{}
 	case codec.VP9:
 		d.vp9 = &vp9Decoder{}
 	case codec.AV1:
@@ -148,6 +151,9 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 
 	if d.av1 != nil {
 		return d.sendAV1(p)
+	}
+	if d.vp8 != nil {
+		return d.sendVP8(p)
 	}
 	if d.vp9 != nil {
 		return d.sendVP9(p)
