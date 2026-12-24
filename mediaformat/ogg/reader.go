@@ -4,31 +4,32 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
+	"slices"
 	"sort"
 	"time"
 
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
-	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
 
-// MaxHeaderSize bounds the size of the two header packets (OpusTags may
+// MaxHeaderSize bounds the size of a header packet (comment headers may
 // carry pictures, so it is generous). MaxPacketSize bounds an audio
-// packet: an Opus packet is at most a few kilobytes, so the default of 1
-// MiB only stops a hostile file whose lacing never ends.
+// packet: an Opus or Vorbis packet is at most a few kilobytes and a FLAC
+// frame rarely more than a few hundred, so the default of 4 MiB only
+// stops a hostile file whose lacing never ends.
 var (
 	MaxHeaderSize = 16 << 20
-	MaxPacketSize = 1 << 20
+	MaxPacketSize = 4 << 20
 )
 
-// preroll is how far before a seek target decoding has to start for the
-// output to have converged (RFC 7845, section 4.6).
-const preroll = 80 * time.Millisecond
+// maxHeaders bounds the number of header packets of a stream.
+const maxHeaders = 1024
 
-// Reader reads the Opus packets of the first logical stream of an Ogg
-// file. It is a mediaformat.PacketReader; over an io.ReadSeeker it is a
-// mediaformat.PacketSeeker as well.
+// Reader reads the packets of the first logical stream of an Ogg file,
+// which is Opus, Vorbis or FLAC. It is a mediaformat.PacketReader; over
+// an io.ReadSeeker it is a mediaformat.PacketSeeker as well.
 type Reader struct {
 	r      io.Reader
 	rs     io.ReadSeeker // nil when r cannot seek
@@ -37,9 +38,8 @@ type Reader struct {
 	pos    int64 // offset (from base) of the next page to read
 
 	serial uint32
-	head   opus.Head
+	m      mapping
 	format mediaformat.AudioFormat
-	tags   []byte
 
 	// first is the offset of the first audio page and start the granule
 	// position at which its first packet starts.
@@ -114,7 +114,7 @@ func (r *Reader) nextPage() (*page, error) {
 	}
 }
 
-// readHeaders reads OpusHead and OpusTags and the first audio page.
+// readHeaders reads the header packets and the first audio page.
 func (r *Reader) readHeaders() error {
 	p, err := readPage(r.r)
 	if err == io.EOF {
@@ -132,48 +132,46 @@ func (r *Reader) readHeaders() error {
 	if len(parts) == 0 || !complete[0] {
 		return fmt.Errorf("ogg: the identification header must fill the first page: %w", mediaformat.ErrInvalidData)
 	}
-	head, err := opus.ParseHead(parts[0])
+	m, done, err := newMapping(append([]byte(nil), parts[0]...))
 	if err != nil {
-		if len(parts[0]) >= 8 && string(parts[0][:8]) != "OpusHead" {
-			return errNotOpus
-		}
-		return fmt.Errorf("ogg: %w", err)
+		return err
 	}
-	r.head = head
-	r.format = mediaformat.AudioFormat{
-		Codec:      mediaformat.Opus,
-		SampleRate: opus.SampleRate,
-		Channels:   head.Channels,
-		Config:     parts[0],
-		Delay:      head.PreSkip,
-	}
-	// The comment header may span pages; the audio starts on a fresh page
-	// after it.
-	var tags []byte
-	for {
-		p, err := r.nextPage()
-		if err != nil {
+	r.m = m
+	// The other header packets may share pages and span them; the audio
+	// starts on a fresh page after them.
+	var packet []byte
+	for i := 1; !done; {
+		if len(parts) <= 1 {
+			p, err := r.nextPage()
 			if err == io.EOF {
-				return fmt.Errorf("ogg: no comment header: %w", mediaformat.ErrInvalidData)
+				return fmt.Errorf("ogg: the stream ends in its headers: %w", mediaformat.ErrInvalidData)
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			parts, complete = p.packets()
+			parts, complete = append([][]byte{nil}, parts...), append([]bool{true}, complete...)
 		}
-		parts, complete := p.packets()
-		if len(parts) == 0 {
+		parts, complete = parts[1:], complete[1:]
+		packet = append(packet, parts[0]...)
+		if len(packet) > MaxHeaderSize {
+			return fmt.Errorf("ogg: header packet exceeds MaxHeaderSize (%d)", MaxHeaderSize)
+		}
+		if !complete[0] {
 			continue
 		}
-		tags = append(tags, parts[0]...)
-		if len(tags) > MaxHeaderSize {
-			return fmt.Errorf("ogg: comment header exceeds MaxHeaderSize (%d)", MaxHeaderSize)
+		if i > maxHeaders {
+			return fmt.Errorf("ogg: more than %d header packets: %w", maxHeaders, mediaformat.ErrInvalidData)
 		}
-		if complete[0] {
-			break
+		if done, err = m.header(i, packet); err != nil {
+			return err
 		}
+		packet, i = nil, i+1
 	}
-	if len(tags) < 8 || string(tags[:8]) != "OpusTags" {
-		return fmt.Errorf("ogg: no OpusTags header: %w", mediaformat.ErrInvalidData)
+	if len(parts) > 1 {
+		return fmt.Errorf("ogg: audio shares a page with the headers: %w", mediaformat.ErrInvalidData)
 	}
-	r.tags = tags
+	r.format = m.format()
 	r.first = r.pos
 	// The first audio page says where the stream starts: its granule
 	// position is the end of the packets that complete on it.
@@ -188,7 +186,7 @@ func (r *Reader) readHeaders() error {
 	if err := r.takePage(p, true); err != nil {
 		return err
 	}
-	if len(r.queue) > 0 {
+	if len(r.queue) > 1 && r.format.Codec != mediaformat.Vorbis {
 		r.format.FrameSamples = int(r.queue[0].Duration)
 	}
 	return nil
@@ -223,22 +221,28 @@ func (r *Reader) takePage(p *page, first bool) error {
 		if len(data) == 0 {
 			continue
 		}
-		n, err := opus.PacketSamples(data)
+		n, err := r.m.samples(data)
 		if err != nil {
-			return fmt.Errorf("ogg: %w", err)
+			return err
 		}
 		done = append(done, data)
-		durs = append(durs, int64(n))
-		total += int64(n)
+		durs = append(durs, n)
+		total += n
 	}
 	if first {
-		r.start = 0
-		if p.granule >= 0 && p.granule-total > 0 {
-			r.start = p.granule - total
+		r.start = p.granule - total
+		if p.granule < 0 || r.format.Codec == mediaformat.Opus && r.start < 0 {
+			r.start = 0
+		}
+		if r.start < 0 {
+			// Vorbis and FLAC drop the samples before granule 0.
+			r.format.Delay = int(min(-r.start, math.MaxInt32))
 		}
 		r.next = r.start
 	}
-	if p.flags&flagLast != 0 {
+	untrimmed := slices.Clone(durs)
+	last := p.flags&flagLast != 0
+	if last {
 		r.eos = true
 		// The last page's granule position cuts the padding off the last
 		// packet.
@@ -251,37 +255,65 @@ func (r *Reader) takePage(p *page, first bool) error {
 			}
 		}
 	}
+	// The first packet starts where the page before ended. The others are
+	// placed back from the end the granule position gives, which does not
+	// depend on what came before the page: after a seek a Vorbis packet's
+	// length is not known for sure until the packet before it is.
+	end := r.next + total
+	if !last && p.granule >= 0 {
+		end = p.granule
+	}
+	origin := r.m.origin()
 	for i, data := range done {
-		pts := r.next - int64(r.head.PreSkip)
+		at := r.next
+		if i > 0 {
+			at = end - sum(untrimmed[i:])
+		}
+		pts := at - origin
 		r.queue = append(r.queue, mediaformat.Packet{Data: data, PTS: pts, DTS: pts, Duration: durs[i], Keyframe: true})
-		n, _ := opus.PacketSamples(data)
-		r.next += int64(n)
+	}
+	if len(done) > 0 {
+		r.next = end
 	}
 	return nil
 }
 
-// Format describes the stream. Config is the OpusHead and Delay its
-// pre-skip.
+func sum(s []int64) int64 {
+	var t int64
+	for _, v := range s {
+		t += v
+	}
+	return t
+}
+
+// Format describes the stream. For Opus, Config is the OpusHead and
+// Delay its pre-skip. For Vorbis, Config holds the three headers and
+// Delay the samples a stream whose first granule position is short of its
+// first page's samples drops at the start. For FLAC, Config holds the
+// STREAMINFO block.
 func (r *Reader) Format() mediaformat.AudioFormat {
 	f := r.format
 	f.Config = append([]byte(nil), f.Config...)
 	return f
 }
 
-// Tags returns the comment header (OpusTags) as stored.
-func (r *Reader) Tags() []byte { return append([]byte(nil), r.tags...) }
+// Tags returns the comment header as stored: OpusTags, the Vorbis comment
+// header, or the body of FLAC's VORBIS_COMMENT block.
+func (r *Reader) Tags() []byte { return append([]byte(nil), r.m.tags()...) }
 
-// Codec implements mediaformat.PacketReader: Opus.
-func (r *Reader) Codec() mediaformat.Codec { return mediaformat.Opus }
+// Codec implements mediaformat.PacketReader: Opus, Vorbis or FLAC.
+func (r *Reader) Codec() mediaformat.Codec { return r.format.Codec }
 
-// TimeScale implements mediaformat.PacketReader: 48000.
-func (r *Reader) TimeScale() int32 { return opus.SampleRate }
+// TimeScale implements mediaformat.PacketReader: the sample rate, 48000
+// for Opus.
+func (r *Reader) TimeScale() int32 { return int32(r.format.SampleRate) }
 
-// ReadPacket returns the next Opus packet. Its PTS is in 48 kHz samples
-// on the presentation's time line (the first packet of a stream that
+// ReadPacket returns the next packet. Its PTS is in samples on the
+// presentation's time line (the first packet of an Opus stream that
 // starts at 0 has PTS -PreSkip) and Duration the samples it decodes to,
-// less the end trimming of the last packet. It returns io.EOF at the end
-// of the stream.
+// less the end trimming of the last packet. The first Vorbis packet of a
+// stream decodes to no samples. It returns io.EOF at the end of the
+// stream.
 func (r *Reader) ReadPacket() (mediaformat.Packet, error) {
 	for len(r.queue) == 0 {
 		if r.eos {
@@ -375,24 +407,25 @@ func (r *Reader) Length() time.Duration {
 	if end < 0 {
 		return 0
 	}
-	return max(r.toDuration(end-int64(r.head.PreSkip)), 0)
+	return max(r.toDuration(end-r.m.origin()), 0)
 }
 
 func (r *Reader) toDuration(samples int64) time.Duration {
-	return time.Duration(timescale.Trunc(samples, opus.SampleRate, int64(time.Second)))
+	return time.Duration(timescale.Trunc(samples, int64(r.format.SampleRate), int64(time.Second)))
 }
 
-// SeekKeyframe implements mediaformat.PacketSeeker. Every Opus packet
-// decodes on its own, but the output needs 80 ms to converge after a
-// jump: the reader is positioned at the start of the last page that
-// begins at least that much before t, and the presentation time of its
-// first packet is returned. Flush the decoder, decode from there and drop
-// the samples before t.
+// SeekKeyframe implements mediaformat.PacketSeeker. The reader is
+// positioned at the start of the last page that begins far enough before
+// t for the decoder's output to be right at t, and the presentation time
+// of its first packet is returned: 80 ms before for Opus, whose output
+// needs that long to converge, one long block before for Vorbis, whose
+// first packet only primes the overlap, and none for FLAC. Flush the
+// decoder, decode from there and drop the samples before t.
 func (r *Reader) SeekKeyframe(t time.Duration) (time.Duration, error) {
 	if err := r.buildIndex(); err != nil {
 		return 0, err
 	}
-	target := timescale.Rescale(int64(t-preroll), int64(time.Second), opus.SampleRate) + int64(r.head.PreSkip)
+	target := timescale.Rescale(int64(t), int64(time.Second), int64(r.format.SampleRate)) + r.m.origin() - r.m.preroll()
 	// Page i starts where the last page before it with a granule
 	// position ended (the first audio page at r.start). Only pages that
 	// begin with a fresh packet are places to start.
@@ -415,11 +448,12 @@ func (r *Reader) SeekKeyframe(t time.Duration) (time.Duration, error) {
 	if len(r.index) > 0 {
 		off, r.next = r.index[i].offset, starts[i]
 	}
+	r.m.reset(off == r.first)
 	if _, err := r.rs.Seek(r.base+off, io.SeekStart); err != nil {
 		return 0, err
 	}
 	r.pos = off
-	at := r.toDuration(r.next - int64(r.head.PreSkip))
+	at := r.toDuration(r.next - r.m.origin())
 	if off == r.first {
 		// The first page sets the start from its own granule position.
 		p, err := r.nextPage()

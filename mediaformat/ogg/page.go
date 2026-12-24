@@ -1,9 +1,9 @@
-// Package ogg reads and writes Ogg Opus files (.opus, .ogg with one Opus
-// stream; RFC 3533 for the Ogg framing, RFC 7845 for how Opus lives in
-// it).
+// Package ogg reads Ogg Opus, Ogg Vorbis and Ogg FLAC files and writes
+// Ogg Opus files (RFC 3533 for the Ogg framing, RFC 7845 for Opus, the
+// Vorbis I specification and the Ogg FLAC mapping for the others).
 //
-// A Reader hands out the Opus packets of the first logical stream with
-// their presentation times at 48 kHz: the first packet of a file that
+// A Reader hands out the packets of the first logical stream with their
+// presentation times in samples: the first packet of an Opus file that
 // starts at 0 has PTS -PreSkip, like an encoder's output, so a player
 // drops the decoded samples before 0. Over an io.ReadSeeker it also
 // seeks and knows the length. A Writer takes the packets of an Opus
@@ -13,7 +13,6 @@ package ogg
 
 import (
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"hash/crc32"
 	"io"
@@ -161,5 +160,3 @@ func lacing(n int) []byte {
 	}
 	return append(out, byte(n))
 }
-
-var errNotOpus = errors.New("ogg: the first stream is not Opus")
