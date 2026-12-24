@@ -1,6 +1,0 @@
-id: decision:module-split
-type: decision
-title: Keep all packages in one Go module
-summary: Upstream split audiocodec and mediaformat into separate modules. The fork merged them into github.com/crychic-dev/mediacodec so one version covers the codecs and packet types.
-lifecycle: accepted
-authority: authored
