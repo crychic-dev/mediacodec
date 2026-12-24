@@ -4,8 +4,8 @@ go 1.27.4
 
 require (
 	github.com/Eyevinn/mp4ff v0.59.0
-	github.com/crychic-dev/go-mp3 v0.3.5-0.20261224123049-dfc5f9804e91
-	github.com/crychic-dev/vorbis v1.0.3-0.20261224122708-2db5c4edf6cb
+	github.com/crychic-dev/go-mp3 v0.0.0-20261224123049-dfc5f9804e91
+	github.com/crychic-dev/vorbis v0.0.0-20261224122708-2db5c4edf6cb
 	github.com/ebitengine/purego v0.11.1
 	github.com/mewkiz/flac v1.0.14
 	github.com/thesyncim/gopus v0.2.11
