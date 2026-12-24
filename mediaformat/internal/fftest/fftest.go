@@ -488,6 +488,57 @@ func ProbeAudio(t testing.TB, path string) AudioInfo {
 	return info
 }
 
+// AudioPacket is one packet of the first audio stream as ffprobe reports
+// it, with PTS and Duration in the stream's time base.
+type AudioPacket struct {
+	PTS      int64
+	Duration int64
+	Size     int
+}
+
+// AudioPackets lists the packets of the first audio stream of path.
+func AudioPackets(t testing.TB, path string) []AudioPacket {
+	t.Helper()
+	RequireFFmpeg(t)
+	out, err := exec.Command("ffprobe", "-v", "error", "-select_streams", "a:0",
+		"-show_entries", "packet=pts,duration,size", "-of", "json", path).Output()
+	if err != nil {
+		t.Fatalf("ffprobe packets %s: %v", path, err)
+	}
+	var rep struct {
+		Packets []struct {
+			PTS      int64  `json:"pts"`
+			Duration int64  `json:"duration"`
+			Size     string `json:"size"`
+		} `json:"packets"`
+	}
+	if err := json.Unmarshal(out, &rep); err != nil {
+		t.Fatalf("ffprobe packets json: %v", err)
+	}
+	packets := make([]AudioPacket, len(rep.Packets))
+	for i, p := range rep.Packets {
+		size, _ := strconv.Atoi(p.Size)
+		packets[i] = AudioPacket{PTS: p.PTS, Duration: p.Duration, Size: size}
+	}
+	return packets
+}
+
+// AudioPayload returns the packets of the first audio stream of path as
+// ffmpeg demuxes them, one after the other.
+func AudioPayload(t testing.TB, path string) []byte {
+	t.Helper()
+	RequireFFmpeg(t)
+	cmd := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path,
+		"-map", "0:a:0", "-c", "copy", "-f", "data", "-")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("ffmpeg copy %s: %v\n%s", path, err, stderr.String())
+	}
+	return out
+}
+
 // GenerateAV1 encodes a synthetic test pattern with SVT-AV1 into an IVF
 // file: one temporal unit per IVF frame, a keyframe every 25 frames, film
 // grain off (so that conformant decoders are bit-exact) and random-access
