@@ -11,8 +11,11 @@ import (
 
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/adts"
+	"github.com/crychic-dev/mediacodec/mediaformat/flac"
+	"github.com/crychic-dev/mediacodec/mediaformat/mp3"
 	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 	"github.com/crychic-dev/mediacodec/mediaformat/ogg"
+	"github.com/crychic-dev/mediacodec/mediaformat/wav"
 	"github.com/crychic-dev/mediacodec/mediaformat/webm"
 )
 
@@ -48,7 +51,12 @@ var containers = []container{
 	{name: "webm", mimes: []string{"video/webm", "audio/webm", "video/x-matroska", "audio/x-matroska"}, sniff: sniffWebM, open: openWebM},
 	{name: "mp4", mimes: []string{"video/mp4", "audio/mp4", "audio/x-m4a", "audio/m4a", "video/quicktime"}, sniff: sniffMP4, open: openMP4},
 	{name: "ogg", mimes: []string{"audio/ogg", "application/ogg", "audio/opus"}, sniff: sniffOgg, open: openOgg},
+	{name: "flac", mimes: []string{"audio/flac", "audio/x-flac"}, sniff: sniffFLAC, open: openFLAC},
+	{name: "wav", mimes: []string{"audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"}, sniff: sniffWAV, open: openWAV},
+	// ADTS goes before MP3: both may start with an ID3 tag, and the ADTS
+	// reader checks the header behind it strictly.
 	{name: "adts", mimes: []string{"audio/aac", "audio/aacp", "audio/x-aac"}, sniff: sniffADTS, open: openADTS},
+	{name: "mp3", mimes: []string{"audio/mpeg", "audio/mp3", "audio/x-mp3"}, sniff: sniffMP3, open: openMP3},
 }
 
 // sniffLen is how much of a file the sniffers look at.
@@ -125,6 +133,44 @@ func sniffADTS(head []byte) bool {
 		return true
 	}
 	return bytes.HasPrefix(head, []byte("ID3"))
+}
+
+func sniffFLAC(head []byte) bool { return bytes.HasPrefix(head, []byte("fLaC")) }
+
+func sniffWAV(head []byte) bool {
+	return len(head) >= 12 && string(head[:4]) == "RIFF" && string(head[8:12]) == "WAVE"
+}
+
+// sniffMP3 matches an MPEG audio Layer III frame header or an ID3v2 tag.
+func sniffMP3(head []byte) bool {
+	if len(head) >= 2 && head[0] == 0xFF && head[1]&0xE6 == 0xE2 {
+		return true
+	}
+	return bytes.HasPrefix(head, []byte("ID3"))
+}
+
+func openFLAC(r io.ReaderAt, size int64) (*media, error) {
+	f, err := flac.NewReader(io.NewSectionReader(r, 0, size))
+	if err != nil {
+		return nil, err
+	}
+	return &media{duration: f.Length(), audio: f}, nil
+}
+
+func openWAV(r io.ReaderAt, size int64) (*media, error) {
+	w, err := wav.NewReader(io.NewSectionReader(r, 0, size))
+	if err != nil {
+		return nil, err
+	}
+	return &media{duration: w.Length(), audio: w}, nil
+}
+
+func openMP3(r io.ReaderAt, size int64) (*media, error) {
+	m, err := mp3.NewReader(io.NewSectionReader(r, 0, size))
+	if err != nil {
+		return nil, err
+	}
+	return &media{duration: m.Length(), audio: m}, nil
 }
 
 func openWebM(r io.ReaderAt, size int64) (*media, error) {

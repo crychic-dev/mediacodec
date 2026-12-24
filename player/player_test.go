@@ -97,6 +97,14 @@ func oggVoice(t *testing.T) string {
 	return fixture(t, "voice.ogg", []string{"libopus"}, "-f", "lavfi", "-i", beep, "-t", "2", "-ac", "1", "-c:a", "libopus", "-b:a", "48k")
 }
 
+// audioFixture makes a 2 s mono file of the tone with the given encoder.
+func audioFixture(name, encoder string, args ...string) func(*testing.T) string {
+	return func(t *testing.T) string {
+		full := append([]string{"-f", "lavfi", "-i", beep, "-t", "2", "-ac", "1"}, args...)
+		return fixture(t, name, []string{encoder}, full...)
+	}
+}
+
 func m4aVoice(t *testing.T) string {
 	requireAAC(t)
 	return fixture(t, "voice.m4a", nil, "-f", "lavfi", "-i", beep, "-t", "2", "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "96k")
@@ -498,6 +506,10 @@ func TestAudioOnly(t *testing.T) {
 	}{
 		{"ogg-opus", oggVoice, "ogg"},
 		{"m4a-aac-44100", m4aVoice, "mp4"},
+		{"mp3-44100", audioFixture("voice.mp3", "libmp3lame", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k"), "mp3"},
+		{"flac", audioFixture("voice.flac", "flac", "-c:a", "flac"), "flac"},
+		{"ogg-vorbis", audioFixture("voice.oga", "libvorbis", "-c:a", "libvorbis", "-f", "ogg"), "ogg"},
+		{"wav-s16-22050", audioFixture("voice.wav", "pcm_s16le", "-ar", "22050", "-c:a", "pcm_s16le"), "wav"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := openSim(t, tc.path(t))
@@ -521,6 +533,14 @@ func TestAudioOnly(t *testing.T) {
 			}
 			if st := s.p.State(); !st.Ended {
 				t.Fatalf("not ended: %+v", st)
+			}
+			s.p.Seek(950 * time.Millisecond)
+			s.out = nil
+			s.settle()
+			s.p.Play() // after the end a seek leaves the player paused at the target
+			s.run(200 * time.Millisecond)
+			if i := onset(s.out, 0); !near(toDuration(int64(i), outRate), 50*time.Millisecond, 5*time.Millisecond) {
+				t.Fatalf("after a seek to 950ms tone 1 starts at frame %d", i)
 			}
 		})
 	}
@@ -721,6 +741,7 @@ func TestFormats(t *testing.T) {
 		{"av1-opus.mp4", []string{"libsvtav1", "libopus"}, []string{"-c:v", "libsvtav1", "-g", "30", "-c:a", "libopus"}, false},
 		{"vp8-opus.webm", []string{"libvpx", "libopus"}, []string{"-c:v", "libvpx", "-g", "30", "-c:a", "libopus"}, false},
 		{"av1-opus.webm", []string{"libsvtav1", "libopus"}, []string{"-c:v", "libsvtav1", "-g", "30", "-c:a", "libopus"}, false},
+		{"vp9-vorbis.webm", []string{"libvpx-vp9", "libvorbis"}, []string{"-c:v", "libvpx-vp9", "-deadline", "realtime", "-g", "30", "-c:a", "libvorbis"}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.aac {

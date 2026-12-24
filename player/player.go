@@ -17,8 +17,8 @@
 //
 // Sound is the master clock when the file has audio and the player plays
 // it; otherwise the clock is the wall clock. Containers are those of
-// mediaformat (MP4, WebM/Matroska, Ogg, ADTS); codecs are whatever
-// mediacodec and audiocodec decode on the platform.
+// mediaformat (MP4, WebM/Matroska, Ogg, FLAC, WAV, ADTS, MP3); codecs are
+// whatever mediacodec and audiocodec decode on the platform.
 package player
 
 import (
@@ -99,7 +99,8 @@ func WithVideoQueue(frames int) Option { return func(c *config) { c.videoQueue =
 
 // Info describes an open file.
 type Info struct {
-	// Container names the file format: "mp4", "webm", "ogg" or "adts".
+	// Container names the file format: "mp4", "webm", "ogg", "flac",
+	// "wav", "adts" or "mp3".
 	Container string
 	// Duration is the length the container declares, or that of its
 	// longest track; 0 when unknown.
