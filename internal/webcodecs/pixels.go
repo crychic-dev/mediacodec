@@ -135,7 +135,7 @@ func narrowRange(planes [][]byte) {
 // unshiftChroma undoes what WebKit's decoders do to the chroma plane on
 // top of widening it: every row arrives as three quarters of itself and
 // one quarter of the row below (the picture's chroma moved up a quarter
-// line, measured on Safari 27 for H.264 and HEVC; the last row is left as
+// line, for H.264 and HEVC; the last row is left as
 // it is). With t the rows as they arrive and c the rows as decoded,
 // t[y] = (3*c[y] + c[y+1]) / 4, so from the last row up
 // c[y] = (4*t[y] - c[y+1]) / 3. An error in a row reaches the row above

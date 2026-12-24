@@ -51,8 +51,8 @@ type encoder struct {
 	// cfg.Width, or for the AMD HEVC encoder MFT cfg.Width rounded up to a
 	// multiple of 8 with the last column repeated. That MFT encodes only the
 	// columns up to the previous multiple of 8 and leaves the rest of the
-	// picture black while its SPS declares the full width (measured on a
-	// Radeon in a Ryzen 4000, 2026-10-31; its H.264 encoder is fine). It
+	// picture black while its SPS declares the full width (its H.264
+	// encoder is fine). It
 	// ignores MF_MT_MINIMUM_DISPLAY_APERTURE, so cropSPS narrows the
 	// conformance window of its SPS back to cfg.Width instead.
 	codedWidth int

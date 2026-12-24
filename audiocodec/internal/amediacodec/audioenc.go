@@ -25,7 +25,7 @@ const (
 )
 
 // Delays to assume where the trial cannot measure one: the ones measured
-// with the framework's encoders on the Android 14 emulator.
+// with the framework's encoders.
 const (
 	assumedAACDelay  = 2048
 	assumedOpusDelay = 312

@@ -167,7 +167,7 @@ func TestDecodeAV1InvalidData(t *testing.T) {
 // TestDecodeAV1TenBit decodes a Main profile 10-bit stream with 8-bit
 // output requested. VideoToolbox converts the 10-bit pictures itself; the
 // result is compared with ffmpeg's own 10-to-8-bit conversion by PSNR,
-// since the two round differently (53.5 dB measured on an M3; 45 dB is the
+// since the two round differently (about 53.5 dB; 45 dB is the
 // bar, a wrong plane layout or an unconverted frame scores far below).
 // A browser converts 10-bit pictures to packed RGB only: NV12 is refused
 // there and BGRA works.

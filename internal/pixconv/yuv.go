@@ -44,7 +44,7 @@ type Color struct {
 //
 // A stream that does not name a matrix gets BT.709 when the picture is wider
 // than 704 or taller than 576 pixels and BT.601 otherwise, which is where
-// VideoToolbox draws the line (measured on an M3, 2026-10-10), so that
+// VideoToolbox draws the line, so that
 // every backend shows such a stream in the same colours.
 func ColorFor(matrix uint8, fullRange bool, width, height int) Color {
 	c := Color{FullRange: fullRange}

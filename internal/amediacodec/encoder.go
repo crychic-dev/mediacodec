@@ -175,8 +175,8 @@ func (e *encoder) format(colorFormat int32) (uintptr, error) {
 		sys.AMediaFormat_setInt32(f, sys.KeyColorTransfer, sys.ColorTransferSDRVideo)
 	}
 	// prepend-sps-pps-to-idr-frames is not asked for: an encoder without
-	// that control fails configure with BAD_VALUE (the Android 14
-	// emulator's c2.android.avc.encoder does), and the parameter sets are
+	// that control fails configure with BAD_VALUE (c2.android.avc.encoder
+	// does), and the parameter sets are
 	// prepended from Go anyway.
 	return f, nil
 }

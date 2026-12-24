@@ -265,10 +265,9 @@ func (d *decoder) decodePacket(data []byte, in inflightFrame) error {
 	var info uint32
 	// Synchronous decode without temporal processing: the output callback
 	// runs before this call returns and frames are emitted in decode order.
-	// (Experiment 2026-10-09: kVTDecodeFrame_EnableTemporalProcessing, with
-	// or without asynchronous decompression and with real presentation
-	// timestamps, still produced decode order on an M3, so display-order
-	// output has to be done in Go.)
+	// kVTDecodeFrame_EnableTemporalProcessing, with or without asynchronous
+	// decompression and with real presentation timestamps, still produces
+	// decode order, so display-order output has to be done in Go.
 	st := sys.VTDecompressionSessionDecodeFrame(d.session, sample, 0, seq, &info)
 	if st != 0 {
 		d.outMu.Lock()
@@ -302,8 +301,8 @@ func (d *decoder) recreateSession(fd uintptr) error {
 	bufFormat := d.cfg.OutputFormat
 	if bufFormat == codec.RGBA {
 		// VideoToolbox accepts 'RGBA' as a destination format but the
-		// decode then fails with kCVReturnInvalidPixelFormat (verified on
-		// an M3, 2026-10-09); BGRA is always available and is swapped into
+		// decode then fails with kCVReturnInvalidPixelFormat; BGRA is
+		// always available and is swapped into
 		// RGBA during the copy.
 		bufFormat = codec.BGRA
 		d.swizzle = true

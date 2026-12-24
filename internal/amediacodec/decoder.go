@@ -69,9 +69,8 @@ type decoder struct {
 // order, so MediaCodec's AV1 output is display order; so is its VP8 and
 // VP9 output, one frame per packet that shows one. For H.264 and HEVC
 // the answer is false: MediaCodec decoders order their output by the
-// timestamps they are given (the Android 14 emulator's decoders returned
-// B-frame streams in decode order when the packets carried decode-order
-// timestamps), so the public API's reorder layer sorts the frames by
+// timestamps they are given (B-frame streams come out in decode order
+// when the packets carry decode-order timestamps), so the public API's reorder layer sorts the frames by
 // picture order count, as on macOS, and WithDecodeOrder returns MediaCodec's
 // own order.
 func (d *decoder) OutputsDisplayOrder() bool {

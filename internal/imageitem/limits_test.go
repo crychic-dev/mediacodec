@@ -214,7 +214,7 @@ func ilocFlood(items int) []byte {
 }
 
 // TestIlocRejectsFreeExtents: 20,000 items of 65,535 zero-byte extents
-// took 20 seconds to walk; the extents must now be refused at once.
+// are refused at once, without walking them.
 func TestIlocRejectsFreeExtents(t *testing.T) {
 	start := time.Now()
 	_, err := DecodeConfig(bytes.NewReader(ilocFlood(20000)), "", Limits{})

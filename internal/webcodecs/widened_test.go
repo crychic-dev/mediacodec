@@ -8,8 +8,8 @@ import (
 )
 
 // webKitForm turns a tightly packed video-range NV12 picture into the form
-// WebKit's H.264 and HEVC decoders hand it over in (measured on Safari 27
-// against ffmpeg's decode of the same streams): luma widened to full
+// WebKit's H.264 and HEVC decoders hand it over in (compared with ffmpeg's
+// decode of the same streams): luma widened to full
 // range, chroma moved up a quarter line (three quarters of a row plus one
 // quarter of the row below, the last row as it is) and widened. Safari's
 // own arithmetic rounds a sample differently now and then, so a frame from

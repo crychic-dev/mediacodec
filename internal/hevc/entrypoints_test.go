@@ -9,7 +9,8 @@ import (
 
 // A slice header announcing millions of entry points is refused by the
 // bound of 7.4.7.1 before anything is allocated for them: with a
-// 65536x65536 SPS a 13-byte slice used to make the parser allocate 64 MiB.
+// 65536x65536 SPS a 13-byte slice would otherwise make the parser
+// allocate 64 MiB.
 func TestSliceHeaderBoundsEntryPoints(t *testing.T) {
 	sps := &SPS{
 		TemporalIDNesting: true, ChromaFormatIDC: 1, Width: 1 << 16, Height: 1 << 16, BitDepthLuma: 8, BitDepthChroma: 8, Log2MaxPOCLsb: 8,

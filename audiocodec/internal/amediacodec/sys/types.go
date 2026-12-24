@@ -171,7 +171,7 @@ type MediaImagePlane struct {
 }
 
 // MediaImage2 type values (sequential in VideoAPI.h: UNKNOWN, YUV, YUVA,
-// RGB, RGBA, Y; the Android 14 emulator reports 1 for its YUV buffers).
+// RGB, RGBA, Y).
 const (
 	MediaImageTypeUnknown uint32 = 0
 	MediaImageTypeYUV     uint32 = 1

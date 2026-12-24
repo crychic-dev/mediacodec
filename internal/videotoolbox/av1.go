@@ -64,8 +64,8 @@ func (d *decoder) sendAV1(p codec.Packet) error {
 
 // av1SampleData returns the bytes placed in the sample buffer for a
 // temporal unit. The unit goes in as it is, temporal delimiters included:
-// VideoToolbox accepts both forms and produces the same frames (measured on
-// an M3, 2026-10-09), so no copy is made.
+// VideoToolbox accepts both forms and produces the same frames, so no copy
+// is made.
 func av1SampleData(data []byte, tu *av1.TemporalUnit) []byte {
 	return data
 }
@@ -98,8 +98,8 @@ var av1ProbeSeqHeader = []byte{0x02, 0x00, 0x00, 0x05, 0x21, 0xe7, 0xfd, 0xe2, 0
 // lists a "SW AV1 Decoder" (com.apple.videotoolbox.videodecoder.av1.sw)
 // in VTCopyVideoDecoderList but refuses to instantiate it for applications
 // (kVTCouldNotFindVideoDecoderErr with hardware decoding disabled, with or
-// without VTRegisterSupplementalVideoDecoderIfAvailable; measured on an M3
-// with macOS 26, 2026-10-09), so the answer is given at NewDecoder instead
+// without VTRegisterSupplementalVideoDecoderIfAvailable), so the answer is
+// given at NewDecoder instead
 // of at the first Send.
 func av1SessionAvailable(allowSoftware bool) bool {
 	sh, err := av1.ParseSequenceHeader(av1ProbeSeqHeader)

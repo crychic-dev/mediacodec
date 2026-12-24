@@ -197,7 +197,7 @@ func (e *encoder) createSession() error {
 	}
 	if cfg.InputFormat != codec.NV12 || cfg.BT709 {
 		// Packed RGB input is converted to YCbCr by VideoToolbox with the
-		// BT.709 matrix (measured on an M3, 2026-10-09); say so in the
+		// BT.709 matrix; say so in the
 		// stream so that decoders convert back with the same matrix.
 		// NV12 input converted with that matrix by the caller gets the
 		// same description.

@@ -277,7 +277,7 @@ var bitstreamOrder = map[int][]int{
 // or nil when it has them in output order already. The API names no
 // order. Chrome and Firefox give AAC with more than two channels in the
 // order of a WAV file, which is the library's; WebKit gives it as the
-// stream stores it (measured with Safari 27 on macOS), so there the
+// stream stores it, so there the
 // channels are put in order here.
 func (d *audioDecoder) channelOrder(channels int) []int {
 	if d.cfg.Format.Codec != codec.AAC || !webKit() {
