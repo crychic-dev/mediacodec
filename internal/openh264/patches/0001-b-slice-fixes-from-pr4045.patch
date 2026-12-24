@@ -1,0 +1,44 @@
+B-slice fixes from cisco/openh264 PR 4045, open and not in 2.7.0.
+
+diff --git a/codec/decoder/core/src/deblocking.cpp b/codec/decoder/core/src/deblocking.cpp
+index 1837c76..89a8b60 100644
+--- a/codec/decoder/core/src/deblocking.cpp
++++ b/codec/decoder/core/src/deblocking.cpp
+@@ -1180,8 +1180,8 @@ void WelsDeblockingMb (PDqLayer pCurDqLayer, PDeblockingFilter  pFilter, int32_t
+     } else {
+       * (uint32_t*)nBS[1][0] = 0;
+     }
+-    //SKIP MB_16x16 or others
+-    if (IS_SKIP (iCurMbType)) {
++    // P-skip is uniform 16x16; B-direct can have different internal motion.
++    if (IS_SKIP (iCurMbType) && !bBSlice) {
+       * (uint32_t*)nBS[0][1] = * (uint32_t*)nBS[0][2] = * (uint32_t*)nBS[0][3] =
+                                  * (uint32_t*)nBS[1][1] = * (uint32_t*)nBS[1][2] = * (uint32_t*)nBS[1][3] = 0;
+     } else {
+diff --git a/codec/decoder/core/src/parse_mb_syn_cavlc.cpp b/codec/decoder/core/src/parse_mb_syn_cavlc.cpp
+index dc10d72..b7a9dc7 100644
+--- a/codec/decoder/core/src/parse_mb_syn_cavlc.cpp
++++ b/codec/decoder/core/src/parse_mb_syn_cavlc.cpp
+@@ -1621,6 +1621,9 @@ int32_t ParseInterBInfo (PWelsDecoderContext pCtx, int16_t iMvArray[LIST_A][30][
+           }
+           Update8x8RefIdx (pCurDqLayer, iIdx8, LIST_0, iRef[LIST_0]);
+           Update8x8RefIdx (pCurDqLayer, iIdx8, LIST_1, iRef[LIST_1]);
++          // Preserve temporal references for the subsequent motion-cache fill.
++          ref_idx_list[LIST_0][i] = iRef[LIST_0];
++          ref_idx_list[LIST_1][i] = iRef[LIST_1];
+           FillTemporalDirect8x8Mv (pCurDqLayer, iIdx8, pSubPartCount[i], pPartW[i], directSubMbType, iRef, mvColoc, iMvArray,
+                                    NULL);
+         }
+diff --git a/codec/decoder/core/src/rec_mb.cpp b/codec/decoder/core/src/rec_mb.cpp
+index 8e025c6..29d6dd9 100644
+--- a/codec/decoder/core/src/rec_mb.cpp
++++ b/codec/decoder/core/src/rec_mb.cpp
+@@ -1010,7 +1010,7 @@ int32_t GetInterBPred (uint8_t* pPredYCbCr[3], uint8_t* pTempPredYCbCr[3], PWels
+             iMVs[1] = pCurDqLayer->pDec->pMv[LIST_0][iMBXY][iIIdx + iJIdx][1];
+             BaseMC (pCtx, &pMCRefMem, LIST_0, iRefIndex0, iXOffset + iBlk4X, iYOffset + iBlk4Y, pMCFunc, 4, 4, iMVs);
+ 
+-            pTempMCRefMem.pDstY = pDstY2 + iBlk8X + iBlk8Y * iDstLineLuma;
++            pTempMCRefMem.pDstY = pDstY2 + iBlk4X + iBlk4Y * iDstLineLuma;
+             pTempMCRefMem.pDstU = pDstU2 + iUVLineStride;
+             pTempMCRefMem.pDstV = pDstV2 + iUVLineStride;;
+ 

@@ -7,6 +7,7 @@ url=https://codeload.github.com/cisco/openh264/tar.gz/refs/tags/v2.7.0
 sha=5178775c8b440073e70920e97d195efff721c0e56d0a78cc82c919e95d54924d
 license=LICENSE
 . "$(dirname "$0")/gen-cxx.sh"
+for p in "$dest"/patches/*.patch; do (cd src && git apply "$p"); done
 o=src/codec
 srcs=stubs=csrc/stubs.c,glue=csrc/glue.cpp,log=csrc/log.cpp,"$o/decoder/core/src/*.cpp",$o/decoder/plus/src/welsDecoderExt.cpp
 for f in common_tables copy_mb cpu crt_util_safe_x deblocking_common expand_pic intra_pred_common mc memory_align \
