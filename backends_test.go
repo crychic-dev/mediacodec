@@ -28,7 +28,7 @@ func TestUnsupportedVPXDirections(t *testing.T) {
 			continue
 		}
 		for _, c := range []Codec{VP8, VP9} {
-			if b.Name() == "vpl" && c == VP9 {
+			if b.Name() != "nvidia" && c == VP9 {
 				continue
 			}
 			e, err := b.NewEncoder(ctx, codec.EncoderConfig{Codec: c, AllowSoftware: true, Width: 64, Height: 64, InputFormat: NV12, TimeScale: DefaultTimeScale, RateControl: VBR})

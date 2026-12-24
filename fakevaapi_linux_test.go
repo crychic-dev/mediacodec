@@ -117,7 +117,7 @@ func TestFakeVAAPIProbe(t *testing.T) {
 	if found["av1/encode"] {
 		t.Error("Probe reports av1/encode, which the driver does not offer")
 	}
-	for _, want := range []string{"h264/decode", "h264/encode", "hevc/decode", "hevc/encode", "av1/decode", "vp8/decode", "vp9/decode"} {
+	for _, want := range []string{"h264/decode", "h264/encode", "hevc/decode", "hevc/encode", "av1/decode", "vp8/decode", "vp9/decode", "vp9/encode"} {
 		if !found[want] {
 			t.Errorf("Probe does not report %s (got %v)", want, found)
 		}

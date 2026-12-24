@@ -202,7 +202,7 @@ static int is_encode(VAEntrypoint e) { return e == VAEntrypointEncSlice; }
 /* AV1 is decode only, as on GPUs that have an AV1 decoder and no encoder. */
 static int has_entrypoint(VAProfile p, VAEntrypoint e)
 {
-    return e == VAEntrypointVLD || (is_encode(e) && !is_av1(p) && p != VAProfileVP9Profile0 && p != VAProfileVP8Version0_3);
+    return e == VAEntrypointVLD || (is_encode(e) && !is_av1(p) && p != VAProfileVP8Version0_3);
 }
 
 /* ---- configuration ---- */
@@ -225,7 +225,7 @@ static VAStatus fake_QueryConfigEntrypoints(VADriverContextP ctx, VAProfile prof
         return VA_STATUS_ERROR_UNSUPPORTED_PROFILE;
     list[0] = VAEntrypointVLD;
     list[1] = VAEntrypointEncSlice;
-    *num = (is_av1(profile) || profile == VAProfileVP9Profile0 || profile == VAProfileVP8Version0_3) ? 1 : 2;
+    *num = (is_av1(profile) || profile == VAProfileVP8Version0_3) ? 1 : 2;
     return VA_STATUS_SUCCESS;
 }
 
@@ -250,7 +250,7 @@ static VAStatus fake_GetConfigAttributes(VADriverContextP ctx, VAProfile profile
             break;
         case VAConfigAttribEncPackedHeaders:
             if (is_encode(entrypoint))
-                v = env_int("FAKE_VA_PACKED", VA_ENC_PACKED_HEADER_SEQUENCE);
+                v = profile == VAProfileVP9Profile0 ? VA_ENC_PACKED_HEADER_PICTURE : env_int("FAKE_VA_PACKED", VA_ENC_PACKED_HEADER_SEQUENCE);
             break;
         case VAConfigAttribEncMaxRefFrames:
             if (is_encode(entrypoint))
@@ -318,7 +318,7 @@ static VAStatus fake_CreateConfig(VADriverContextP ctx, VAProfile profile, VAEnt
             if (attribs[j].type == VAConfigAttribRateControl)
                 configs[i].rc = attribs[j].value;
             if (attribs[j].type == VAConfigAttribEncPackedHeaders &&
-                (attribs[j].value & ~(unsigned)env_int("FAKE_VA_PACKED", VA_ENC_PACKED_HEADER_SEQUENCE))) {
+                profile != VAProfileVP9Profile0 && (attribs[j].value & ~(unsigned)env_int("FAKE_VA_PACKED", VA_ENC_PACKED_HEADER_SEQUENCE))) {
                 configs[i].used = 0;
                 fail("config asks for packed headers %#x the driver did not offer", attribs[j].value);
                 return VA_STATUS_ERROR_ATTR_NOT_SUPPORTED;
@@ -1208,6 +1208,10 @@ static struct buffer *packed(struct context *c, unsigned type, unsigned *bits)
             fail("packed header type %u: %u bits in %u bytes", type, p->bit_length, d->size);
             return NULL;
         }
+        if (configs[c->config].profile == VAProfileVP9Profile0 && type == VAEncPackedHeaderPicture) {
+            *bits = p->bit_length;
+            return d;
+        }
         if (!(env_int("FAKE_VA_PACKED", VA_ENC_PACKED_HEADER_SEQUENCE) & (type == VAEncPackedHeaderSequence ? VA_ENC_PACKED_HEADER_SEQUENCE : type == VAEncPackedHeaderSlice ? VA_ENC_PACKED_HEADER_SLICE : VA_ENC_PACKED_HEADER_PICTURE))) {
             fail("packed header type %u sent although the driver does not accept it", type);
             return NULL;
@@ -1220,6 +1224,42 @@ static struct buffer *packed(struct context *c, unsigned type, unsigned *bits)
         return d;
     }
     return NULL;
+}
+
+static VAStatus encode_vp9(struct context *c, struct config *cfg, struct buffer *seq, struct buffer *pic)
+{
+    VAEncPictureParameterBufferVP9 *p;
+    VAEncSequenceParameterBufferVP9 *s;
+    VAEncMiscParameterRateControl *rc = misc(c, VAEncMiscParameterTypeRateControl, sizeof *rc);
+    struct buffer *seg = find(c, VAQMatrixBufferType, 0), *coded, *header;
+    unsigned bits = 0;
+    if (!pic || pic->size != sizeof *p || !seg || seg->size != sizeof(VAEncMiscParameterTypeVP9PerSegmantParam))
+        return fail("vp9: missing or wrong size picture or segment parameters");
+    p = (VAEncPictureParameterBufferVP9 *)pic->data;
+    if (!is_target(c, p->reconstructed_frame) || !p->pic_flags.bits.show_frame || !p->refresh_frame_flags ||
+        p->frame_width_src != p->frame_width_dst || p->frame_height_src != p->frame_height_dst ||
+        !p->luma_ac_qindex || p->filter_level > 63)
+        return fail("vp9: invalid reconstruction, dimensions or quantization");
+    if (seq) {
+        s = (VAEncSequenceParameterBufferVP9 *)seq->data;
+        if (seq->size != sizeof *s || !s->intra_period || s->max_frame_width != p->frame_width_src ||
+            s->max_frame_height != p->frame_height_src || !p->ref_flags.bits.force_kf || p->pic_flags.bits.frame_type ||
+            (cfg->rc != VA_RC_CQP && (!rc || rc->bits_per_second != s->bits_per_second)))
+            return fail("vp9: inconsistent key frame and sequence");
+    } else if (!p->pic_flags.bits.frame_type || !p->ref_flags.bits.ref_frame_ctrl_l0 ||
+               !is_target(c, p->reference_frames[0]) || p->reference_frames[0] == p->reconstructed_frame)
+        return fail("vp9: invalid reference");
+    header = packed(c, VAEncPackedHeaderPicture, &bits);
+    coded = get_buffer(p->coded_buf);
+    if (!header || !coded || coded->type != VAEncCodedBufferType || header->size > coded->size ||
+        p->bit_offset_first_partition_size + 16 > bits || p->bit_offset_qindex >= p->bit_offset_first_partition_size)
+        return fail("vp9: invalid packed header or coded buffer");
+    memcpy(coded->data, header->data, header->size);
+    memset(&coded->segment, 0, sizeof coded->segment);
+    coded->segment.size = header->size;
+    coded->segment.buf = coded->data;
+    logf_("enc codec=vp9 key=%d bps=%u pct=%u", !!seq, rc ? rc->bits_per_second : 0, rc ? rc->target_percentage : 0);
+    return VA_STATUS_SUCCESS;
 }
 
 static VAStatus encode(struct context *c, struct config *cfg)
@@ -1242,6 +1282,8 @@ static VAStatus encode(struct context *c, struct config *cfg)
     if (!in->uploaded)
         return fail("enc: the input surface was not written since the previous picture");
     in->uploaded = 0;
+    if (cfg->profile == VAProfileVP9Profile0)
+        return encode_vp9(c, cfg, seq, pic);
     if (!pic || !slice || count(c, VAEncSliceParameterBufferType) != 1)
         return fail("enc: need one picture and one slice parameter buffer");
 

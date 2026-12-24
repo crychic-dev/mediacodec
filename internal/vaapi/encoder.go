@@ -108,6 +108,12 @@ type encoder struct {
 // encodeProfiles maps the requested profile to VA profiles in preference
 // order; it is empty when the codec has no such profile here.
 func encodeProfiles(c codec.Codec, p codec.Profile) []int32 {
+	if c == codec.VP9 {
+		if p == codec.ProfileDefault {
+			return []int32{sys.ProfileVP9Profile0}
+		}
+		return nil
+	}
 	if c == codec.AV1 {
 		// 8-bit 4:2:0 Main profile.
 		if p == codec.ProfileDefault || p == codec.ProfileMain {
@@ -168,6 +174,8 @@ func newEncoder(cfg codec.EncoderConfig, dpy *display) (*encoder, error) {
 		return fail("the VA-API driver (" + dpy.vendor + ") offers no " + cfg.Codec + " encode entrypoint")
 	}
 	switch cfg.Codec {
+	case codec.VP9:
+		e.alignedW, e.alignedH = (cfg.Width+63)&^63, (cfg.Height+63)&^63
 	case codec.HEVC:
 		if err := e.initHEVC(); err != nil {
 			return nil, err
@@ -248,7 +256,12 @@ func newEncoder(cfg codec.EncoderConfig, dpy *display) (*encoder, error) {
 	// Mesa generates its own when they are absent). AV1 has no slice
 	// headers; its frame headers go in the picture packed header.
 	if supported, ok := dpy.configAttrib(e.profile, e.entrypoint, sys.ConfigAttribEncPackedHeaders); ok {
-		if e.av1 != nil {
+		if cfg.Codec == codec.VP9 {
+			e.packed = supported & sys.EncPackedHeaderPicture
+			if e.packed == 0 {
+				e.packed = supported & sys.EncPackedHeaderRawData
+			}
+		} else if e.av1 != nil {
 			e.packed = supported & (sys.EncPackedHeaderSequence | sys.EncPackedHeaderPicture)
 		} else {
 			e.packed = supported & (sys.EncPackedHeaderSequence | sys.EncPackedHeaderSlice)
@@ -269,6 +282,8 @@ func newEncoder(cfg codec.EncoderConfig, dpy *display) (*encoder, error) {
 // the configuration and the rate control target.
 func (e *encoder) buildHeaders() error {
 	switch {
+	case e.cfg.Codec == codec.VP9:
+		return nil
 	case e.hevc != nil:
 		e.buildHEVCParameterSets()
 	case e.av1 != nil:
@@ -549,7 +564,9 @@ func (e *encoder) Send(ctx context.Context, f *codec.Frame) error {
 	}
 	var data []byte
 	var err error
-	if e.av1 != nil {
+	if e.cfg.Codec == codec.VP9 {
+		data, err = e.encodeVP9Picture(surface, idr)
+	} else if e.av1 != nil {
 		data, err = e.encodeAV1Picture(surface, idr)
 	} else {
 		data, err = e.encodePicture(surface, idr)
@@ -571,7 +588,12 @@ func (e *encoder) Send(ctx context.Context, f *codec.Frame) error {
 	e.flushed = false
 
 	var pkt codec.Packet
-	if e.av1 != nil {
+	if e.cfg.Codec == codec.VP9 {
+		pkt, err = vp9Packet(data, f.PTS)
+		if err != nil {
+			return err
+		}
+	} else if e.av1 != nil {
 		if pkt, err = e.av1Packet(data, f.PTS); err != nil {
 			return err
 		}

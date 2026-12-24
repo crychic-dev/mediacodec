@@ -43,3 +43,49 @@ func checkFakeVPX(t *testing.T, c mediacodec.Codec) {
 		}
 	}
 }
+
+func TestFakeVAAPIVP9Encode(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		mode      mediacodec.RateControl
+		peak, pct int
+	}{{"cbr", mediacodec.CBR, 1, 100}, {"vbr", mediacodec.VBR, 2, 50}} {
+		t.Run(tc.name, func(t *testing.T) {
+			requireFakeVAAPI(t)
+			ctx := t.Context()
+			enc, err := mediacodec.NewEncoder(ctx, mediacodec.VP9, 322, 182, mediacodec.WithBitrate(1000000), mediacodec.WithRateControl(tc.mode), mediacodec.WithLowLatency(), mediacodec.WithKeyframeInterval(4))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer enc.Close()
+			for i := range 6 {
+				if i == 1 {
+					if err := enc.SetBitrate(1500000); err != nil {
+						t.Fatal(err)
+					}
+				}
+				f := testutil.NV12Frame(fakeInputFrame(i, 322, 182), 322, 182, int64(i)*testPTSStep)
+				f.ForceKeyframe = i == 2
+				if err := enc.Send(ctx, f); err != nil {
+					t.Fatal(err)
+				}
+				p, err := enc.Receive(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if p.Keyframe != (i == 0 || i == 2 || i == 4) {
+					t.Errorf("frame %d key=%t", i, p.Keyframe)
+				}
+			}
+			log := fakeLog(t, "enc")
+			if len(log) != 6 {
+				t.Fatalf("%d submissions", len(log))
+			}
+			for i, target := range []int{1000000, 1500000, 1500000, 0, 1500000, 0} {
+				if logInt(t, log[i], "bps") != target*tc.peak || target != 0 && logInt(t, log[i], "pct") != tc.pct {
+					t.Errorf("frame %d: %v", i, log[i])
+				}
+			}
+		})
+	}
+}
