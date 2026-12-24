@@ -15,6 +15,7 @@
 package maindata
 
 import (
+	"errors"
 	"fmt"
 	"io"
 
@@ -28,11 +29,20 @@ type FullReader interface {
 	ReadFull([]byte) (int, error)
 }
 
+// ErrReservoir reports a frame whose main data begins in frames before
+// the ones read: the first frames after a seek. The frame cannot be
+// decoded, but its main data is kept for the frames after it.
+var ErrReservoir = errors.New("mp3: main data begins in frames not read")
+
 // A MainData is MPEG1 Layer 3 Main Data.
 type MainData struct {
 	ScalefacL [2][2][22]int      // 0-4 bits
 	ScalefacS [2][2][13][3]int   // 0-4 bits
 	Is        [2][2][576]float32 // Huffman coded freq. lines
+	// IntensityScale is the lowest bit of the right channel's
+	// scalefac_compress in an MPEG-2 frame with intensity stereo, which
+	// picks the intensity ratios.
+	IntensityScale int
 }
 
 var scalefacSizesMpeg1 = [16][2]int{
@@ -79,6 +89,34 @@ func initSlen() (nSlen2 [512]int) {
 	return
 }
 
+// iSlen2 holds the scale factor lengths of the right channel of MPEG-2
+// frames with intensity stereo (ISO/IEC 13818-3, 2.4.3.2), indexed by
+// scalefac_compress / 2, in the layout of nSlen2.
+var iSlen2 = initISlen()
+
+func initISlen() (t [256]int) {
+	for i := 0; i < 5; i++ {
+		for j := 0; j < 6; j++ {
+			for k := 0; k < 6; k++ {
+				t[k+j*6+i*36] = i | j<<3 | k<<6 | 3<<12
+			}
+		}
+	}
+	for i := 0; i < 4; i++ {
+		for j := 0; j < 4; j++ {
+			for k := 0; k < 4; k++ {
+				t[k+j*4+i*16+180] = i | j<<3 | k<<6 | 4<<12
+			}
+		}
+	}
+	for i := 0; i < 4; i++ {
+		for j := 0; j < 3; j++ {
+			t[j+i*3+244] = i | j<<3 | 5<<12
+		}
+	}
+	return
+}
+
 func Read(source FullReader, prev *bits.Bits, header frameheader.FrameHeader, sideInfo *sideinfo.SideInfo) (*MainData, *bits.Bits, error) {
 	nch := header.NumberOfChannels()
 	// Calculate header audio data size
@@ -101,10 +139,12 @@ func Read(source FullReader, prev *bits.Bits, header frameheader.FrameHeader, si
 	// two frames. main_data_begin indicates how many bytes from previous
 	// frames that should be used. This buffer is later accessed by the
 	// Bits function in the same way as the side info is.
-	m, err := read(source, prev, main_data_size, sideInfo.MainDataBegin)
+	m, missing, err := read(source, prev, main_data_size, sideInfo.MainDataBegin)
 	if err != nil {
-		// This could be due to not enough data in reservoir
 		return nil, nil, err
+	}
+	if missing {
+		return nil, m, ErrReservoir
 	}
 
 	if header.LowSamplingFrequency() == 1 {
@@ -114,17 +154,20 @@ func Read(source FullReader, prev *bits.Bits, header frameheader.FrameHeader, si
 }
 
 func getScaleFactorsMpeg2(m *bits.Bits, header frameheader.FrameHeader, sideInfo *sideinfo.SideInfo) (*MainData, *bits.Bits, error) {
-
 	nch := header.NumberOfChannels()
-
 	md := &MainData{}
-
 	for ch := 0; ch < nch; ch++ {
 		part_2_start := m.BitPos()
-		numbits := 0
-		slen := nSlen2[sideInfo.ScalefacCompress[0][ch]]
-		sideInfo.Preflag[0][ch] = (slen >> 15) & 0x1
-
+		sfc := sideInfo.ScalefacCompress[0][ch]
+		var slen int
+		if ch == 1 && header.UseIntensityStereo() {
+			slen = iSlen2[(sfc>>1)&0xFF]
+			md.IntensityScale = sfc & 1
+			sideInfo.Preflag[0][ch] = 0
+		} else {
+			slen = nSlen2[sfc&0x1FF]
+			sideInfo.Preflag[0][ch] = (slen >> 15) & 0x1
+		}
 		n := 0
 		if sideInfo.BlockType[0][ch] == 2 {
 			n++
@@ -132,39 +175,31 @@ func getScaleFactorsMpeg2(m *bits.Bits, header frameheader.FrameHeader, sideInfo
 				n++
 			}
 		}
-
-		var scaleFactors []int
 		d := (slen >> 12) & 0x7
-
+		var sf [39]int
+		k := 0
 		for i := 0; i < 4; i++ {
 			num := slen & 0x7
 			slen >>= 3
-			if num > 0 {
-				for j := 0; j < scalefacSizesMpeg2[n][d][i]; j++ {
-					scaleFactors = append(scaleFactors, m.Bits(num))
+			for j := 0; j < scalefacSizesMpeg2[n][d][i]; j++ {
+				if num > 0 {
+					sf[k] = m.Bits(num)
 				}
-				numbits += scalefacSizesMpeg2[n][d][i] * num
-			} else {
-				for j := 0; j < scalefacSizesMpeg2[n][d][i]; j++ {
-					scaleFactors = append(scaleFactors, 0)
-				}
+				k++
 			}
 		}
-
-		n = (n << 1) + 1
-		for i := 0; i < n; i++ {
-			scaleFactors = append(scaleFactors, 0)
-		}
-
-		if len(scaleFactors) == 22 {
-			for i := 0; i < 22; i++ {
-				md.ScalefacL[0][ch][i] = scaleFactors[i]
+		switch n {
+		case 0:
+			copy(md.ScalefacL[0][ch][:21], sf[:21])
+		case 1:
+			for x := 0; x < 12; x++ {
+				copy(md.ScalefacS[0][ch][x][:], sf[x*3:x*3+3])
 			}
-		} else {
-			for x := 0; x < 13; x++ {
-				for i := 0; i < 3; i++ {
-					md.ScalefacS[0][ch][x][i] = scaleFactors[(x*3)+i]
-				}
+		default:
+			// Mixed blocks: six long bands, then the short bands from 3 on.
+			copy(md.ScalefacL[0][ch][:6], sf[:6])
+			for x := 3; x < 12; x++ {
+				copy(md.ScalefacS[0][ch][x][:], sf[6+(x-3)*3:9+(x-3)*3])
 			}
 		}
 
@@ -173,7 +208,6 @@ func getScaleFactorsMpeg2(m *bits.Bits, header frameheader.FrameHeader, sideInfo
 			return nil, nil, err
 		}
 	}
-	// The ancillary data is stored here,but we ignore it.
 	return md, m, nil
 }
 
@@ -269,37 +303,29 @@ func getScaleFactorsMpeg1(nch int, m *bits.Bits, header frameheader.FrameHeader,
 	return md, m, nil
 }
 
-func read(source FullReader, prev *bits.Bits, size int, offset int) (*bits.Bits, error) {
-	if size > 1500 {
-		return nil, fmt.Errorf("mp3: size = %d", size)
+// read reads the main data of a frame and puts the offset bytes of the
+// frames before in front of it. missing reports that those bytes are not
+// all there.
+func read(source FullReader, prev *bits.Bits, size int, offset int) (*bits.Bits, bool, error) {
+	if size > 1500 || size < 0 {
+		return nil, false, fmt.Errorf("mp3: size = %d", size)
 	}
-	// Check that there's data available from previous frames if needed
-	if prev != nil && offset > prev.LenInBytes() {
-		// No, there is not, so we skip decoding this frame, but we have to
-		// read the main_data bits from the bitstream in case they are needed
-		// for decoding the next frame.
-		buf := make([]byte, size)
-		if n, err := source.ReadFull(buf); n < size {
-			if err == io.EOF {
-				return nil, &consts.UnexpectedEOF{At: "maindata.Read (1)"}
-			}
-			return nil, err
-		}
-		// TODO: Define a special error and enable to continue the next frame.
-		return bits.Append(prev, buf), nil
-	}
-	// Copy data from previous frames
-	vec := []byte{}
-	if prev != nil {
-		vec = prev.Tail(offset)
-	}
-	// Read the main_data from file
 	buf := make([]byte, size)
 	if n, err := source.ReadFull(buf); n < size {
 		if err == io.EOF {
-			return nil, &consts.UnexpectedEOF{At: "maindata.Read (2)"}
+			return nil, false, &consts.UnexpectedEOF{At: "maindata.Read"}
 		}
-		return nil, err
+		return nil, false, err
 	}
-	return bits.New(append(vec, buf...)), nil
+	var vec []byte
+	missing := offset > 0 && (prev == nil || offset > prev.LenInBytes())
+	switch {
+	case missing && prev != nil:
+		// Keep what there is for the frames after this one; they reach
+		// back 511 bytes at most.
+		vec = prev.Tail(min(prev.LenInBytes(), 512))
+	case !missing && prev != nil:
+		vec = prev.Tail(offset)
+	}
+	return bits.New(append(append([]byte(nil), vec...), buf...)), missing, nil
 }

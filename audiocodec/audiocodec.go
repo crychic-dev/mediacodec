@@ -1,5 +1,5 @@
-// Package audiocodec decodes and encodes AAC and Opus with the codecs the
-// platform already has: packets in, interleaved PCM out, and back.
+// Package audiocodec decodes and encodes AAC and Opus, and decodes MP3,
+// FLAC, Vorbis and PCM: packets in, interleaved PCM out, and back.
 //
 // The codecs run in software on every platform, and nothing needs cgo.
 // The operating system's own come first; no native codec is bundled:
@@ -11,11 +11,14 @@
 //     mediacodec_nolibav leaves libavcodec out
 //   - Android: the NDK MediaCodec framework codecs
 //   - browsers (GOOS=js): WebCodecs AudioDecoder and AudioEncoder
-//   - everywhere, after those: Opus in Go (github.com/thesyncim/gopus)
+//   - everywhere, after those: codecs in Go, Opus
+//     (github.com/thesyncim/gopus), MP3 (from github.com/hajimehoshi/go-mp3),
+//     FLAC (github.com/mewkiz/flac), Vorbis (from
+//     github.com/jfreymuth/vorbis) and PCM
 //
 // The native libraries are loaded at run time (github.com/ebitengine/purego,
-// golang.org/x/sys on Windows); without them only the Go Opus codec is
-// left, and NewDecoder and NewEncoder return ErrUnsupported for AAC.
+// golang.org/x/sys on Windows); without them only the Go codecs are left,
+// and NewDecoder and NewEncoder return ErrUnsupported for AAC.
 //
 // The package knows nothing about files. Packets and the stream format
 // come from a container library such as
@@ -58,6 +61,24 @@ const (
 	AAC = codec.AAC
 	// Opus is the Opus codec (RFC 6716). A Packet holds one Opus packet.
 	Opus = codec.Opus
+	// MP3 is MPEG-1, MPEG-2 or MPEG-2.5 Audio Layer III. A Packet holds
+	// one frame, header included. Decode only.
+	MP3 = codec.MP3
+	// FLAC is the Free Lossless Audio Codec. A Packet holds one frame;
+	// see Format.Config. Decode only.
+	FLAC = codec.FLAC
+	// Vorbis is Vorbis I. A Packet holds one audio packet; see
+	// Format.Config. Decode only.
+	Vorbis = codec.Vorbis
+	// PCMU8, PCMS16LE, PCMS24LE, PCMS32LE and PCMF32LE are uncompressed
+	// samples, as a WAV file holds them (unsigned 8-bit, signed
+	// little-endian 16, 24 and 32-bit integers, little-endian 32-bit
+	// floats). Decoding converts them to the sample format asked for.
+	PCMU8    = codec.PCMU8
+	PCMS16LE = codec.PCMS16LE
+	PCMS24LE = codec.PCMS24LE
+	PCMS32LE = codec.PCMS32LE
+	PCMF32LE = codec.PCMF32LE
 )
 
 type (
@@ -267,7 +288,7 @@ func NewDecoder(ctx context.Context, format Format, opts ...DecoderOption) (Deco
 	}
 	switch {
 	case !codec.IsAudio(format.Codec):
-		return nil, &UnsupportedError{Codec: format.Codec, Direction: Decode, Reason: "not an audio codec of this package (AAC, Opus)"}
+		return nil, &UnsupportedError{Codec: format.Codec, Direction: Decode, Reason: "not an audio codec of this package (AAC, Opus, MP3, FLAC, Vorbis, PCM)"}
 	case format.SampleRate < 0 || format.Channels < 0:
 		return nil, fmt.Errorf("audiocodec: sample rate and channel count must not be negative, got %d Hz and %d channels", format.SampleRate, format.Channels)
 	case format.SampleRate > math.MaxInt32 || format.Channels > math.MaxInt32 || format.FrameSamples < 0 || format.FrameSamples > math.MaxInt32 || format.Delay < 0 || format.Delay > math.MaxInt32:
@@ -309,7 +330,7 @@ func NewEncoder(ctx context.Context, c Codec, sampleRate, channels int, opts ...
 	}
 	switch {
 	case !codec.IsAudio(c):
-		return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "not an audio codec of this package (AAC, Opus)"}
+		return nil, &UnsupportedError{Codec: c, Direction: Encode, Reason: "not an audio codec of this package (AAC, Opus, MP3, FLAC, Vorbis, PCM)"}
 	case sampleRate <= 0 || channels <= 0:
 		return nil, fmt.Errorf("audiocodec: sample rate and channel count must be positive, got %d Hz and %d channels", sampleRate, channels)
 	case sampleRate > math.MaxInt32 || channels > math.MaxInt32:

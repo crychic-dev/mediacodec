@@ -46,6 +46,9 @@ type Frame struct {
 	mainDataBits *bits.Bits
 	store        [2][32][18]float32
 	v_vec        [2][1024]float32
+	// silent marks a frame whose main data begins in frames not read; it
+	// decodes to silence.
+	silent bool
 }
 
 type FullReader interface {
@@ -75,9 +78,6 @@ func Read(source FullReader, position int64, prev *Frame) (frame *Frame, startPo
 		}
 	}
 
-	if h.ID() == consts.Version2_5 {
-		return nil, 0, fmt.Errorf("mp3: MPEG version 2.5 is not supported")
-	}
 	if h.Layer() != consts.Layer3 {
 		return nil, 0, fmt.Errorf("mp3: only layer3 (want %d; got %d) is supported", consts.Layer3, h.Layer())
 	}
@@ -95,7 +95,8 @@ func Read(source FullReader, position int64, prev *Frame) (frame *Frame, startPo
 		prevM = prev.mainDataBits
 	}
 	md, mdb, err := maindata.Read(source, prevM, h, si)
-	if err != nil {
+	silent := err == maindata.ErrReservoir
+	if err != nil && !silent {
 		return nil, 0, err
 	}
 	nf := &Frame{
@@ -103,6 +104,7 @@ func Read(source FullReader, position int64, prev *Frame) (frame *Frame, startPo
 		sideInfo:     si,
 		mainData:     md,
 		mainDataBits: mdb,
+		silent:       silent,
 	}
 	if prev != nil {
 		nf.store = prev.store
@@ -115,20 +117,31 @@ func (f *Frame) SamplingFrequency() (int, error) {
 	return f.header.SamplingFrequencyValue()
 }
 
-func (f *Frame) Decode() []byte {
-	out := make([]byte, f.header.BytesPerFrame())
+// Channels is the number of channels the frame decodes to.
+func (f *Frame) Channels() int { return f.header.NumberOfChannels() }
+
+// Decode returns the samples of the frame, interleaved, with full scale
+// at -1 and 1. Stereo processing runs on the coefficients before short
+// blocks are reordered, which is the order its bands are in.
+func (f *Frame) Decode() []float32 {
 	nch := f.header.NumberOfChannels()
+	out := make([]float32, consts.SamplesPerGr*f.header.Granules()*nch)
+	if f.silent {
+		return out
+	}
 	for gr := 0; gr < f.header.Granules(); gr++ {
 		for ch := 0; ch < nch; ch++ {
 			f.requantize(gr, ch)
-			f.reorder(gr, ch)
 		}
-		f.stereo(gr)
+		if nch == 2 {
+			f.stereo(gr)
+		}
 		for ch := 0; ch < nch; ch++ {
+			f.reorder(gr, ch)
 			f.antialias(gr, ch)
 			f.hybridSynthesis(gr, ch)
 			f.frequencyInversion(gr, ch)
-			f.subbandSynthesis(gr, ch, out[consts.SamplesPerGr*4*gr:])
+			f.subbandSynthesis(gr, ch, out[consts.SamplesPerGr*nch*gr:])
 		}
 	}
 	return out
@@ -172,9 +185,9 @@ func (f *Frame) requantizeProcessShort(gr, ch, is_pos, sfb, win int) {
 
 func getSfBandIndicesArray(header *frameheader.FrameHeader) ([]int, []int) {
 	sfreq := header.SamplingFrequency() // Setup sampling frequency index
-	lsf := header.LowSamplingFrequency()
-	sfBandIndicesShort := consts.SfBandIndices[lsf][sfreq][consts.SfBandIndicesShort]
-	sfBandIndicesLong := consts.SfBandIndices[lsf][sfreq][consts.SfBandIndicesLong]
+	version := header.SfbIndex()
+	sfBandIndicesShort := consts.SfBandIndices[version][sfreq][consts.SfBandIndicesShort]
+	sfBandIndicesLong := consts.SfBandIndices[version][sfreq][consts.SfBandIndicesLong]
 	return sfBandIndicesLong, sfBandIndicesShort
 }
 
@@ -277,10 +290,8 @@ func (f *Frame) reorder(gr int, ch int) {
 				// Copy reordered data back to the original vector
 				j := 3 * sfBandIndicesShort[sfb]
 				copy(f.mainData.Is[gr][ch][j:j+3*win_len], re[0:3*win_len])
-				// Check if this band is above the rzero region,if so we're done
-				if i >= f.sideInfo.Count1[gr][ch] {
-					return
-				}
+				// Intensity stereo may have filled bands above the rzero
+				// region, so every band is reordered.
 				sfb++
 				next_sfb = sfBandIndicesShort[sfb+1] * 3
 				win_len = sfBandIndicesShort[sfb+1] - sfBandIndicesShort[sfb]
@@ -298,121 +309,126 @@ func (f *Frame) reorder(gr int, ch int) {
 	}
 }
 
+// isRatios are the left and right gains of MPEG-1 intensity stereo for
+// the intensity positions 0 to 6, isRatiosLSF those of MPEG-2 for
+// positions 0 to 15 by the intensity scale (ISO/IEC 13818-3, 2.4.3.2).
 var (
-	isRatios = []float32{0.000000, 0.267949, 0.577350, 1.000000, 1.732051, 3.732051}
+	isRatios    [7][2]float32
+	isRatiosLSF [2][16][2]float32
 )
 
-func (f *Frame) stereoProcessIntensityLong(gr int, sfb int) {
-	is_ratio_l := float32(0)
-	is_ratio_r := float32(0)
-	// Check that((is_pos[sfb]=scalefac) < 7) => no intensity stereo
-	if is_pos := f.mainData.ScalefacL[gr][0][sfb]; is_pos < 7 {
-		sfBandIndicesLong, _ := getSfBandIndicesArray(&f.header)
-		sfb_start := sfBandIndicesLong[sfb]
-		sfb_stop := sfBandIndicesLong[sfb+1]
-		if is_pos == 6 { // tan((6*PI)/12 = PI/2) needs special treatment!
-			is_ratio_l = 1.0
-			is_ratio_r = 0.0
-		} else {
-			is_ratio_l = isRatios[is_pos] / (1.0 + isRatios[is_pos])
-			is_ratio_r = 1.0 / (1.0 + isRatios[is_pos])
+func init() {
+	for i := 0; i < 7; i++ {
+		v := 1.0
+		if i != 6 {
+			t := math.Tan(float64(i) * math.Pi / 12)
+			v = t / (1 + t)
 		}
-		// Now decode all samples in this scale factor band
-		for i := sfb_start; i < sfb_stop; i++ {
-			f.mainData.Is[gr][0][i] *= is_ratio_l
-			f.mainData.Is[gr][1][i] *= is_ratio_r
+		isRatios[i][0] = float32(v)
+		isRatios[6-i][1] = float32(v)
+	}
+	for j := 0; j < 2; j++ {
+		for i := 0; i < 16; i++ {
+			k := i & 1
+			isRatiosLSF[j][i][k^1] = float32(math.Exp2(-float64(j+1) * float64((i+1)>>1) / 4))
+			isRatiosLSF[j][i][k] = 1
 		}
 	}
 }
 
-func (f *Frame) stereoProcessIntensityShort(gr int, sfb int) {
-	is_ratio_l := float32(0)
-	is_ratio_r := float32(0)
-	_, sfBandIndicesShort := getSfBandIndicesArray(&f.header)
-	// The window length
-	win_len := sfBandIndicesShort[sfb+1] - sfBandIndicesShort[sfb]
-	// The three windows within the band has different scalefactors
-	for win := 0; win < 3; win++ {
-		// Check that((is_pos[sfb]=scalefac) < 7) => no intensity stereo
-		is_pos := f.mainData.ScalefacS[gr][0][sfb][win]
-		if is_pos < 7 {
-			sfb_start := sfBandIndicesShort[sfb]*3 + win_len*win
-			sfb_stop := sfb_start + win_len
-			if is_pos == 6 { // tan((6*PI)/12 = PI/2) needs special treatment!
-				is_ratio_l = 1.0
-				is_ratio_r = 0.0
-			} else {
-				is_ratio_l = isRatios[is_pos] / (1.0 + isRatios[is_pos])
-				is_ratio_r = 1.0 / (1.0 + isRatios[is_pos])
-			}
-			// Now decode all samples in this scale factor band
-			for i := sfb_start; i < sfb_stop; i++ {
-				// https://github.com/technosaurus/PDMP3/issues/3
-				f.mainData.Is[gr][0][i] *= is_ratio_l
-				f.mainData.Is[gr][1][i] *= is_ratio_r
-			}
-		}
-	}
-}
-
+// stereo undoes joint stereo coding in the order ffmpeg does: from the
+// top band down, the bands of the right channel that hold nothing take
+// intensity stereo from the left one, until a band holds something; the
+// bands below, and those whose intensity position is the illegal one,
+// are mid/side when the frame says so.
 func (f *Frame) stereo(gr int) {
-	if f.header.UseMSStereo() {
-		// Determine how many frequency lines to transform
-		i := 1
-		if f.sideInfo.Count1[gr][0] > f.sideInfo.Count1[gr][1] {
-			i = 0
+	if f.header.Mode() != consts.ModeJointStereo {
+		return
+	}
+	ms := f.header.UseMSStereo()
+	left, right := &f.mainData.Is[gr][0], &f.mainData.Is[gr][1]
+	midSide := func(pos, n int) {
+		if !ms {
+			return
 		}
-		max_pos := int(f.sideInfo.Count1[gr][i])
-		// Do the actual processing
 		const invSqrt2 = math.Sqrt2 / 2
-		for i := 0; i < max_pos; i++ {
-			left := (f.mainData.Is[gr][0][i] + f.mainData.Is[gr][1][i]) * invSqrt2
-			right := (f.mainData.Is[gr][0][i] - f.mainData.Is[gr][1][i]) * invSqrt2
-			f.mainData.Is[gr][0][i] = left
-			f.mainData.Is[gr][1][i] = right
+		for i := pos; i < pos+n; i++ {
+			l, r := left[i], right[i]
+			left[i], right[i] = (l+r)*invSqrt2, (l-r)*invSqrt2
 		}
 	}
-
-	if f.header.UseIntensityStereo() {
-		sfBandIndicesLong, sfBandIndicesShort := getSfBandIndicesArray(&f.header)
-		// First band that is intensity stereo encoded is first band scale factor
-		// band on or above count1 frequency line. N.B.: Intensity stereo coding is
-		// only done for higher subbands, but logic is here for lower subbands.
-		// Determine type of block to process
-		if (f.sideInfo.WinSwitchFlag[gr][0] == 1) &&
-			(f.sideInfo.BlockType[gr][0] == 2) { // Short blocks
-			// Check if the first two subbands
-			// (=2*18 samples = 8 long or 3 short sfb's) uses long blocks
-			if f.sideInfo.MixedBlockFlag[gr][0] != 0 { // 2 longbl. sb  first
-				for sfb := 0; sfb < 8; sfb++ { // First process 8 sfb's at start
-					// Is this scale factor band above count1 for the right channel?
-					if sfBandIndicesLong[sfb] >= f.sideInfo.Count1[gr][1] {
-						f.stereoProcessIntensityLong(gr, sfb)
-					}
-				}
-				// And next the remaining bands which uses short blocks
-				for sfb := 3; sfb < 12; sfb++ {
-					// Is this scale factor band above count1 for the right channel?
-					if sfBandIndicesShort[sfb]*3 >= f.sideInfo.Count1[gr][1] {
-						f.stereoProcessIntensityShort(gr, sfb)
-					}
-				}
-			} else { // Only short blocks
-				for sfb := 0; sfb < 12; sfb++ {
-					// Is this scale factor band above count1 for the right channel?
-					if sfBandIndicesShort[sfb]*3 >= f.sideInfo.Count1[gr][1] {
-						f.stereoProcessIntensityShort(gr, sfb)
-					}
-				}
-			}
-		} else { // Only long blocks
-			for sfb := 0; sfb < 21; sfb++ {
-				// Is this scale factor band above count1 for the right channel?
-				if sfBandIndicesLong[sfb] >= f.sideInfo.Count1[gr][1] {
-					f.stereoProcessIntensityLong(gr, sfb)
-				}
+	if !f.header.UseIntensityStereo() {
+		midSide(0, consts.SamplesPerGr)
+		return
+	}
+	lsf := f.header.LowSamplingFrequency() == 1
+	// intensity applies the gains of position sf to the band and reports
+	// whether sf is a legal position.
+	intensity := func(pos, n, sf int) bool {
+		var g [2]float32
+		switch {
+		case lsf && sf < 16:
+			g = isRatiosLSF[f.mainData.IntensityScale][sf]
+		case !lsf && sf < 7:
+			g = isRatios[sf]
+		default:
+			return false
+		}
+		for i := pos; i < pos+n; i++ {
+			v := left[i]
+			left[i], right[i] = v*g[0], v*g[1]
+		}
+		return true
+	}
+	empty := func(pos, n int) bool {
+		for _, v := range right[pos : pos+n] {
+			if v != 0 {
+				return false
 			}
 		}
+		return true
+	}
+	long, short := getSfBandIndicesArray(&f.header)
+	si := f.sideInfo
+	shortStart, longEnd := 13, 22
+	if si.WinSwitchFlag[gr][1] == 1 && si.BlockType[gr][1] == 2 {
+		shortStart, longEnd = 0, 0
+		if si.MixedBlockFlag[gr][1] != 0 {
+			shortStart, longEnd = 3, 8
+			if lsf {
+				longEnd = 6
+			}
+		}
+	}
+	pos := consts.SamplesPerGr
+	var found [3]bool
+	for i := 12; i >= shortStart; i-- {
+		n := short[i+1] - short[i]
+		band := min(i, 11) // the top band uses the position of the one below
+		for w := 2; w >= 0; w-- {
+			pos -= n
+			if !found[w] {
+				if !empty(pos, n) {
+					found[w] = true
+				} else if intensity(pos, n, f.mainData.ScalefacS[gr][1][band][w]) {
+					continue
+				}
+			}
+			midSide(pos, n)
+		}
+	}
+	done := found[0] || found[1] || found[2]
+	for i := longEnd - 1; i >= 0; i-- {
+		n := long[i+1] - long[i]
+		pos -= n
+		if !done {
+			if !empty(pos, n) {
+				done = true
+			} else if intensity(pos, n, f.mainData.ScalefacL[gr][1][min(i, 20)]) {
+				continue
+			}
+		}
+		midSide(pos, n)
 	}
 }
 
@@ -621,7 +637,7 @@ var synthDtbl = [512]float32{
 	0.000015259, 0.000015259, 0.000015259, 0.000015259,
 }
 
-func (f *Frame) subbandSynthesis(gr int, ch int, out []byte) {
+func (f *Frame) subbandSynthesis(gr int, ch int, out []float32) {
 	u_vec := make([]float32, 512)
 	s_vec := make([]float32, 32)
 
@@ -653,30 +669,7 @@ func (f *Frame) subbandSynthesis(gr int, ch int, out []byte) {
 			for j := 0; j < 512; j += 32 {
 				sum += u_vec[j+i]
 			}
-			// sum now contains time sample 32*ss+i. Convert to 16-bit signed int
-			samp := int(sum * 32767)
-			if samp > 32767 {
-				samp = 32767
-			} else if samp < -32767 {
-				samp = -32767
-			}
-			s := int16(samp)
-			idx := 4 * (32*ss + i)
-			if nch == 1 {
-				// We always run in stereo mode and duplicate channels here for mono.
-				out[idx] = byte(s)
-				out[idx+1] = byte(s >> 8)
-				out[idx+2] = byte(s)
-				out[idx+3] = byte(s >> 8)
-				continue
-			}
-			if ch == 0 {
-				out[idx] = byte(s)
-				out[idx+1] = byte(s >> 8)
-			} else {
-				out[idx+2] = byte(s)
-				out[idx+3] = byte(s >> 8)
-			}
+			out[(32*ss+i)*nch+ch] = sum
 		}
 	}
 }

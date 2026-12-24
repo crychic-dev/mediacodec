@@ -17,10 +17,47 @@ const (
 	AAC Codec = "aac"
 	// Opus is the Opus codec (RFC 6716). A Packet holds one Opus packet.
 	Opus Codec = "opus"
+	// MP3 is MPEG-1, MPEG-2 or MPEG-2.5 Audio Layer III. A Packet holds
+	// one frame, header included.
+	MP3 Codec = "mp3"
+	// FLAC is the Free Lossless Audio Codec. A Packet holds one frame.
+	FLAC Codec = "flac"
+	// Vorbis is Vorbis I. A Packet holds one audio packet.
+	Vorbis Codec = "vorbis"
+	// The PCM codecs: a Packet holds whole interleaved sample frames of
+	// unsigned 8-bit, signed little-endian 16, 24 (three bytes) or 32-bit
+	// integers, or little-endian 32-bit floats.
+	PCMU8    Codec = "pcm_u8"
+	PCMS16LE Codec = "pcm_s16le"
+	PCMS24LE Codec = "pcm_s24le"
+	PCMS32LE Codec = "pcm_s32le"
+	PCMF32LE Codec = "pcm_f32le"
 )
 
 // IsAudio reports whether c is a codec of this module.
-func IsAudio(c Codec) bool { return c == AAC || c == Opus }
+func IsAudio(c Codec) bool {
+	switch c {
+	case AAC, Opus, MP3, FLAC, Vorbis:
+		return true
+	}
+	return PCMSampleSize(c) > 0
+}
+
+// PCMSampleSize is the size in bytes of one sample of one channel of a
+// PCM codec, and 0 for any other codec.
+func PCMSampleSize(c Codec) int {
+	switch c {
+	case PCMU8:
+		return 1
+	case PCMS16LE:
+		return 2
+	case PCMS24LE:
+		return 3
+	case PCMS32LE, PCMF32LE:
+		return 4
+	}
+	return 0
+}
 
 // Direction selects decoding or encoding.
 type Direction uint8

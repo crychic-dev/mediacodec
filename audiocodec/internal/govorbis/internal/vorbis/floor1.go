@@ -23,13 +23,12 @@ type floor1Class struct {
 
 func (f *floor1) ReadFrom(r *bitReader) error {
 	f.partitionClassList = make([]uint8, r.Read8(5))
-	var maximumClass uint8
+	// A floor without partitions (the LFE channel of 5.1) has no classes.
+	maximumClass := -1
 	for i := range f.partitionClassList {
 		class := r.Read8(4)
 		f.partitionClassList[i] = class
-		if class > maximumClass {
-			maximumClass = class
-		}
+		maximumClass = max(maximumClass, int(class))
 	}
 
 	f.classes = make([]floor1Class, maximumClass+1)

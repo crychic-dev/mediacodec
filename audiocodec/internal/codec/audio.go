@@ -59,7 +59,11 @@ type AudioFormat struct {
 	// AudioSpecificConfig (the payload of an MP4 esds box); when it is
 	// empty a decoder assumes AAC-LC at SampleRate and Channels. For Opus
 	// it is the identification header ("OpusHead", RFC 7845 section 5.1)
-	// and optional: without it a decoder assumes Channels channels.
+	// and optional: without it a decoder assumes Channels channels. For
+	// FLAC it is "fLaC" and the STREAMINFO block, and optional when the
+	// frame headers give the sample size. For Vorbis it is the three
+	// header packets in Xiph lacing, as in Matroska's CodecPrivate. MP3
+	// and PCM have none.
 	Config []byte
 	// FrameSamples is the number of samples per channel one packet
 	// decodes to (1024 for AAC-LC, 960 for 20 ms of Opus), or 0 when it
