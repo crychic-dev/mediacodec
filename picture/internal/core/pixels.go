@@ -21,9 +21,24 @@ func ToRGBA(img image.Image) *image.RGBA {
 // pixel covers, which is exact for premultiplied pixels. It returns src
 // when the size is already w x h.
 func Shrink(src *image.RGBA, w, h int) *image.RGBA {
-	sw, sh := src.Rect.Dx(), src.Rect.Dy()
-	if sw == w && sh == h {
+	if src.Rect.Dx() == w && src.Rect.Dy() == h {
 		return src
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	ShrinkInto(dst, src)
+	return dst
+}
+
+// ShrinkInto scales src to the size of dst, whose bounds start at the
+// origin, as Shrink does; it copies src when the sizes match.
+func ShrinkInto(dst, src *image.RGBA) {
+	sw, sh := src.Rect.Dx(), src.Rect.Dy()
+	w, h := dst.Rect.Dx(), dst.Rect.Dy()
+	if sw == w && sh == h {
+		for y := range h {
+			copy(dst.Pix[y*dst.Stride:y*dst.Stride+4*w], src.Pix[src.PixOffset(src.Rect.Min.X, src.Rect.Min.Y+y):])
+		}
+		return
 	}
 	// Measured in units of 1/w of a source column (1/h of a row), an
 	// output column spans sw units and overlaps each source column by a
@@ -37,7 +52,6 @@ func Shrink(src *image.RGBA, w, h int) *image.RGBA {
 			cols[x] = append(cols[x], tap{i, min(hi, (i+1)*w) - max(lo, i*w)})
 		}
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	sum := make([]uint64, 4*w)
 	total := uint64(sw) * uint64(sh)
 	for y := range h {
@@ -63,7 +77,6 @@ func Shrink(src *image.RGBA, w, h int) *image.RGBA {
 			out[i] = uint8((v + total/2) / total)
 		}
 	}
-	return dst
 }
 
 // Orient returns src turned upright for the EXIF orientation o (1 to 8;
