@@ -82,6 +82,8 @@ Desktop builds need no cgo.
 | `videoframe` | gstreamer | Linux [8] | ✅ |
 | `videoframe` | mediacodec (Go demuxers) | every target | ✅ |
 
+`picture` animation playback has the same status per backend; WIC plays GIF only and AImageDecoder needs Android 12 ([pictures](docs/pictures.md#animations)).
+
 1. Hardware AV1 decode needs an AV1 engine (Apple M3, A17 Pro, AMD RX 6000, Intel Tiger Lake, NVIDIA RTX 30 or newer); elsewhere dav1d decodes.
 2. Profile 0 on macOS 11+ and iOS 26.2+.
 3. AMD VCN 4 encodes only sizes aligned to 64x16 and at least 128x128.

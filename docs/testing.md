@@ -37,6 +37,7 @@ Tests compare against ffmpeg and ffprobe and skip when those, the hardware or a 
 | --- | --- |
 | `FuzzGoH26x` | root (openh264, libde265) |
 | `FuzzDecode` | `internal/dav1d`, `picture` |
+| `FuzzAnimation` | `picture` |
 | `FuzzParseSequenceAndFrame` | `internal/av1` |
 | `FuzzDemuxer` | `mediaformat/webm` |
 | `FuzzJPEGOrientation` | `picture/internal/core` |

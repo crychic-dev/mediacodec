@@ -28,6 +28,10 @@
 //     BMP, and AVIF and HEIF through the packages image/avif and
 //     image/heif, which use the video decoders of package mediacodec.
 //
+// OpenAnimation plays an animated GIF, APNG or WebP picture one
+// composited frame at a time through the backends that animate it, in
+// the same order; Animators lists them.
+//
 // Decode and Encode report the backend that served the call. Decoders and
 // Encoders list the backends for a format in the order they are tried.
 // Set MEDIACODEC_IMAGE_BACKENDS to a comma-separated list of backend
