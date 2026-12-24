@@ -8,6 +8,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/aac"
+	"github.com/crychic-dev/mediacodec/mediaformat/flac"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )
@@ -16,7 +17,20 @@ import (
 // for its output to have converged (RFC 7845, section 4.6).
 const opusPreroll = 80 * time.Millisecond
 
-// AudioTrack is the decodable audio track of a file: AAC ("mp4a") or Opus.
+// mp3Preroll is the number of MP3 frames decoding starts before a seek
+// target: enough for the bit reservoir of the frames before it even at
+// the lowest bitrates.
+const mp3Preroll = 10
+
+// The objectTypeIndication values of MPEG-1 and MPEG-2 audio (ISO/IEC
+// 14496-1, table 5), which carry MP3 in an mp4a sample entry.
+const (
+	objectTypeMPEG1Audio = 0x6B
+	objectTypeMPEG2Audio = 0x69
+)
+
+// AudioTrack is the decodable audio track of a file: AAC ("mp4a"), Opus,
+// MP3 ("mp4a" with MPEG-1 or MPEG-2 audio, ".mp3") or FLAC ("fLaC").
 type AudioTrack struct {
 	Track
 	format mediaformat.AudioFormat
@@ -36,6 +50,12 @@ func (d *Demuxer) newAudioTrack(t *Track) *AudioTrack {
 			return nil
 		}
 		objectType, asc := aac.ParseESDescriptor(esds.payload[4:])
+		if objectType == objectTypeMPEG1Audio || objectType == objectTypeMPEG2Audio {
+			if !a.mp3Format(entry) {
+				return nil
+			}
+			break
+		}
 		if objectType != aac.ObjectTypeIndicationAudio || asc == nil {
 			return nil
 		}
@@ -74,6 +94,20 @@ func (d *Demuxer) newAudioTrack(t *Track) *AudioTrack {
 		if len(a.samples) > 0 {
 			f.FrameSamples = int(timescale.Rescale(int64(a.dur(0)), int64(t.TimeScale), opus.SampleRate))
 		}
+	case ".mp3":
+		if !a.mp3Format(entry) {
+			return nil
+		}
+	case "fLaC":
+		dfla := entry.child("dfLa")
+		if dfla == nil || len(dfla.payload) < 4 {
+			return nil
+		}
+		si, body, err := flac.ParseConfig(dfla.payload[4:])
+		if err != nil {
+			return nil
+		}
+		*f = si.Format(body)
 	default:
 		return nil
 	}
@@ -82,6 +116,19 @@ func (d *Demuxer) newAudioTrack(t *Track) *AudioTrack {
 		f.Delay = int(timescale.Rescale(t.editStart, int64(t.TimeScale), int64(f.SampleRate)))
 	}
 	return a
+}
+
+// mp3Format describes an MP3 track from its sample entry.
+func (a *AudioTrack) mp3Format(entry *sampleEntry) bool {
+	rate, channels := int(entry.sampleRate), int(entry.channels)
+	if rate <= 0 || rate > 48000 || channels < 1 || channels > 2 {
+		return false
+	}
+	a.format = mediaformat.AudioFormat{Codec: mediaformat.MP3, SampleRate: rate, Channels: channels, FrameSamples: 1152}
+	if rate < 32000 {
+		a.format.FrameSamples = 576
+	}
+	return true
 }
 
 // Format describes the stream: hand it to an audio decoder (audiocodec.NewDecoder takes it converted to audiocodec.Format).
@@ -150,11 +197,12 @@ func (s *AudioPacketSource) ReadPacket() (mediaformat.Packet, error) {
 }
 
 // SeekKeyframe implements mediaformat.PacketSeeker. Every audio packet
-// decodes on its own, but the first samples after a jump are not right
+// is a place to start, but the first samples after a jump are not right
 // until the decoder has run in: the reader is positioned that much before
-// t (one packet for AAC, 80 ms for Opus) and the presentation time of the
-// packet it stands at is returned. Flush the decoder, decode from there
-// and drop the samples before t.
+// t (one packet for AAC, 80 ms for Opus, ten frames for MP3, whose frames
+// take data from the ones before, none for FLAC) and the presentation
+// time of the packet it stands at is returned. Flush the decoder, decode
+// from there and drop the samples before t.
 func (s *AudioPacketSource) SeekKeyframe(t time.Duration) (time.Duration, error) {
 	a := s.a
 	if len(a.samples) == 0 {
@@ -175,8 +223,11 @@ func (s *AudioPacketSource) SeekKeyframe(t time.Duration) (time.Duration, error)
 		}
 	}
 	i := max(lo-1, 0)
-	if a.format.Codec == mediaformat.AAC && i > 0 {
-		i--
+	switch a.format.Codec {
+	case mediaformat.AAC:
+		i = max(i-1, 0)
+	case mediaformat.MP3:
+		i = max(i-mp3Preroll, 0)
 	}
 	s.next = i
 	return a.PresentationTime(a.samples[i].dts), nil

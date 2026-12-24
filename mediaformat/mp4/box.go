@@ -537,7 +537,7 @@ func parseStsd(stsd *box) (*sampleEntry, error) {
 		se.width, se.height = er.u16(), er.u16()
 		er.skip(50)
 		rest = er.b
-	case "mp4a", "Opus", "opus", "enca", "ac-3", "ec-3", "fLaC", "alac":
+	case "mp4a", "Opus", "opus", "enca", "ac-3", "ec-3", "fLaC", "alac", ".mp3":
 		version := er.u16()
 		er.skip(6) // revision, vendor
 		se.channels = er.u16()
