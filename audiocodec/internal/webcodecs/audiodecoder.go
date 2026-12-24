@@ -37,7 +37,7 @@ type audioDecoder struct {
 	sampleRate int
 	channels   int
 	frame      int
-	// counter gives the samples of each MP3, FLAC and Vorbis packet.
+	// counter gives the samples of each MP3 and FLAC packet.
 	counter *audioutil.SampleCounter
 
 	dec       js.Value
@@ -82,7 +82,7 @@ func newAudioDecoder(cfg codec.AudioDecoderConfig, cls js.Value, config map[stri
 		wake:        newWaiter(),
 		interleaved: true,
 	}
-	if c := cfg.Format.Codec; c == codec.MP3 || c == codec.FLAC || c == codec.Vorbis {
+	if c := cfg.Format.Codec; c == codec.MP3 || c == codec.FLAC {
 		d.counter, _ = audioutil.NewSampleCounter(cfg.Format)
 	}
 	// Callbacks never block and never let a JavaScript exception escape:
@@ -184,9 +184,6 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 			return fmt.Errorf("audiocodec: %w: %w", err, codec.ErrInvalidData)
 		}
 	case d.counter != nil:
-		if !d.started && d.position == 0 {
-			d.counter.Reset()
-		}
 		if samples, err = d.counter.Next(p.Data); err != nil {
 			return err
 		}
@@ -364,16 +361,10 @@ func (d *audioDecoder) emit() {
 	size := d.channels * d.cfg.SampleFormat.BytesPerSample()
 	for len(d.waiting) > 0 {
 		need := d.waiting[0].samples * size
-		if len(d.pcm) < need {
+		if need == 0 || len(d.pcm) < need {
 			break
 		}
-		// A packet of no samples (the first of a Vorbis stream) gets an
-		// empty frame.
-		var data []byte
-		if need > 0 {
-			data = append([]byte(nil), d.pcm[:need]...)
-		}
-		d.push(data)
+		d.push(append([]byte(nil), d.pcm[:need]...))
 		d.pcm = d.pcm[need:]
 	}
 	if len(d.pcm) == 0 {

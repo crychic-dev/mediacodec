@@ -134,23 +134,8 @@ func audioDecoderConfig(f codec.AudioFormat) (config map[string]any, sampleRate,
 			"numberOfChannels": si.Channels,
 			"description":      bufferOf(audioutil.FLACConfig(si)),
 		}, si.SampleRate, si.Channels, 0, nil
-	case codec.Vorbis:
-		headers, err := audioutil.SplitXiph(f.Config)
-		if err != nil {
-			return nil, 0, 0, 0, err
-		}
-		if len(headers) != 3 || len(headers[0]) < 30 {
-			return nil, 0, 0, 0, fmt.Errorf("audiocodec: Format.Config does not hold the three Vorbis headers: %w", codec.ErrInvalidData)
-		}
-		sampleRate, channels = int(binary.LittleEndian.Uint32(headers[0][12:])), int(headers[0][11])
-		return map[string]any{
-			"codec":            "vorbis",
-			"sampleRate":       sampleRate,
-			"numberOfChannels": channels,
-			"description":      bufferOf(f.Config),
-		}, sampleRate, channels, 0, nil
 	}
-	return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, "only aac, opus, mp3, flac and vorbis decoding are implemented")
+	return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, "only aac, opus, mp3 and flac decoding are implemented")
 }
 
 // opusFrameMicros is the packet length asked of an Opus encoder: 20 ms,
@@ -241,7 +226,6 @@ var probeAudioFormats = []codec.AudioFormat{
 	{Codec: codec.Opus, SampleRate: 48000, Channels: 2},
 	{Codec: codec.MP3, SampleRate: 44100, Channels: 2},
 	{Codec: codec.FLAC, Config: probeFLACConfig()},
-	{Codec: codec.Vorbis, Config: probeVorbisConfig()},
 }
 
 // probeFLACConfig is the configuration of a 44.1 kHz stereo 16-bit FLAC
@@ -254,21 +238,9 @@ func probeFLACConfig() []byte {
 	return append([]byte("fLaC\x80\x00\x00\x22"), body...)
 }
 
-// probeVorbisConfig is the configuration of a 48 kHz stereo Vorbis
-// stream: an identification header and empty comment and setup headers,
-// which is as much as a browser looks at before decoding.
-func probeVorbisConfig() []byte {
-	id := make([]byte, 30)
-	copy(id, "\x01vorbis")
-	id[11] = 2
-	binary.LittleEndian.PutUint32(id[12:], 48000)
-	id[28], id[29] = 0xB8, 1 // blocks of 256 and 2048 samples, framing bit
-	return append([]byte{2, 30, 7}, append(append(id, "\x03vorbis"...), "\x05vorbis"...)...)
-}
-
 // ProbeAudio implements codec.AudioBackend: AAC and Opus where the browser
-// reports a decoder or an encoder for 48 kHz stereo, and MP3, FLAC and
-// Vorbis where it reports a decoder.
+// reports a decoder or an encoder for 48 kHz stereo, and MP3 and FLAC
+// where it reports a decoder.
 func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 	dec, hasDec := class("AudioDecoder")
 	enc, hasEnc := class("AudioEncoder")
@@ -303,9 +275,14 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig) (codec.AudioDecoder, error) {
 	c := cfg.Format.Codec
 	switch c {
-	case codec.AAC, codec.Opus, codec.MP3, codec.FLAC, codec.Vorbis:
+	case codec.AAC, codec.Opus, codec.MP3, codec.FLAC:
+	case codec.Vorbis:
+		// Chrome's decoder drops samples at the start of a stream (1600 of
+		// a 44.1 kHz stereo file in the conformance test), which leaves
+		// no way to keep the timestamps; the Go decoder takes it.
+		return nil, unsupported(c, codec.Decode, "the browsers' decoders do not return every sample")
 	default:
-		return nil, unsupported(c, codec.Decode, "only aac, opus, mp3, flac and vorbis decoding are implemented")
+		return nil, unsupported(c, codec.Decode, "only aac, opus, mp3 and flac decoding are implemented")
 	}
 	if cfg.LossRecovery {
 		return nil, unsupported(c, codec.Decode, "loss recovery is not available")

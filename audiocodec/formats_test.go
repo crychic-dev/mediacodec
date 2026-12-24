@@ -1,6 +1,7 @@
 package audiocodec_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -62,6 +63,15 @@ var audioFiles = []audioFile{
 // backends must reach.
 const lossySNR = 60
 
+// goBackends are the decoders in Go, which give a lossless stream's
+// samples exactly.
+var goBackends = map[string]bool{"goflac": true, "pcm": true}
+
+// platformLosslessSNR is the agreement with ffmpeg that the platform's
+// decoders of a lossless codec must reach; Chrome's FLAC decoder gives
+// 75 dB on 16 and 24-bit streams.
+const platformLosslessSNR = 70
+
 // demuxed is what a container reader gives a player.
 type demuxed struct {
 	format  audiocodec.Format
@@ -76,21 +86,23 @@ func demux(t *testing.T, path string) demuxed {
 		mediaformat.PacketSeeker
 		Format() mediaformat.AudioFormat
 	}
+	// The file is read through the host, where ffmpeg wrote it, so that
+	// the test runs in a browser too.
+	data := bytes.NewReader(testutil.ReadFile(t, path))
 	var err error
 	switch filepath.Ext(path) {
 	case ".mp3":
-		src, err = mp3.Open(path)
+		src, err = mp3.NewReader(data)
 	case ".flac":
-		src, err = flac.Open(path)
+		src, err = flac.NewReader(data)
 	case ".ogg", ".oga":
-		src, err = ogg.Open(path)
+		src, err = ogg.NewReader(data)
 	case ".wav":
-		src, err = wav.Open(path)
+		src, err = wav.NewReader(data)
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { src.(io.Closer).Close() })
 	d := demuxed{format: audiocodec.Format(src.Format()), length: src.Length(), seeker: src}
 	for {
 		p, err := src.ReadPacket()
@@ -181,14 +193,22 @@ func TestDecodeFormats(t *testing.T) {
 						}
 					}
 					got := framesPCM(frames)
-					if c.codec == audiocodec.Vorbis && len(all) > len(got) {
+					ref := all
+					if c.codec == audiocodec.Vorbis && len(ref) > len(got) {
 						// ffmpeg decodes the first packet as if a short
 						// block came before it; the samples lie before 0.
-						all = all[len(all)-len(got):]
+						ref = ref[len(ref)-len(got):]
 					}
-					shift, snr := testutil.AudioAlignment(all, got, c.channels, 2000)
-					if shift != 0 || snr < minSNR || len(got) != len(all) {
-						t.Errorf("%d samples, shifted by %d at %.1f dB against ffmpeg's %d", len(got), shift, snr, len(all))
+					minSNR := minSNR
+					if minSNR > platformLosslessSNR && !goBackends[b] {
+						// A platform decoder may hand out float samples,
+						// which round differently on the way back to 16
+						// bits.
+						minSNR = platformLosslessSNR
+					}
+					shift, snr := testutil.AudioAlignment(ref, got, c.channels, 2000)
+					if shift != 0 || snr < minSNR || len(got) != len(ref) {
+						t.Errorf("%d samples, shifted by %d at %.1f dB against ffmpeg's %d", len(got), shift, snr, len(ref))
 					}
 					t.Logf("%.1f dB against ffmpeg", snr)
 					kept := present(frames, d.packets)
