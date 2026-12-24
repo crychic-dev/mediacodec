@@ -3,6 +3,7 @@ package containertest_test
 import (
 	"math"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -156,6 +157,9 @@ func TestAVFileClose(t *testing.T) {
 // TestCreateAVFileRejects checks that a format the muxer cannot write is
 // refused up front.
 func TestCreateAVFileRejects(t *testing.T) {
+	if runtime.GOOS == "js" {
+		t.Skip("CreateAVFile creates the file before it checks the formats, and js has no file system")
+	}
 	dir := t.TempDir()
 	if _, err := mp4.CreateAVFile(filepath.Join(dir, "a.mp4"), mediaformat.AV1, 90000, mediaformat.AudioFormat{Codec: mediaformat.AAC, SampleRate: 48000, Channels: 2}, 48000); err == nil {
 		t.Error("AV1 video accepted")

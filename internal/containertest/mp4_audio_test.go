@@ -64,10 +64,7 @@ func TestAudioPacketSourceSeek(t *testing.T) {
 			}
 			pcm := testutil.AudioSignal(sampleRate, channels, sampleRate*3)
 			path := testutil.EncodeAudio(t, pcm, sampleRate, channels, "in.mp4", c.args...)
-			d, err := mp4.Open(path)
-			if err != nil {
-				t.Fatal(err)
-			}
+			d := openMP4(t, path)
 			defer d.Close()
 			a := d.Audio()
 			dec := audioDecoderOrSkip(t, a.Format())
@@ -117,6 +114,7 @@ func TestAudioPacketSourceSeek(t *testing.T) {
 // whose timestamps share a clock but not a start: the track that starts
 // later must start later in the file too, by the same amount.
 func TestMuxAudioWithVideo(t *testing.T) {
+	mediatest.RequireFFmpeg(t)
 	const sampleRate, channels = 48000, 2
 	dir := t.TempDir()
 	srcPath := mediatest.GenerateMP4(t, dir, mediatest.MP4Options{Codec: mediaformat.H264, Width: 160, Height: 120, Frames: 60, BFrames: 2, GOP: 15})
