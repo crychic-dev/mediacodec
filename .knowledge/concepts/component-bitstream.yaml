@@ -153,7 +153,7 @@ verification:
     - path: internal/av1/oracle_test.go
       input_hash: a0e5afe942d6e7d6a63e124ffd3ac969ba5fd5342ff396cc68a867f92af68354
     - path: internal/testutil/av1.go
-      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
+      input_hash: d1630980ffcb1244284f70b497632ca7a1b346a106ed7e0dbdcbe3c9f336e3f5
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
   av1mac-av1-parser-unit-test:
@@ -293,7 +293,7 @@ verification:
     - path: internal/hevc/ptl.go
       input_hash: 0bf322a78b84d57e148379e01ef1073b3460f60880e0613b4b8ef76b4c7b738f
     - path: internal/hevc/scaling.go
-      input_hash: 7abf7dc550be4d8e218c88d3e17960df717ec46fe4c95dfe6e9b9824ecef7f2b
+      input_hash: 30533660a4a8bad7bde61f82d95bee65c8c8b75ce8950d0dd7da87e95ee2c721
     - path: internal/hevc/rps.go
       input_hash: c6b5166997d284f3e385ec37eefd1d59320dc497e23516870569ae512b066807
     - path: internal/hevc/sps.go
@@ -384,7 +384,7 @@ verification:
     - path: internal/av1/oracle_test.go
       input_hash: a0e5afe942d6e7d6a63e124ffd3ac969ba5fd5342ff396cc68a867f92af68354
     - path: internal/testutil/av1.go
-      input_hash: 07e4389a5fa51fd557b1c4d4b9ff000790ece4c9ea753aff87d99883521f63c7
+      input_hash: d1630980ffcb1244284f70b497632ca7a1b346a106ed7e0dbdcbe3c9f336e3f5
     - path: internal/testutil/h264.go
       input_hash: 621483401e4b7996ceef3fdefad25a3ae1284ca97c595bfdddd7a1f5599c8cd6
     - path: internal/vaapi/testdata/fakedriver/Dockerfile
