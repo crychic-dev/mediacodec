@@ -123,7 +123,8 @@ func (d *decoder) sendHEVC(p codec.Packet, nals [][]byte) error {
 		return err
 	}
 	maxRefs := max(sps.MaxDecPicBuffering()-1, 1)
-	if d.seq == nil || d.seq.width != sps.Width || d.seq.height != sps.Height || d.seq.maxRefs < maxRefs || !isHEVCProfile(d.seq.profile) {
+	if d.seq == nil || d.seq.width != sps.Width || d.seq.height != sps.Height || d.seq.maxRefs < maxRefs || !isHEVCProfile(d.seq.profile) ||
+		d.seq.lent < d.lentSurfaces(sps.MaxReorderFrames()) {
 		if !irap {
 			// A new sequence must start at an IRAP picture.
 			d.waitKeyframe = true
@@ -135,7 +136,7 @@ func (d *decoder) sendHEVC(p codec.Packet, nals [][]byte) error {
 			return codec.ErrAgain
 		}
 		st.dpb.Reset()
-		if err := d.setupSequence(hevcProfiles, sps.Width, sps.Height, maxRefs,
+		if err := d.setupSequence(hevcProfiles, sps.Width, sps.Height, maxRefs, sps.MaxReorderFrames(),
 			fmt.Sprintf("general_profile_idc %d", sps.PTL.ProfileIDC)); err != nil {
 			return err
 		}

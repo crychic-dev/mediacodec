@@ -80,6 +80,10 @@ const (
 	SurfaceAttribMaxWidth    int32 = 3
 	SurfaceAttribMinHeight   int32 = 4
 	SurfaceAttribMaxHeight   int32 = 5
+	SurfaceAttribMemoryType  int32 = 6
+	// SurfaceAttribExternalBufferDescriptor points to the
+	// DRMPRIMESurfaceDescriptor of a surface made of DMA-BUFs.
+	SurfaceAttribExternalBufferDescriptor int32 = 7
 	// SurfaceAttribAlignmentSize holds log2 of the width alignment in bits
 	// 0-3 and log2 of the height alignment in bits 4-7.
 	SurfaceAttribAlignmentSize int32 = 10
@@ -88,6 +92,7 @@ const (
 // VAGenericValueType values and surface attribute flags.
 const (
 	GenericValueTypeInteger int32  = 1
+	GenericValueTypePointer int32  = 3
 	SurfaceAttribGettable   uint32 = 0x1
 	SurfaceAttribSettable   uint32 = 0x2
 )
@@ -177,6 +182,41 @@ type Image struct {
 	EntryBytes        int32
 	ComponentOrder    [4]int8
 	_                 [4]uint32
+}
+
+// vaExportSurfaceHandle memory type and flags.
+const (
+	SurfaceAttribMemTypeDRMPrime2 uint32 = 0x40000000
+	ExportSurfaceReadOnly         uint32 = 0x0001
+	ExportSurfaceSeparateLayers   uint32 = 0x0004
+)
+
+// DRMPRIMESurfaceDescriptor mirrors VADRMPRIMESurfaceDescriptor.
+type DRMPRIMESurfaceDescriptor struct {
+	Fourcc     uint32
+	Width      uint32
+	Height     uint32
+	NumObjects uint32
+	Objects    [4]DRMPRIMEObject
+	NumLayers  uint32
+	Layers     [4]DRMPRIMELayer
+}
+
+// DRMPRIMEObject is one DMA-BUF of a DRMPRIMESurfaceDescriptor.
+type DRMPRIMEObject struct {
+	FD       int32
+	Size     uint32
+	Modifier uint64
+}
+
+// DRMPRIMELayer is one layer (one DRM format) of a
+// DRMPRIMESurfaceDescriptor.
+type DRMPRIMELayer struct {
+	DRMFormat   uint32
+	NumPlanes   uint32
+	ObjectIndex [4]uint32
+	Offset      [4]uint32
+	Pitch       [4]uint32
 }
 
 // PictureH264 mirrors VAPictureH264.

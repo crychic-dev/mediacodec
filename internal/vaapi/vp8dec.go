@@ -61,7 +61,7 @@ func (st *vp8Decoder) picture(f *vpx.VP8Frame, w, h int) sys.PictureParameterBuf
 }
 
 func (d *decoder) sendVP8(packet codec.Packet) error {
-	if len(d.frames) >= outputSlack {
+	if d.outputFull() {
 		return codec.ErrAgain
 	}
 	st := d.vp8
@@ -78,7 +78,7 @@ func (d *decoder) sendVP8(packet codec.Packet) error {
 			return unsupported(codec.VP8, "picture exceeds 8192 pixels per dimension")
 		}
 		st.last, st.golden, st.alt = nil, nil, nil
-		if err := d.setupSequence(decodeProfiles(codec.VP8), f.Width, f.Height, 3, "VP8"); err != nil {
+		if err := d.setupSequence(decodeProfiles(codec.VP8), f.Width, f.Height, 3, 0, "VP8"); err != nil {
 			return err
 		}
 	}

@@ -17,6 +17,7 @@ func TestStructLayouts(t *testing.T) {
 	var sa SurfaceAttrib
 	var imf ImageFormat
 	var im Image
+	var prime DRMPRIMESurfaceDescriptor
 
 	checks := []struct {
 		name string
@@ -100,6 +101,17 @@ func TestStructLayouts(t *testing.T) {
 		{"VAImage.num_palette_entries", unsafe.Offsetof(im.NumPaletteEntries), 92},
 		{"VAImage.entry_bytes", unsafe.Offsetof(im.EntryBytes), 96},
 		{"VAImage.component_order", unsafe.Offsetof(im.ComponentOrder), 100},
+
+		{"sizeof VADRMPRIMESurfaceDescriptor", unsafe.Sizeof(prime), 312},
+		{"VADRMPRIMESurfaceDescriptor.objects", unsafe.Offsetof(prime.Objects), 16},
+		{"objects[0].size", unsafe.Offsetof(prime.Objects[0].Size), 4},
+		{"objects[0].drm_format_modifier", unsafe.Offsetof(prime.Objects[0].Modifier), 8},
+		{"VADRMPRIMESurfaceDescriptor.num_layers", unsafe.Offsetof(prime.NumLayers), 80},
+		{"VADRMPRIMESurfaceDescriptor.layers", unsafe.Offsetof(prime.Layers), 84},
+		{"sizeof layers[0]", unsafe.Sizeof(prime.Layers[0]), 56},
+		{"layers[0].object_index", unsafe.Offsetof(prime.Layers[0].ObjectIndex), 8},
+		{"layers[0].offset", unsafe.Offsetof(prime.Layers[0].Offset), 24},
+		{"layers[0].pitch", unsafe.Offsetof(prime.Layers[0].Pitch), 40},
 	}
 	for _, c := range checks {
 		if c.got != c.want {

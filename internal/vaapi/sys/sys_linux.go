@@ -57,6 +57,8 @@ var (
 
 	// SyncBuffer is nil on libva builds older than 2.9.
 	SyncBuffer func(dpy uintptr, buf uint32, timeoutNS uint64) int32
+	// ExportSurfaceHandle is nil on libva builds older than 2.1.
+	ExportSurfaceHandle func(dpy uintptr, surface uint32, memType, flags uint32, descriptor *DRMPRIMESurfaceDescriptor) int32
 )
 
 var (
@@ -152,6 +154,7 @@ func load() error {
 	va.fn(&PutImage, "vaPutImage")
 	va.fn(&DestroyImage, "vaDestroyImage")
 	va.optional(&SyncBuffer, "vaSyncBuffer")
+	va.optional(&ExportSurfaceHandle, "vaExportSurfaceHandle")
 
 	var missing []string
 	for _, b := range []*binder{va, drm} {

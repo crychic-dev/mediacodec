@@ -85,7 +85,7 @@ func av1InOperatingPoint(seq *av1.SequenceHeader, o *av1.OBU) bool {
 // sendAV1 decodes the temporal unit in p. The caller holds d.mu.
 func (d *decoder) sendAV1(p codec.Packet) error {
 	st := d.av1
-	if len(d.frames) >= outputSlack {
+	if d.outputFull() {
 		return codec.ErrAgain
 	}
 	tu, err := av1.ParseTemporalUnit(p.Data, st.state.Seq)
@@ -207,7 +207,7 @@ func (d *decoder) beginAV1Picture(h *av1.Header) (*av1Picture, error) {
 			return nil, nil
 		}
 		st.slots = [av1.NumRefFrames]av1Slot{}
-		if err := d.setupSequence(av1Profiles, seq.MaxFrameWidth, seq.MaxFrameHeight, av1SurfaceCount(seq),
+		if err := d.setupSequence(av1Profiles, seq.MaxFrameWidth, seq.MaxFrameHeight, av1SurfaceCount(seq), 0,
 			fmt.Sprintf("seq_profile %d", seq.Profile)); err != nil {
 			return nil, err
 		}
@@ -334,7 +334,7 @@ func (st *av1Decoder) markSurfaces(seq *sequence) {
 	}
 }
 
-// outputAV1 copies the shown picture of a slot to CPU memory at once: the
+// outputAV1 copies or exports the shown picture of a slot at once: the
 // surface stays with the reference slots and may be shown again, so it
 // cannot wait for Receive the way H.264 and HEVC pictures do.
 func (d *decoder) outputAV1(slot av1Slot, pts int64) error {
@@ -346,7 +346,7 @@ func (d *decoder) outputSurface(s *surface, width, height int, pts int64) error 
 	s.order = codec.Order{}
 	s.cropX, s.cropY, s.width, s.height = 0, 0, width, height
 	s.codedW, s.codedH = d.seq.width, d.seq.height
-	f, err := d.copySurface(s)
+	f, err := d.outputFrame(s)
 	if err != nil {
 		return err
 	}

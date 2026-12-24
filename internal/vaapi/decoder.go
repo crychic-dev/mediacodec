@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
@@ -29,6 +30,9 @@ type surface struct {
 	inDPB         bool
 	pendingOutput bool
 	dummy         bool // shared stand-in for non-existing (frame_num gap) frames
+	// exported counts the Native frames of the surface not yet released;
+	// Frame.Release, on any goroutine, decrements it.
+	exported atomic.Int32
 
 	pts            int64
 	order          codec.Order
@@ -49,6 +53,7 @@ type sequence struct {
 	width    int // coded size
 	height   int
 	maxRefs  int
+	lent     int // lentSurfaces of the sequence
 	surfaces []*surface
 	dummy    *surface
 	ids      []uint32
@@ -71,6 +76,10 @@ type decoder struct {
 	flushed      bool
 	closed       bool
 	deriveWorks  int // 0 unknown, 1 vaDeriveImage returns NV12, -1 use vaGetImage
+	// native is set when frames are exported DMA-BUFs (codec.NativeDMABuf);
+	// lent counts those the caller has not released.
+	native bool
+	lent   atomic.Int32
 
 	pending []*surface // decoded pictures in decode order
 
@@ -131,7 +140,7 @@ func (d *decoder) freeSurface() *surface {
 		return nil
 	}
 	for _, s := range d.seq.surfaces {
-		if !s.inDPB && !s.pendingOutput {
+		if !s.inDPB && !s.pendingOutput && s.exported.Load() == 0 {
 			return s
 		}
 	}
@@ -231,7 +240,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if err := checkStream(sps, pps, sh); err != nil {
 		return err
 	}
-	if d.seq == nil || d.seq.needsReset(sps) {
+	if d.seq == nil || d.seq.needsReset(sps) || d.seq.lent < d.lentSurfaces(sps.MaxReorderFrames()) {
 		if !sh.IDR {
 			// A new sequence must start at an IDR picture.
 			d.waitKeyframe = true
@@ -244,7 +253,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		}
 		d.dpb.Reset()
 		candidates := append([]int32{profileFor(sps, -1)}, h264Profiles...)
-		if err := d.setupSequence(candidates, sps.CodedWidth(), sps.CodedHeight(), refCount(sps),
+		if err := d.setupSequence(candidates, sps.CodedWidth(), sps.CodedHeight(), refCount(sps), sps.MaxReorderFrames(),
 			fmt.Sprintf("profile_idc %d", sps.ProfileIDC)); err != nil {
 			return err
 		}
@@ -339,8 +348,9 @@ func profileFor(sps *h264.SPS, current int32) int32 {
 // setupSequence creates the VA configuration, the surface pool and the
 // context for a coded size. candidates lists the VA profiles that can decode
 // the stream in order of preference; maxRefs is the number of reference
-// pictures the stream keeps besides the one being decoded.
-func (d *decoder) setupSequence(candidates []int32, width, height, maxRefs int, stream string) error {
+// pictures the stream keeps besides the one being decoded, and reorder the
+// number of pictures the reorder layer may hold (see lentSurfaces).
+func (d *decoder) setupSequence(candidates []int32, width, height, maxRefs, reorder int, stream string) error {
 	d.teardownSequence()
 
 	var profile int32 = -1
@@ -360,7 +370,7 @@ func (d *decoder) setupSequence(candidates []int32, width, height, maxRefs int, 
 	if attr.Value == sys.AttribNotSupported || attr.Value&sys.RTFormatYUV420 == 0 {
 		return unsupported(d.cfg.Codec, "the VA-API driver does not decode to 4:2:0 8-bit surfaces")
 	}
-	seq := &sequence{profile: profile, width: width, height: height, maxRefs: maxRefs}
+	seq := &sequence{profile: profile, width: width, height: height, maxRefs: maxRefs, lent: d.lentSurfaces(reorder)}
 	attr.Value = sys.RTFormatYUV420
 	if st := sys.CreateConfig(d.dpy.dpy, profile, sys.EntrypointVLD, &attr, 1, &seq.config); st != sys.StatusSuccess {
 		if st == sys.StatusErrorUnsupportedProfile || st == sys.StatusErrorUnsupportedEntrypoint || st == sys.StatusErrorUnsupportedRTFormat {
@@ -368,7 +378,7 @@ func (d *decoder) setupSequence(candidates []int32, width, height, maxRefs int, 
 		}
 		return vaError("vaCreateConfig", st)
 	}
-	n := seq.maxRefs + 1 + outputSlack + 1 // + dummy surface for gap frames
+	n := seq.maxRefs + 1 + outputSlack + seq.lent + 1 // + dummy surface for gap frames
 	seq.ids = make([]uint32, n)
 	pixfmt := sys.IntegerAttrib(sys.SurfaceAttribPixelFormat, int32(sys.FourccNV12))
 	if st := sys.CreateSurfaces(d.dpy.dpy, sys.RTFormatYUV420, uint32(seq.width), uint32(seq.height), &seq.ids[0], uint32(n), &pixfmt, 1); st != sys.StatusSuccess {
@@ -508,7 +518,7 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 	s := d.pending[0]
 	copy(d.pending, d.pending[1:])
 	d.pending = d.pending[:len(d.pending)-1]
-	frame, err := d.copySurface(s)
+	frame, err := d.outputFrame(s)
 	s.pendingOutput = false
 	return frame, err
 }
@@ -648,6 +658,9 @@ func (d *decoder) Close() error {
 	d.dpb.Reset()
 	if d.hevc != nil {
 		d.hevc.dpb.Reset()
+	}
+	for _, f := range d.frames {
+		f.Release()
 	}
 	d.frames = nil
 	d.pending = nil

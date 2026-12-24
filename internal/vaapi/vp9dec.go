@@ -287,7 +287,7 @@ func (st *vp9State) readSegments(r *vp9Reader, pic *vp9Picture) {
 }
 
 func (d *decoder) sendVP9(p codec.Packet) error {
-	if len(d.frames) >= outputSlack {
+	if d.outputFull() {
 		return codec.ErrAgain
 	}
 	err := vpx.DecodeFrames(codec.VP9, p.Data, &d.waitKeyframe, func(data []byte) error { return d.decodeVP9(data, p.PTS) })
@@ -320,7 +320,7 @@ func (d *decoder) decodeVP9(data []byte, pts int64) error {
 	w, height := int(pic.param.Width), int(pic.param.Height)
 	if h.Keyframe && (d.seq == nil || d.seq.width != w || d.seq.height != height) {
 		st.slots = [8]*surface{}
-		if err := d.setupSequence(decodeProfiles(codec.VP9), w, height, 8, "VP9 profile 0"); err != nil {
+		if err := d.setupSequence(decodeProfiles(codec.VP9), w, height, 8, 0, "VP9 profile 0"); err != nil {
 			return err
 		}
 	}

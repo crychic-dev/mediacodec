@@ -23,7 +23,11 @@ func (Backend) Name() string { return Name }
 
 // Backend implements codec.Decoder.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: true, Device: d.dpy.describe()}
+	info := codec.BackendInfo{Name: Name, Hardware: true, Device: d.dpy.describe()}
+	if d.native {
+		info.Native = codec.NativeDMABuf
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.
@@ -119,9 +123,6 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 	if candidates == nil {
 		return nil, unsupported(cfg.Codec, "only h264, hevc, vp8, vp9 and av1 decoding are implemented on the vaapi backend")
 	}
-	if cfg.OutputFormat != codec.NV12 {
-		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the vaapi backend yet; use NV12")
-	}
 	d, err := openDisplay()
 	if err != nil {
 		if errors.Is(err, sys.ErrNotAvailable) || errors.Is(err, errNoDevice) {
@@ -141,7 +142,14 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		d.close()
 		return nil, unsupported(cfg.Codec, "the VA-API driver ("+vendor+") offers no "+cfg.Codec+" decode entrypoint")
 	}
-	return newDecoder(cfg, d), nil
+	native := cfg.AcceptsNative(codec.NativeDMABuf) && d.canExport()
+	if !native && cfg.OutputFormat != codec.NV12 {
+		d.close()
+		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the vaapi backend yet; use NV12")
+	}
+	dec := newDecoder(cfg, d)
+	dec.native = native
+	return dec, nil
 }
 
 func unsupportedEncode(c codec.Codec, reason string) error {

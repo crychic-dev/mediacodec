@@ -33,18 +33,26 @@
  *   FAKE_VA_HEVC_ATTRS  0: do not report HEVC features and block sizes (1)
  *   FAKE_VA_DERIVE      0: vaDeriveImage fails, forcing vaGetImage/vaPutImage (1)
  *
+ * Surfaces live in memfds, so that vaExportSurfaceHandle hands out their
+ * memory as a linear DRM PRIME surface the tests can map and read.
+ *
  * Build: gcc -shared -fPIC -o fake_drv_video.so fake_drv_video.c
  * Use:   LIBVA_DRIVERS_PATH=<dir> LIBVA_DRIVER_NAME=fake
  */
+#define _GNU_SOURCE
 #include <stdarg.h>
+#include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include <va/va.h>
 #include <va/va_backend.h>
+#include <va/va_drmcommon.h>
 #include <va/va_enc_hevc.h>
 
 #define MAX_CONFIGS 16
@@ -61,6 +69,12 @@
 #define IMAGE_BASE 0x10000000u
 
 #define NO_POC 0x7fffffff
+
+/* drm_fourcc.h, which libva's headers do not pull in. */
+#define FAKE_DRM_FORMAT_R8 0x20203852
+#define FAKE_DRM_FORMAT_GR88 0x38385247
+#define FAKE_DRM_FORMAT_NV12 0x3231564e
+#define FAKE_DRM_FORMAT_MOD_LINEAR 0
 
 /* The backend marks frames inferred for a frame_num gap with this bit; libva
  * does not define it and drivers ignore it. */
@@ -80,6 +94,8 @@ struct surface {
     int width, height; /* requested size */
     int pitch, rows;   /* allocated layout */
     uint8_t *data;     /* Y plane, then CbCr at pitch * rows */
+    int fd;            /* memfd that holds data */
+    size_t size;
     int poc;           /* picture decoded or reconstructed into it */
     int grainy;        /* AV1: the picture has film grain, so it is no reference */
     int uploaded;      /* written through an image since the last encode */
@@ -419,10 +435,14 @@ static VAStatus fake_CreateSurfaces2(VADriverContextP ctx, unsigned int format, 
          * drivers have. */
         surfaces[i].pitch = ((width + 63) & ~63) + 32;
         surfaces[i].rows = ((height + 15) & ~15) + 8;
-        surfaces[i].data = malloc((size_t)surfaces[i].pitch * surfaces[i].rows * 3 / 2);
-        if (!surfaces[i].data)
+        surfaces[i].size = (size_t)surfaces[i].pitch * surfaces[i].rows * 3 / 2;
+        surfaces[i].fd = memfd_create("fake-va-surface", MFD_CLOEXEC);
+        if (surfaces[i].fd < 0 || ftruncate(surfaces[i].fd, (off_t)surfaces[i].size) != 0)
+            return fail("memfd for a surface: %m");
+        surfaces[i].data = mmap(NULL, surfaces[i].size, PROT_READ | PROT_WRITE, MAP_SHARED, surfaces[i].fd, 0);
+        if (surfaces[i].data == MAP_FAILED)
             return VA_STATUS_ERROR_ALLOCATION_FAILED;
-        memset(surfaces[i].data, 0x55, (size_t)surfaces[i].pitch * surfaces[i].rows * 3 / 2);
+        memset(surfaces[i].data, 0x55, surfaces[i].size);
         surfaces[i].poc = NO_POC;
         ids[n] = SURFACE_BASE + i;
     }
@@ -442,7 +462,8 @@ static VAStatus fake_DestroySurfaces(VADriverContextP ctx, VASurfaceID *ids, int
         struct surface *s = get_surface(ids[i]);
         if (!s)
             return fail("vaDestroySurfaces: surface %#x does not exist", ids[i]);
-        free(s->data);
+        munmap(s->data, s->size);
+        close(s->fd);
         s->used = 0;
     }
     return VA_STATUS_SUCCESS;
@@ -1539,6 +1560,47 @@ static VAStatus fake_SyncSurface(VADriverContextP ctx, VASurfaceID id)
     return get_surface(id) ? VA_STATUS_SUCCESS : VA_STATUS_ERROR_INVALID_SURFACE;
 }
 
+/* fake_ExportSurfaceHandle exports a surface as one linear DMA-BUF (a dup
+ * of its memfd), in one layer per plane or one NV12 layer. */
+static VAStatus fake_ExportSurfaceHandle(VADriverContextP ctx, VASurfaceID id, uint32_t mem_type, uint32_t flags,
+                                         void *descriptor)
+{
+    struct surface *s = get_surface(id);
+    VADRMPRIMESurfaceDescriptor *d = descriptor;
+    uint32_t chroma_offset;
+
+    if (!s)
+        return VA_STATUS_ERROR_INVALID_SURFACE;
+    if (mem_type != VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_2)
+        return VA_STATUS_ERROR_UNSUPPORTED_MEMORY_TYPE;
+    memset(d, 0, sizeof *d);
+    d->fourcc = VA_FOURCC_NV12;
+    d->width = s->width;
+    d->height = s->height;
+    d->num_objects = 1;
+    d->objects[0].fd = fcntl(s->fd, F_DUPFD_CLOEXEC, 0);
+    if (d->objects[0].fd < 0)
+        return fail("vaExportSurfaceHandle: dup: %m");
+    d->objects[0].size = s->size;
+    d->objects[0].drm_format_modifier = FAKE_DRM_FORMAT_MOD_LINEAR;
+    chroma_offset = (uint32_t)(chroma(s) - s->data);
+    if (flags & VA_EXPORT_SURFACE_SEPARATE_LAYERS) {
+        d->num_layers = 2;
+        d->layers[0].drm_format = FAKE_DRM_FORMAT_R8;
+        d->layers[1].drm_format = FAKE_DRM_FORMAT_GR88;
+        d->layers[0].num_planes = d->layers[1].num_planes = 1;
+        d->layers[0].pitch[0] = d->layers[1].pitch[0] = s->pitch;
+        d->layers[1].offset[0] = chroma_offset;
+    } else {
+        d->num_layers = 1;
+        d->layers[0].drm_format = FAKE_DRM_FORMAT_NV12;
+        d->layers[0].num_planes = 2;
+        d->layers[0].pitch[0] = d->layers[0].pitch[1] = s->pitch;
+        d->layers[0].offset[1] = chroma_offset;
+    }
+    return VA_STATUS_SUCCESS;
+}
+
 static VAStatus fake_QuerySurfaceStatus(VADriverContextP ctx, VASurfaceID id, VASurfaceStatus *status)
 {
     *status = VASurfaceReady;
@@ -1725,6 +1787,7 @@ VAStatus INIT_NAME(VA_MAJOR_VERSION, VA_MINOR_VERSION)(VADriverContextP ctx)
     v->vaEndPicture = fake_EndPicture;
     v->vaSyncSurface = fake_SyncSurface;
     v->vaQuerySurfaceStatus = fake_QuerySurfaceStatus;
+    v->vaExportSurfaceHandle = fake_ExportSurfaceHandle;
     v->vaQueryImageFormats = fake_QueryImageFormats;
     v->vaCreateImage = fake_CreateImage;
     v->vaDeriveImage = fake_DeriveImage;
