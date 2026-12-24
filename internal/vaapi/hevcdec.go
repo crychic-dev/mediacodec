@@ -78,6 +78,14 @@ func (d *decoder) sendHEVC(p codec.Packet, nals [][]byte) error {
 	if len(slices) == 0 {
 		return nil
 	}
+	if d.waitKeyframe && !hevc.IsIRAP(hevc.Type(slices[0])) {
+		// Skip non-IRAP pictures before parsing slice headers: after Flush,
+		// st.ps may still hold parameter sets from a prior sequence.
+		if endOfSequence {
+			st.dpb.EndOfSequence()
+		}
+		return nil
+	}
 
 	// Parse every slice segment header up front: it validates the access
 	// unit before any state changes.
@@ -111,9 +119,6 @@ func (d *decoder) sendHEVC(p codec.Packet, nals [][]byte) error {
 	st.headers = headers
 	sh := headers[0]
 	irap := hevc.IsIRAP(sh.NALType)
-	if d.waitKeyframe && !irap {
-		return nil
-	}
 	if err := checkHEVCStream(sps, pps); err != nil {
 		return err
 	}

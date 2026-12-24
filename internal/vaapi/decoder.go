@@ -189,6 +189,13 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if len(slices) == 0 {
 		return nil
 	}
+	if d.waitKeyframe {
+		// Skip non-IDR pictures before parsing slice headers: after Flush,
+		// d.ps may still hold parameter sets from a prior sequence.
+		if _, typ, _ := h264.NALHeader(slices[0]); typ != h264.NALSliceIDR {
+			return nil
+		}
+	}
 
 	// Parse every slice header up front: it validates the access unit
 	// before any state changes, and redundant coded pictures (optional
@@ -221,11 +228,6 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 		return nil
 	}
 	sh := headers[0]
-	if d.waitKeyframe {
-		if !sh.IDR {
-			return nil
-		}
-	}
 	if err := checkStream(sps, pps, sh); err != nil {
 		return err
 	}
