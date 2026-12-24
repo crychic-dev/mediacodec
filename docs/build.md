@@ -41,7 +41,12 @@ Run `go vet -asmdecl=false ./...`. The asmdecl check does not know goasm's calli
 | musl (in the generated decoders) | MIT | `internal/dav1d/COPYRIGHT.musl` |
 | goasm host runtime | MIT | `internal/goasm/LICENSE` |
 | govpx, gopus | BSD-3-Clause | Go modules |
+| go-mp3 v0.3.4 (copied, changed) | Apache-2.0 | `audiocodec/internal/gomp3/internal/LICENSE` |
+| jfreymuth/vorbis v1.0.2 (copied, changed) | MIT | `audiocodec/internal/govorbis/internal/vorbis/LICENSE` |
+| mewkiz/flac, mewkiz/pkg, mewpkg/term | Unlicense | Go modules |
+| icza/bitio (in mewkiz/flac) | Apache-2.0 | Go module |
 
 - The software H.264 and HEVC decoders are built from source and carry no patent licence.
 - The library contains no AAC code; AAC runs on OS codecs or installed libraries.
+- The MP3, FLAC and Vorbis decoders are compiled in.
 - Attribution: [NOTICE](../NOTICE).

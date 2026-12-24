@@ -11,8 +11,8 @@ Desktop builds need no cgo.
 | Package | Job | Docs |
 | --- | --- | --- |
 | `mediacodec` | H.264, HEVC, AV1, VP8, VP9 decode and encode | [video](docs/video.md), [selection](docs/selection.md) |
-| `audiocodec` | AAC and Opus decode and encode | [audio](docs/audio.md) |
-| `mediaformat/...` | MP4, WebM/Matroska, Ogg Opus, ADTS, IVF, Annex-B | [containers](docs/containers.md) |
+| `audiocodec` | AAC and Opus decode and encode; MP3, FLAC, Vorbis, PCM decode | [audio](docs/audio.md) |
+| `mediaformat/...` | MP4, WebM/Matroska, Ogg, MP3, FLAC, WAV, ADTS, IVF, Annex-B | [containers](docs/containers.md) |
 | `picture`, `image/avif`, `image/heif` | Still pictures, AVIF, HEIC | [pictures](docs/pictures.md) |
 | `videoframe` | One still frame of a video file | [frames](docs/frames.md) |
 
@@ -60,15 +60,19 @@ Desktop builds need no cgo.
 
 ### Audio
 
-| Backend | Platform | AAC dec | AAC enc | Opus dec | Opus enc |
-| --- | --- | :-: | :-: | :-: | :-: |
-| AudioToolbox | macOS, iOS | ✅ | ✅ | ✅ | ✅ |
-| MediaCodec | Android 9+ | ✅ | ✅ | ✅ | ✅ |
-| libavcodec, fdk-aac, libopus | Linux [8] | ✅ | ✅ | ✅ | ✅ |
-| Media Foundation | Windows | ✅ | ✅ | ⚠️ [9] | — |
-| WebCodecs | Chrome, Safari | ✅ | ✅ | ✅ | ✅ |
-| WebCodecs | Firefox | ✅ | — | ✅ | ✅ |
-| gopus | every target | — | — | ✅ | ✅ |
+| Backend | Platform | AAC dec | AAC enc | Opus dec | Opus enc | MP3 dec | FLAC dec | Vorbis dec |
+| --- | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| AudioToolbox | macOS, iOS | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | — |
+| MediaCodec | Android 9+ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
+| libavcodec, fdk-aac, libopus | Linux [8] | ✅ | ✅ | ✅ | ✅ | — | — | — |
+| Media Foundation | Windows | ✅ | ✅ | ⚠️ [9] | — | ⚠️ | ⚠️ | — |
+| WebCodecs | Chrome | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 | — [10] |
+| WebCodecs | Safari | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | — [10] |
+| WebCodecs | Firefox | ✅ | — | ✅ | ✅ | ⚠️ | ⚠️ | — [10] |
+| gopus | every target | — | — | ✅ | ✅ | — | — | — |
+| gomp3, goflac, govorbis | every target | — | — | — | — | ✅ | ✅ | ✅ |
+
+WAV samples (8 to 32-bit integer, 32-bit float) decode on every target through the `pcm` backend.
 
 ### Pictures and frames
 
@@ -93,6 +97,7 @@ Desktop builds need no cgo.
 7. Linux, macOS, Windows, Android, iOS; absent in the browser. See [go-fallbacks](docs/go-fallbacks.md).
 8. Uses the libraries when installed.
 9. Only where an Opus decoder is installed.
+10. Declined: Chrome drops samples at the start of a Vorbis stream; `govorbis` decodes it.
 
 Limits per backend: [video](docs/video.md#backend-limits), [audio](docs/audio.md#backend-limits).
 
