@@ -15,6 +15,7 @@ Desktop builds need no cgo.
 | `mediaformat/...` | MP4, WebM/Matroska, Ogg, MP3, FLAC, WAV, ADTS, IVF, Annex-B | [containers](docs/containers.md) |
 | `picture`, `image/avif`, `image/heif` | Still pictures, AVIF, HEIC | [pictures](docs/pictures.md) |
 | `videoframe` | One still frame of a video file | [frames](docs/frames.md) |
+| `player` | Plays a file for a UI's own audio output and display | [player](docs/player.md) |
 
 ## Capability matrix
 
@@ -139,6 +140,7 @@ With error handling: `ExampleNewDecodeReader` in [example_test.go](example_test.
 | Video, audio | [video](docs/video.md), [audio](docs/audio.md) |
 | Containers and pipelines | [containers](docs/containers.md) |
 | Pictures, frames | [pictures](docs/pictures.md), [frames](docs/frames.md) |
+| Playback | [player](docs/player.md) |
 | Codecs compiled into the binary | [go-fallbacks](docs/go-fallbacks.md) |
 | Build tags, cgo, licences | [build](docs/build.md) |
 | Tests, maintenance | [testing](docs/testing.md), [maintenance](docs/maintenance.md) |
