@@ -11,9 +11,9 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
 

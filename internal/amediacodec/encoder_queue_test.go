@@ -5,8 +5,8 @@ package amediacodec
 import (
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 func TestEncoderDiscardsCompletedTimestampHistory(t *testing.T) {

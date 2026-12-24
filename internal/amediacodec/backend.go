@@ -6,8 +6,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 // Backend is the Android MediaCodec backend.

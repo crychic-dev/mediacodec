@@ -3,8 +3,8 @@
 package mediacodec
 
 import (
-	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 func init() {

@@ -3,8 +3,8 @@
 package amediacodec
 
 import (
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 )
 
 // Name is the backend name in Capability.Backend.
