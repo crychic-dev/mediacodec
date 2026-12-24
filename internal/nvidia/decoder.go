@@ -11,6 +11,7 @@ import (
 	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/nvidia/sys"
+	"github.com/crychic-dev/mediacodec/internal/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 	"github.com/ebitengine/purego"
 )
@@ -68,10 +69,12 @@ type decoder struct {
 	closed       bool
 }
 
-// OutputsDisplayOrder implements codec.DisplayOrderer: AV1 frames come from
+// OutputsDisplayOrder implements codec.DisplayOrderer: AV1 and VPx frames come from
 // the parser's display callback in presentation order. H.264 and HEVC
 // frames come in decode order and are reordered by the public API.
-func (d *decoder) OutputsDisplayOrder() bool { return d.cfg.Codec == codec.AV1 }
+func (d *decoder) OutputsDisplayOrder() bool {
+	return d.cfg.Codec == codec.AV1 || d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9
+}
 
 // Parser callbacks are C function pointers created once per process with
 // purego and dispatched on the user-data key, since the number of
@@ -148,7 +151,16 @@ func newDecoder(cfg codec.DecoderConfig, dev *device, codecType uint32, caps sys
 }
 
 func (d *decoder) createParser() error {
-	params := sys.ParserParams{
+	params := d.parserParams()
+	if st := sys.CuvidCreateVideoParser(&d.parser, &params); st != sys.CUDASuccess {
+		d.parser = 0
+		return cuError("cuvidCreateVideoParser", st)
+	}
+	return nil
+}
+
+func (d *decoder) parserParams() sys.ParserParams {
+	return sys.ParserParams{
 		CodecType:            d.codecType,
 		MaxNumDecodeSurfaces: 1, // raised by the sequence callback's return value
 		ErrorThreshold:       100,
@@ -158,11 +170,6 @@ func (d *decoder) createParser() error {
 		DecodePicture:        cbDecode,
 		DisplayPicture:       cbDisplay,
 	}
-	if st := sys.CuvidCreateVideoParser(&d.parser, &params); st != sys.CUDASuccess {
-		d.parser = 0
-		return cuError("cuvidCreateVideoParser", st)
-	}
-	return nil
 }
 
 func (d *decoder) destroyParser() {
@@ -207,6 +214,9 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	}
 	d.flushed = false
 
+	if d.cfg.Codec == codec.VP8 || d.cfg.Codec == codec.VP9 {
+		return vpx.DecodeFrames(d.cfg.Codec, p.Data, &d.waitKeyframe, func(frame []byte) error { return d.parse(p, frame, true) })
+	}
 	if d.cfg.Codec == codec.AV1 {
 		return d.sendAV1(p)
 	}
@@ -282,9 +292,9 @@ func (d *decoder) parse(p codec.Packet, data []byte, complete bool) error {
 		}
 		d.curPTS, d.curOrder = p.PTS, d.PacketOrder()
 		pkt := sys.SourceDataPacket{PayloadSize: sys.ULong(len(data)), Payload: &data[0]}
-		if d.cfg.Codec == codec.AV1 {
+		if d.OutputsDisplayOrder() {
 			// The timestamp travels through the parser to the display
-			// callback, where AV1 frames are picked up.
+			// callback, where AV1 and VPx frames are picked up.
 			pkt.Flags |= sys.PktTimestamp
 			pkt.Timestamp = p.PTS
 		}
@@ -382,7 +392,7 @@ func (d *decoder) decode(p *sys.DecodePicParams) uintptr {
 		d.cbErr = cuError("cuvidDecodePicture", st)
 		return 0
 	}
-	if d.cfg.Codec == codec.AV1 {
+	if d.OutputsDisplayOrder() {
 		return 1 // shown frames are copied by the display callback
 	}
 	f, err := d.copyPicture(p.CurrPicIdx, d.curPTS)
@@ -395,11 +405,11 @@ func (d *decoder) decode(p *sys.DecodePicParams) uintptr {
 }
 
 // display handles the parser's notification that a picture is to be shown.
-// Only AV1 uses it: the picture is copied here, at once, because the parser
+// AV1 and VPx use it: the picture is copied here, at once, because the parser
 // reuses the index afterwards. H.264 and HEVC pictures were already taken
 // in the decode callback.
 func (d *decoder) display(info *sys.ParserDispInfo) uintptr {
-	if d.cfg.Codec != codec.AV1 || d.cbErr != nil {
+	if !d.OutputsDisplayOrder() || d.cbErr != nil {
 		return 1
 	}
 	if !d.haveDecoder {

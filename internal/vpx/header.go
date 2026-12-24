@@ -284,3 +284,32 @@ func VPCodecConfiguration(h Header) []byte {
 		0, 0, // codecInitializationDataSize
 	}
 }
+
+// DecodeFrames feeds complete coded pictures to a hardware parser. A VP9
+// packet can contain hidden reference pictures before the displayed one.
+func DecodeFrames(c codec.Codec, data []byte, waitKeyframe *bool, submit func([]byte) error) error {
+	frames := [][]byte{data}
+	parse := ParseVP8
+	if c == codec.VP9 {
+		var err error
+		frames, err = Superframe(data)
+		if err != nil {
+			return codec.ErrInvalidData
+		}
+		parse = ParseVP9
+	}
+	for _, frame := range frames {
+		h, err := parse(frame)
+		if err != nil {
+			return codec.ErrInvalidData
+		}
+		if *waitKeyframe && !h.Keyframe {
+			continue
+		}
+		if err := submit(frame); err != nil {
+			return err
+		}
+		*waitKeyframe = false
+	}
+	return nil
+}

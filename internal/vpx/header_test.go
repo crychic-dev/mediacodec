@@ -232,3 +232,21 @@ func TestVPCodecConfiguration(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeFrames(t *testing.T) {
+	wait := true
+	var got []byte
+	submit := func(frame []byte) error { got = append(got, frame[0]); return nil }
+	if err := DecodeFrames(codec.VP8, []byte{17, 0, 0}, &wait, submit); err != nil || !wait || len(got) != 0 {
+		t.Fatalf("waiting for key: %v %v", got, err)
+	}
+	packet := []byte{0x82, 0x49, 0x83, 0x42, 0, 0, 0, 0, 0, 0x88, 0xc1, 9, 1, 0xc1}
+	if err := DecodeFrames(codec.VP9, packet, &wait, submit); err != nil || wait || !bytes.Equal(got, []byte{0x82, 0x88}) {
+		t.Fatalf("superframe: %x %v", got, err)
+	}
+	for _, bad := range [][]byte{nil, {0xc0, 0, 0xc0}, {0xc0, 255, 0xc0}} {
+		if err := DecodeFrames(codec.VP9, bad, &wait, submit); err != codec.ErrInvalidData {
+			t.Errorf("%x: %v", bad, err)
+		}
+	}
+}

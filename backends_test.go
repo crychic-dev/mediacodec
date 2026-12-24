@@ -21,22 +21,21 @@ func (namedBackend) NewEncoder(context.Context, codec.EncoderConfig) (codec.Enco
 	return nil, nil
 }
 
-// TestSliceBackendsRejectVPX checks that the backends on slice-level APIs
-// (VA-API, NVDEC, Intel VPL), which have no VP8 or VP9 header parsing yet,
-// report ErrUnsupported for them.
-func TestSliceBackendsRejectVPX(t *testing.T) {
+func TestUnsupportedVPXDirections(t *testing.T) {
 	ctx := context.Background()
 	for _, b := range codec.Backends() {
 		if n := b.Name(); n != "vaapi" && n != "nvidia" && n != "vpl" {
 			continue
 		}
 		for _, c := range []Codec{VP8, VP9} {
-			d, err := b.NewDecoder(ctx, codec.DecoderConfig{Codec: c, AllowSoftware: true, OutputFormat: NV12, TimeScale: DefaultTimeScale})
-			if !errors.Is(err, ErrUnsupported) {
-				if d != nil {
-					d.Close()
+			if b.Name() != "nvidia" {
+				d, err := b.NewDecoder(ctx, codec.DecoderConfig{Codec: c, AllowSoftware: true, OutputFormat: NV12, TimeScale: DefaultTimeScale})
+				if !errors.Is(err, ErrUnsupported) {
+					if d != nil {
+						d.Close()
+					}
+					t.Errorf("%s %s decode: got %v, want ErrUnsupported", b.Name(), c, err)
 				}
-				t.Errorf("%s %s decode: got %v, want ErrUnsupported", b.Name(), c, err)
 			}
 			e, err := b.NewEncoder(ctx, codec.EncoderConfig{Codec: c, AllowSoftware: true, Width: 64, Height: 64, InputFormat: NV12, TimeScale: DefaultTimeScale, RateControl: VBR})
 			if !errors.Is(err, ErrUnsupported) {

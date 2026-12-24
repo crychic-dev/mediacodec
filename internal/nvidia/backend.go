@@ -44,10 +44,10 @@ func (e *encoder) Backend() codec.BackendInfo {
 }
 
 // probeCodecs are the codecs with both an NVDEC and an NVENC path here;
-// decodeCodecs adds AV1, which is decoded only.
+// decodeCodecs also includes decode-only codecs.
 var (
 	probeCodecs  = []codec.Codec{codec.H264, codec.HEVC}
-	decodeCodecs = []codec.Codec{codec.H264, codec.HEVC, codec.AV1}
+	decodeCodecs = []codec.Codec{codec.H264, codec.HEVC, codec.AV1, codec.VP8, codec.VP9}
 )
 
 func cuvidCodec(c codec.Codec) (uint32, bool) {
@@ -56,6 +56,10 @@ func cuvidCodec(c codec.Codec) (uint32, bool) {
 		return sys.CodecH264, true
 	case codec.HEVC:
 		return sys.CodecHEVC, true
+	case codec.VP8:
+		return sys.CodecVP8, true
+	case codec.VP9:
+		return sys.CodecVP9, true
 	case codec.AV1:
 		return sys.CodecAV1, true
 	}
@@ -120,7 +124,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 			for _, c := range decodeCodecs {
 				dc, err := decodeCaps(c)
 				if err != nil {
-					if c == codec.AV1 {
+					if c == codec.AV1 || c == codec.VP8 || c == codec.VP9 {
 						// A driver older than the codec rejects the
 						// query itself.
 						continue
@@ -156,7 +160,7 @@ func (Backend) Probe(ctx context.Context) ([]codec.Capability, error) {
 func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.Decoder, error) {
 	ct, ok := cuvidCodec(cfg.Codec)
 	if !ok {
-		return nil, unsupported(cfg.Codec, "only h264, hevc and av1 decoding are implemented on the nvidia backend")
+		return nil, unsupported(cfg.Codec, "only h264, hevc, vp8, vp9 and av1 decoding are implemented on the nvidia backend")
 	}
 	if cfg.OutputFormat != codec.NV12 {
 		return nil, unsupported(cfg.Codec, "output format "+cfg.OutputFormat.String()+" is not available on the nvidia backend yet; use NV12")
@@ -180,9 +184,9 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		caps, err = decodeCaps(cfg.Codec)
 		return err
 	})
-	if err != nil && cfg.Codec == codec.AV1 && !errors.Is(err, codec.ErrUnsupported) {
-		// A driver that predates AV1 fails the capability query.
-		err = unsupported(cfg.Codec, "the NVIDIA driver does not know AV1 ("+err.Error()+")")
+	if err != nil && (cfg.Codec == codec.AV1 || cfg.Codec == codec.VP8 || cfg.Codec == codec.VP9) && !errors.Is(err, codec.ErrUnsupported) {
+		// A driver that predates the codec fails the capability query.
+		err = unsupported(cfg.Codec, "the NVIDIA driver does not know "+cfg.Codec+" ("+err.Error()+")")
 	}
 	if err == nil && caps.IsSupported == 0 {
 		err = unsupported(cfg.Codec, "the GPU ("+dev.name+") has no NVDEC engine for "+cfg.Codec+" 8-bit 4:2:0")
