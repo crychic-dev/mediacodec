@@ -34,6 +34,11 @@ type decoder struct {
 
 	codec      uintptr // AMediaCodec, owned
 	configured bool
+	// images is the reader the codec renders into when frames are
+	// AHardwareBuffers (codec.NativeHardwareBuffer); nil when they are
+	// copied to CPU memory.
+	images *imageReader
+	native bool
 
 	ps *paramSets
 	// Picture size from the parameter sets: the display size that
@@ -105,7 +110,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 			return err
 		}
 	}
-	if len(d.pending)+len(d.inflight) >= maxPending {
+	if len(d.pending)+len(d.inflight) >= maxPending || d.native && len(d.pending) >= nativePending {
 		return codec.ErrAgain
 	}
 
@@ -279,7 +284,19 @@ func (d *decoder) configure() error {
 	sys.AMediaFormat_setString(f, sys.KeyMime, d.mime)
 	sys.AMediaFormat_setInt32(f, sys.KeyWidth, int32(d.dispW))
 	sys.AMediaFormat_setInt32(f, sys.KeyHeight, int32(d.dispH))
-	sys.AMediaFormat_setInt32(f, sys.KeyColorFormat, sys.ColorFormatYUV420Flexible)
+	var window uintptr
+	if d.native {
+		if d.images == nil {
+			r, err := newImageReader(d.dispW, d.dispH)
+			if err != nil {
+				return err
+			}
+			d.images = r
+		}
+		window = d.images.window
+	} else {
+		sys.AMediaFormat_setInt32(f, sys.KeyColorFormat, sys.ColorFormatYUV420Flexible)
+	}
 	switch d.cfg.Codec {
 	case codec.H264:
 		sys.SetBuffer(f, sys.KeyCSD0, d.ps.annexBOf(annexb.ParamSPS))
@@ -287,7 +304,7 @@ func (d *decoder) configure() error {
 	case codec.HEVC:
 		sys.SetBuffer(f, sys.KeyCSD0, d.ps.annexB())
 	}
-	if st := sys.AMediaCodec_configure(d.codec, f, 0, 0, 0); st != sys.OK {
+	if st := sys.AMediaCodec_configure(d.codec, f, window, 0, 0); st != sys.OK {
 		if st == sys.ErrorUnsupported || st == sys.ErrorInvalidParameter {
 			return unsupported(d.cfg.Codec, codec.Decode, fmt.Sprintf("%s rejected %dx%d %s (%s)", d.name, d.dispW, d.dispH, d.mime, sys.StatusString(st)))
 		}
@@ -383,12 +400,18 @@ func (d *decoder) drain(timeoutUs int64) error {
 	}
 }
 
-// takeOutput copies one output buffer into a frame and releases it.
+// takeOutput copies one output buffer into a frame, or renders it into a
+// Native frame, and releases it.
 func (d *decoder) takeOutput(idx int, info *sys.BufferInfo) error {
-	defer sys.AMediaCodec_releaseOutputBuffer(d.codec, uintptr(idx), false)
 	if info.Size <= 0 {
-		return nil // the end-of-stream marker, or nothing
+		// The end-of-stream marker, or nothing.
+		sys.AMediaCodec_releaseOutputBuffer(d.codec, uintptr(idx), false)
+		return nil
 	}
+	if d.native {
+		return d.renderOutput(idx, info)
+	}
+	defer sys.AMediaCodec_releaseOutputBuffer(d.codec, uintptr(idx), false)
 	if !d.outKnown {
 		if err := d.readOutputFormat(); err != nil {
 			return err
@@ -587,6 +610,13 @@ func (d *decoder) Close() error {
 		sys.AMediaCodec_delete(d.codec)
 		d.codec = 0
 	}
+	for _, f := range d.pending {
+		f.Release()
+	}
 	d.pending = nil
+	if d.images != nil {
+		d.images.retire()
+		d.images = nil
+	}
 	return nil
 }

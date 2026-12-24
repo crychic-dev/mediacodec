@@ -18,7 +18,11 @@ func (Backend) Name() string { return Name }
 
 // Backend implements codec.Decoder.
 func (d *decoder) Backend() codec.BackendInfo {
-	return codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(d.name), Device: d.name}
+	info := codec.BackendInfo{Name: Name, Hardware: !isSoftwareCodec(d.name), Device: d.name}
+	if d.native {
+		info.Native = codec.NativeHardwareBuffer
+	}
+	return info
 }
 
 // Backend implements codec.Encoder.
@@ -89,11 +93,12 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 	if !ok {
 		return nil, unsupported(cfg.Codec, codec.Decode, "only h264, hevc, av1, vp8 and vp9 decoding are implemented")
 	}
-	if cfg.OutputFormat != codec.NV12 {
-		return nil, unsupported(cfg.Codec, codec.Decode, "output format "+cfg.OutputFormat.String()+" is not supported; use NV12")
-	}
 	if err := sys.Load(); err != nil {
 		return nil, unsupported(cfg.Codec, codec.Decode, err.Error())
+	}
+	native := cfg.AcceptsNative(codec.NativeHardwareBuffer) && sys.LoadImageReader() == nil
+	if !native && cfg.OutputFormat != codec.NV12 {
+		return nil, unsupported(cfg.Codec, codec.Decode, "output format "+cfg.OutputFormat.String()+" is not supported; use NV12")
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -107,7 +112,9 @@ func (Backend) NewDecoder(ctx context.Context, cfg codec.DecoderConfig) (codec.D
 		sys.AMediaCodec_delete(c)
 		return nil, unsupported(cfg.Codec, codec.Decode, fmt.Sprintf("the only %s decoder is the software codec %s", mime, name))
 	}
-	return newDecoder(cfg, mime, name, c), nil
+	d := newDecoder(cfg, mime, name, c)
+	d.native = native
+	return d, nil
 }
 
 // NewEncoder implements codec.Backend.

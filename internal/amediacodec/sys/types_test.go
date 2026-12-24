@@ -21,4 +21,7 @@ func TestLayouts(t *testing.T) {
 	if o := unsafe.Offsetof(MediaImage2{}.Plane); o != 24 {
 		t.Errorf("planes start at %d, want 24", o)
 	}
+	if s, o := unsafe.Sizeof(HardwareBufferDesc{}), unsafe.Offsetof(HardwareBufferDesc{}.Usage); s != 40 || o != 16 {
+		t.Errorf("AHardwareBuffer_Desc is %d bytes with usage at %d, want 40 and 16", s, o)
+	}
 }

@@ -39,6 +39,32 @@ const (
 	InfoTryAgainLater        = -1
 )
 
+// AImageReader output into GPU-only buffers (media/NdkImage.h,
+// android/hardware_buffer.h, media/NdkMediaError.h).
+const (
+	ImageFormatPrivate                 int32  = 0x22
+	HardwareBufferUsageGPUSampledImage uint64 = 1 << 8
+	ImageReaderNoBufferAvailable       int32  = -30001
+	ImageReaderMaxImagesAcquired       int32  = -30002
+)
+
+// HardwareBufferDesc mirrors AHardwareBuffer_Desc.
+type HardwareBufferDesc struct {
+	Width  uint32
+	Height uint32
+	Layers uint32
+	Format uint32
+	Usage  uint64
+	Stride uint32
+	_      uint32
+	_      uint64
+}
+
+// ImageCropRect mirrors AImageCropRect.
+type ImageCropRect struct {
+	Left, Top, Right, Bottom int32
+}
+
 // AMediaCodec_configure flags.
 const ConfigureFlagEncode uint32 = 1
 
