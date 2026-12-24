@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/flac"
@@ -299,6 +300,31 @@ func TestDecodeFormatsGarbage(t *testing.T) {
 						}
 					}
 				})
+			}
+		})
+	}
+}
+
+// TestSampleCounter checks the sample count the platform backends give
+// each packet against the containers' packet durations.
+func TestSampleCounter(t *testing.T) {
+	for _, i := range []int{0, 2, 7, 10, 12} {
+		c := audioFiles[i]
+		t.Run(c.name, func(t *testing.T) {
+			if enc := c.args[1]; strings.HasPrefix(enc, "lib") && !testutil.HasEncoder(t, enc) {
+				t.Skipf("ffmpeg has no %s encoder", enc)
+			}
+			pcm := testutil.AudioSignal(c.rate, c.channels, c.rate)
+			d := demux(t, testutil.EncodeAudio(t, pcm, c.rate, c.channels, c.file, c.args...))
+			counter, err := audioutil.NewSampleCounter(d.format)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for k, p := range d.packets[:len(d.packets)-1] {
+				n, err := counter.Next(p.Data)
+				if err != nil || int64(n) != p.Duration {
+					t.Fatalf("packet %d: %d samples, %v; the container says %d", k, n, err, p.Duration)
+				}
 			}
 		})
 	}

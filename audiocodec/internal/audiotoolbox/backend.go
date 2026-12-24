@@ -30,9 +30,16 @@ func formatID(c codec.Codec) (uint32, bool) {
 		return sys.FormatMPEG4AAC, true
 	case codec.Opus:
 		return sys.FormatOpus, true
+	case codec.MP3:
+		return sys.FormatMPEGLayer3, true
+	case codec.FLAC:
+		return sys.FormatFLAC, true
 	}
 	return 0, false
 }
+
+// encodes reports whether the backend has an encoder for c.
+func encodes(c codec.Codec) bool { return c == codec.AAC || c == codec.Opus }
 
 // ProbeAudio implements codec.AudioBackend: the codecs of this backend that
 // AudioToolbox lists among its decoders and encoders on this system.
@@ -44,12 +51,12 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 	}
 	decoders, encoders := sys.FormatIDs(false), sys.FormatIDs(true)
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.AAC, codec.Opus} {
+	for _, c := range []codec.Codec{codec.AAC, codec.Opus, codec.MP3, codec.FLAC} {
 		id, _ := formatID(c)
 		if slices.Contains(decoders, id) {
 			caps = append(caps, codec.Capability{Backend: Name, Codec: c, Direction: codec.Decode})
 		}
-		if slices.Contains(encoders, id) {
+		if encodes(c) && slices.Contains(encoders, id) {
 			caps = append(caps, codec.Capability{Backend: Name, Codec: c, Direction: codec.Encode})
 		}
 	}
@@ -66,7 +73,7 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 		return nil, unsupported("loss recovery is not available")
 	}
 	if _, ok := formatID(c); !ok {
-		return nil, unsupported("only aac and opus decoding are implemented")
+		return nil, unsupported("only aac, opus, mp3 and flac decoding are implemented")
 	}
 	if cfg.SampleFormat.BytesPerSample() == 0 {
 		return nil, unsupported("sample format " + cfg.SampleFormat.String() + " is not supported; use S16 or F32")
@@ -85,7 +92,7 @@ func (Backend) NewAudioEncoder(ctx context.Context, cfg codec.AudioEncoderConfig
 	unsupported := func(reason string) error {
 		return &codec.UnsupportedError{Backend: Name, Codec: cfg.Codec, Direction: codec.Encode, Reason: reason}
 	}
-	if _, ok := formatID(cfg.Codec); !ok {
+	if !encodes(cfg.Codec) {
 		return nil, unsupported("only aac and opus encoding are implemented")
 	}
 	if cfg.Opus.Requested() {

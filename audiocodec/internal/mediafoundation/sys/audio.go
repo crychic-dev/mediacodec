@@ -9,13 +9,15 @@ import (
 
 // Audio names of mfapi.h. The subtypes are built from the format tags of
 // mmreg.h (WAVE_FORMAT_PCM, WAVE_FORMAT_IEEE_FLOAT, WAVE_FORMAT_MPEG_HEAAC,
-// WAVE_FORMAT_OPUS).
+// WAVE_FORMAT_OPUS, WAVE_FORMAT_MPEGLAYER3, WAVE_FORMAT_FLAC).
 var (
 	MFMediaType_Audio   = guid(0x73647561, 0x0000, 0x0010, 0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71)
 	MFAudioFormat_PCM   = mfSubtype(0x0001)
 	MFAudioFormat_Float = mfSubtype(0x0003)
 	MFAudioFormat_AAC   = mfSubtype(0x1610)
 	MFAudioFormat_Opus  = mfSubtype(0x704f)
+	MFAudioFormat_MP3   = mfSubtype(0x0055)
+	MFAudioFormat_FLAC  = mfSubtype(0xf1ac)
 
 	MFT_CATEGORY_AUDIO_DECODER = guid(0x9ea73fb4, 0xef7a, 0x4559, 0x8d, 0x5d, 0x71, 0x9d, 0x8f, 0x04, 0x26, 0xc7)
 	MFT_CATEGORY_AUDIO_ENCODER = guid(0x91c64bd0, 0xf91e, 0x4d8c, 0x92, 0x76, 0xdb, 0x24, 0x82, 0x79, 0xd9, 0x75)

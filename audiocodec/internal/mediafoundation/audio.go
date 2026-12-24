@@ -34,6 +34,10 @@ func audioSubtype(c codec.Codec) (*sys.GUID, bool) {
 		return &sys.MFAudioFormat_AAC, true
 	case codec.Opus:
 		return &sys.MFAudioFormat_Opus, true
+	case codec.MP3:
+		return &sys.MFAudioFormat_MP3, true
+	case codec.FLAC:
+		return &sys.MFAudioFormat_FLAC, true
 	}
 	return nil, false
 }
@@ -99,8 +103,10 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 	if err := add(codec.AAC, codec.Encode, audioEncoders); err != nil {
 		return caps, err
 	}
-	if err := add(codec.Opus, codec.Decode, audioDecoders); err != nil {
-		return caps, err
+	for _, c := range []codec.Codec{codec.Opus, codec.MP3, codec.FLAC} {
+		if err := add(c, codec.Decode, audioDecoders); err != nil {
+			return caps, err
+		}
 	}
 	return caps, nil
 }

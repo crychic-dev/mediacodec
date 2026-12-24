@@ -4,6 +4,7 @@ package amediacodec
 
 import (
 	"context"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"sync"
@@ -22,30 +23,51 @@ import (
 // refused for being software and Probe lists them with Hardware false.
 // Their PCM side is 16-bit; float frames are converted here.
 
+// mp3DecoderDelay is the synthesis delay the framework's MP3 decoder
+// (c2.android.mp3.decoder) cuts off the start of its first output, so that
+// it seems to have none. It is given back as silence, so that every packet
+// yields the samples it codes as on the other backends.
+const mp3DecoderDelay = 529
+
+// vorbisNoPageSamples is what the framework's Vorbis decoder expects after
+// each packet: the samples of the Ogg page, which MediaExtractor appends,
+// or -1 when they are not known.
+var vorbisNoPageSamples = []byte{0xFF, 0xFF, 0xFF, 0xFF}
+
 func audioMime(c codec.Codec) (string, bool) {
 	switch c {
 	case codec.AAC:
 		return sys.MimeAAC, true
 	case codec.Opus:
 		return sys.MimeOpus, true
+	case codec.MP3:
+		return sys.MimeMP3, true
+	case codec.FLAC:
+		return sys.MimeFLAC, true
+	case codec.Vorbis:
+		return sys.MimeVorbis, true
 	}
 	return "", false
 }
 
 // ProbeAudio implements codec.AudioBackend: AAC and Opus where MediaCodec
-// has a decoder or an encoder for them.
+// has a decoder or an encoder for them, and MP3, FLAC and Vorbis where it
+// has a decoder.
 func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 	if err := sys.Load(); err != nil {
 		return nil, nil
 	}
 	var caps []codec.Capability
-	for _, c := range []codec.Codec{codec.AAC, codec.Opus} {
+	for _, c := range []codec.Codec{codec.AAC, codec.Opus, codec.MP3, codec.FLAC, codec.Vorbis} {
 		if ctx.Err() != nil {
 			return caps, ctx.Err()
 		}
 		mime, _ := audioMime(c)
 		if _, ok := probeCodec(mime, false); ok {
 			caps = append(caps, codec.Capability{Backend: Name, Codec: c, Direction: codec.Decode})
+		}
+		if c != codec.AAC && c != codec.Opus {
+			continue
 		}
 		if _, ok := probeCodec(mime, true); ok {
 			caps = append(caps, codec.Capability{Backend: Name, Codec: c, Direction: codec.Encode})
@@ -59,7 +81,7 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	c := cfg.Format.Codec
 	mime, ok := audioMime(c)
 	if !ok {
-		return nil, unsupported(c, codec.Decode, "only aac and opus decoding are implemented")
+		return nil, unsupported(c, codec.Decode, "only aac, opus, mp3, flac and vorbis decoding are implemented")
 	}
 	if cfg.LossRecovery {
 		return nil, unsupported(c, codec.Decode, "loss recovery is not available")
@@ -84,8 +106,10 @@ type audioDecoder struct {
 	// AudioSpecificConfig, or the Opus header, delay and pre-roll.
 	csd [][]byte
 	// frame is the number of samples a packet decodes to, or 0 for Opus,
-	// whose packets say it themselves.
-	frame int
+	// whose packets say it themselves, and for MP3, FLAC and Vorbis, whose
+	// counter does.
+	frame   int
+	counter *audioutil.SampleCounter
 
 	codec  uintptr
 	frames audioutil.Frames
@@ -151,6 +175,38 @@ func newAudioDecoder(cfg codec.AudioDecoderConfig, mime string) (*audioDecoder, 
 		// are zero here, and so is the pre-skip in the header.
 		head.PreSkip = 0
 		d.csd = [][]byte{head.Marshal(), make([]byte, 8), make([]byte, 8)}
+	case codec.MP3:
+		if f.SampleRate <= 0 || f.Channels < 1 || f.Channels > 2 {
+			return nil, unsupported(f.Codec, codec.Decode, fmt.Sprintf("an MP3 decoder needs the sample rate and 1 or 2 channels, got %d Hz and %d", f.SampleRate, f.Channels))
+		}
+		d.frames.SampleRate, d.frames.Channels = f.SampleRate, f.Channels
+	case codec.FLAC:
+		si, err := audioutil.ParseFLACConfig(f.Config)
+		if err != nil {
+			return nil, err
+		}
+		d.frames.SampleRate, d.frames.Channels = si.SampleRate, si.Channels
+		d.csd = [][]byte{audioutil.FLACConfig(si)}
+	case codec.Vorbis:
+		headers, err := audioutil.SplitXiph(f.Config)
+		if err != nil {
+			return nil, err
+		}
+		if len(headers) != 3 || len(headers[0]) < 30 {
+			return nil, fmt.Errorf("audiocodec: Format.Config does not hold the three Vorbis headers: %w", codec.ErrInvalidData)
+		}
+		d.frames.SampleRate = int(binary.LittleEndian.Uint32(headers[0][12:]))
+		d.frames.Channels = int(headers[0][11])
+		if d.frames.Channels > 6 {
+			return nil, unsupported(f.Codec, codec.Decode, fmt.Sprintf("%d channels are not supported; mono to 5.1 are", d.frames.Channels))
+		}
+		d.csd = [][]byte{headers[0], headers[2]}
+	}
+	if f.Codec == codec.MP3 || f.Codec == codec.FLAC || f.Codec == codec.Vorbis {
+		var err error
+		if d.counter, err = audioutil.NewSampleCounter(f); err != nil {
+			return nil, err
+		}
 	}
 	if err := d.open(); err != nil {
 		d.Close()
@@ -205,6 +261,10 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 			return fmt.Errorf("audiocodec: %w: %w", err, codec.ErrInvalidData)
 		}
 	}
+	data := p.Data
+	if d.cfg.Format.Codec == codec.Vorbis {
+		data = append(append(make([]byte, 0, len(data)+4), data...), vorbisNoPageSamples...)
+	}
 	if d.flushed {
 		// After the end of a stream the codec takes input again once it
 		// has been flushed.
@@ -212,6 +272,18 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 			return backendErr("AMediaCodec_flush", st)
 		}
 		d.flushed, d.eosQueued, d.eosSeen, d.position = false, false, false, 0
+		if d.counter != nil {
+			d.counter.Reset()
+		}
+	}
+	if d.counter != nil {
+		var err error
+		if samples, err = d.counter.Next(p.Data); err != nil {
+			return err
+		}
+	}
+	if d.position == 0 && d.cfg.Format.Codec == codec.MP3 {
+		d.frames.Pad(mp3DecoderDelay)
 	}
 	idx, err := dequeueInput(ctx, d.codec, d.drainReady)
 	if err != nil {
@@ -219,12 +291,12 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 	}
 	var size uintptr
 	buf := sys.AMediaCodec_getInputBuffer(d.codec, uintptr(idx), &size)
-	if buf == nil || int(size) < len(p.Data) {
-		return &codec.BackendError{Backend: Name, Op: "AMediaCodec_getInputBuffer", Message: fmt.Sprintf("input buffer of %d bytes cannot take a %d byte packet", size, len(p.Data))}
+	if buf == nil || int(size) < len(data) {
+		return &codec.BackendError{Backend: Name, Op: "AMediaCodec_getInputBuffer", Message: fmt.Sprintf("input buffer of %d bytes cannot take a %d byte packet", size, len(data))}
 	}
-	copy(unsafe.Slice(buf, size), p.Data)
+	copy(unsafe.Slice(buf, size), data)
 	us := d.position * 1_000_000 / int64(d.frames.SampleRate)
-	if st := sys.AMediaCodec_queueInputBuffer(d.codec, uintptr(idx), 0, uintptr(len(p.Data)), uint64(us), 0); st != sys.OK {
+	if st := sys.AMediaCodec_queueInputBuffer(d.codec, uintptr(idx), 0, uintptr(len(data)), uint64(us), 0); st != sys.OK {
 		return backendErr("AMediaCodec_queueInputBuffer", st)
 	}
 	d.position += int64(samples)

@@ -11,6 +11,7 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
@@ -36,6 +37,8 @@ type audioDecoder struct {
 	sampleRate int
 	channels   int
 	frame      int
+	// counter gives the samples of each MP3, FLAC and Vorbis packet.
+	counter *audioutil.SampleCounter
 
 	dec       js.Value
 	opened    bool
@@ -78,6 +81,9 @@ func newAudioDecoder(cfg codec.AudioDecoderConfig, cls js.Value, config map[stri
 		frame:       frame,
 		wake:        newWaiter(),
 		interleaved: true,
+	}
+	if c := cfg.Format.Codec; c == codec.MP3 || c == codec.FLAC || c == codec.Vorbis {
+		d.counter, _ = audioutil.NewSampleCounter(cfg.Format)
 	}
 	// Callbacks never block and never let a JavaScript exception escape:
 	// either would take the whole program down.
@@ -171,17 +177,25 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 		return codec.ErrAgain
 	}
 	samples := d.frame
-	if d.cfg.Format.Codec == codec.Opus {
-		var err error
+	var err error
+	switch {
+	case d.cfg.Format.Codec == codec.Opus:
 		if samples, err = opus.PacketSamples(p.Data); err != nil {
 			return fmt.Errorf("audiocodec: %w: %w", err, codec.ErrInvalidData)
+		}
+	case d.counter != nil:
+		if !d.started && d.position == 0 {
+			d.counter.Reset()
+		}
+		if samples, err = d.counter.Next(p.Data); err != nil {
+			return err
 		}
 	}
 	if err := d.open(); err != nil {
 		return err
 	}
 	d.flushed = false
-	err := try("AudioDecoder.decode", func() {
+	err = try("AudioDecoder.decode", func() {
 		chunk := global.Get("EncodedAudioChunk").New(map[string]any{
 			"type": "key",
 			// Where the packet lies in the samples sent so far: the
@@ -350,10 +364,16 @@ func (d *audioDecoder) emit() {
 	size := d.channels * d.cfg.SampleFormat.BytesPerSample()
 	for len(d.waiting) > 0 {
 		need := d.waiting[0].samples * size
-		if need == 0 || len(d.pcm) < need {
+		if len(d.pcm) < need {
 			break
 		}
-		d.push(append([]byte(nil), d.pcm[:need]...))
+		// A packet of no samples (the first of a Vorbis stream) gets an
+		// empty frame.
+		var data []byte
+		if need > 0 {
+			data = append([]byte(nil), d.pcm[:need]...)
+		}
+		d.push(data)
 		d.pcm = d.pcm[need:]
 	}
 	if len(d.pcm) == 0 {

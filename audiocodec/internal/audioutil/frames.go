@@ -35,7 +35,7 @@ type packet struct {
 }
 
 // Expect notes a packet that was handed to the decoder: its PTS and the
-// number of samples per channel it codes.
+// number of samples per channel it codes, which may be 0.
 func (f *Frames) Expect(pts int64, samples int) {
 	f.waiting = append(f.waiting, packet{pts: pts, samples: samples})
 }
@@ -82,10 +82,16 @@ func (f *Frames) cut() {
 	unit := f.unit()
 	for len(f.waiting) > 0 {
 		need := f.waiting[0].samples * unit
-		if need == 0 || len(f.pcm) < need {
+		if len(f.pcm) < need {
 			break
 		}
-		f.push(append([]byte(nil), f.pcm[:need]...))
+		// A packet of no samples (the first of a Vorbis stream) gets an
+		// empty frame.
+		var data []byte
+		if need > 0 {
+			data = append([]byte(nil), f.pcm[:need]...)
+		}
+		f.push(data)
 		f.pcm = f.pcm[need:]
 	}
 	if len(f.pcm) == 0 {

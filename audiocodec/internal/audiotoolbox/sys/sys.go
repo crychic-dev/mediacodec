@@ -22,9 +22,11 @@ const (
 
 // Audio format identifiers (four-character codes).
 const (
-	FormatLinearPCM uint32 = 0x6C70636D // 'lpcm'
-	FormatMPEG4AAC  uint32 = 0x61616320 // 'aac '
-	FormatOpus      uint32 = 0x6F707573 // 'opus'
+	FormatLinearPCM  uint32 = 0x6C70636D // 'lpcm'
+	FormatMPEG4AAC   uint32 = 0x61616320 // 'aac '
+	FormatOpus       uint32 = 0x6F707573 // 'opus'
+	FormatMPEGLayer3 uint32 = 0x2E6D7033 // '.mp3'
+	FormatFLAC       uint32 = 0x666C6163 // 'flac'
 	// FormatMPEG4AACHE and FormatMPEG4AACHEV2 are AAC with spectral band
 	// replication and with parametric stereo on top. Asked for plain AAC,
 	// a decoder returns the AAC-LC core of such a stream only.

@@ -4,12 +4,14 @@ package webcodecs
 
 import (
 	"context"
+	"encoding/binary"
 	"fmt"
 	"maps"
 	"slices"
 	"syscall/js"
 
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
@@ -116,8 +118,39 @@ func audioDecoderConfig(f codec.AudioFormat) (config map[string]any, sampleRate,
 			return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, "only mono and stereo Opus streams are supported")
 		}
 		return map[string]any{"codec": "opus", "sampleRate": opus.SampleRate, "numberOfChannels": channels}, opus.SampleRate, channels, 0, nil
+	case codec.MP3:
+		if f.SampleRate <= 0 || f.Channels < 1 || f.Channels > 2 {
+			return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, fmt.Sprintf("an MP3 decoder needs the sample rate and 1 or 2 channels, got %d Hz and %d", f.SampleRate, f.Channels))
+		}
+		return map[string]any{"codec": "mp3", "sampleRate": f.SampleRate, "numberOfChannels": f.Channels}, f.SampleRate, f.Channels, 0, nil
+	case codec.FLAC:
+		si, err := audioutil.ParseFLACConfig(f.Config)
+		if err != nil {
+			return nil, 0, 0, 0, err
+		}
+		return map[string]any{
+			"codec":            "flac",
+			"sampleRate":       si.SampleRate,
+			"numberOfChannels": si.Channels,
+			"description":      bufferOf(audioutil.FLACConfig(si)),
+		}, si.SampleRate, si.Channels, 0, nil
+	case codec.Vorbis:
+		headers, err := audioutil.SplitXiph(f.Config)
+		if err != nil {
+			return nil, 0, 0, 0, err
+		}
+		if len(headers) != 3 || len(headers[0]) < 30 {
+			return nil, 0, 0, 0, fmt.Errorf("audiocodec: Format.Config does not hold the three Vorbis headers: %w", codec.ErrInvalidData)
+		}
+		sampleRate, channels = int(binary.LittleEndian.Uint32(headers[0][12:])), int(headers[0][11])
+		return map[string]any{
+			"codec":            "vorbis",
+			"sampleRate":       sampleRate,
+			"numberOfChannels": channels,
+			"description":      bufferOf(f.Config),
+		}, sampleRate, channels, 0, nil
 	}
-	return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, "only aac and opus decoding are implemented")
+	return nil, 0, 0, 0, unsupported(f.Codec, codec.Decode, "only aac, opus, mp3, flac and vorbis decoding are implemented")
 }
 
 // opusFrameMicros is the packet length asked of an Opus encoder: 20 ms,
@@ -206,10 +239,36 @@ func audioEncoderConfig(cfg *codec.AudioEncoderConfig) map[string]any {
 var probeAudioFormats = []codec.AudioFormat{
 	{Codec: codec.AAC, SampleRate: 48000, Channels: 2},
 	{Codec: codec.Opus, SampleRate: 48000, Channels: 2},
+	{Codec: codec.MP3, SampleRate: 44100, Channels: 2},
+	{Codec: codec.FLAC, Config: probeFLACConfig()},
+	{Codec: codec.Vorbis, Config: probeVorbisConfig()},
+}
+
+// probeFLACConfig is the configuration of a 44.1 kHz stereo 16-bit FLAC
+// stream with blocks of 4096 samples.
+func probeFLACConfig() []byte {
+	body := make([]byte, audioutil.FLACStreamInfoSize)
+	binary.BigEndian.PutUint16(body, 4096)
+	binary.BigEndian.PutUint16(body[2:], 4096)
+	binary.BigEndian.PutUint64(body[10:], 44100<<44|1<<41|15<<36)
+	return append([]byte("fLaC\x80\x00\x00\x22"), body...)
+}
+
+// probeVorbisConfig is the configuration of a 48 kHz stereo Vorbis
+// stream: an identification header and empty comment and setup headers,
+// which is as much as a browser looks at before decoding.
+func probeVorbisConfig() []byte {
+	id := make([]byte, 30)
+	copy(id, "\x01vorbis")
+	id[11] = 2
+	binary.LittleEndian.PutUint32(id[12:], 48000)
+	id[28], id[29] = 0xB8, 1 // blocks of 256 and 2048 samples, framing bit
+	return append([]byte{2, 30, 7}, append(append(id, "\x03vorbis"...), "\x05vorbis"...)...)
 }
 
 // ProbeAudio implements codec.AudioBackend: AAC and Opus where the browser
-// reports a decoder or an encoder for 48 kHz stereo.
+// reports a decoder or an encoder for 48 kHz stereo, and MP3, FLAC and
+// Vorbis where it reports a decoder.
 func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 	dec, hasDec := class("AudioDecoder")
 	enc, hasEnc := class("AudioEncoder")
@@ -226,7 +285,7 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 				}
 			}
 		}
-		if hasEnc {
+		if hasEnc && (f.Codec == codec.AAC || f.Codec == codec.Opus) {
 			cfg := codec.AudioEncoderConfig{Codec: f.Codec, SampleRate: f.SampleRate, Channels: f.Channels}
 			ok, err := supported(ctx, enc, audioEncoderConfig(&cfg))
 			if err != nil {
@@ -243,8 +302,10 @@ func (Backend) ProbeAudio(ctx context.Context) ([]codec.Capability, error) {
 // NewAudioDecoder implements codec.AudioBackend.
 func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig) (codec.AudioDecoder, error) {
 	c := cfg.Format.Codec
-	if c != codec.AAC && c != codec.Opus {
-		return nil, unsupported(c, codec.Decode, "only aac and opus decoding are implemented")
+	switch c {
+	case codec.AAC, codec.Opus, codec.MP3, codec.FLAC, codec.Vorbis:
+	default:
+		return nil, unsupported(c, codec.Decode, "only aac, opus, mp3, flac and vorbis decoding are implemented")
 	}
 	if cfg.LossRecovery {
 		return nil, unsupported(c, codec.Decode, "loss recovery is not available")

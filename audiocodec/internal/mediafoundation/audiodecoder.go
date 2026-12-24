@@ -20,7 +20,7 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	f := cfg.Format
 	subtype, ok := audioSubtype(f.Codec)
 	if !ok {
-		return nil, unsupportedAudio(f.Codec, codec.Decode, "only aac and opus decoding are implemented")
+		return nil, unsupportedAudio(f.Codec, codec.Decode, "only aac, opus, mp3 and flac decoding are implemented")
 	}
 	if cfg.LossRecovery {
 		return nil, unsupportedAudio(f.Codec, codec.Decode, "loss recovery is not available")
@@ -81,6 +81,27 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 		// An identification header without pre-skip, so that the decoder
 		// drops nothing: the caller gets every sample.
 		user = opus.Head{Channels: channels, InputSampleRate: opus.SampleRate}.Marshal()
+	case codec.MP3:
+		sampleRate, channels = f.SampleRate, f.Channels
+		if sampleRate <= 0 || channels < 1 || channels > 2 {
+			return nil, unsupportedAudio(f.Codec, codec.Decode, fmt.Sprintf("an MP3 decoder needs the sample rate and 1 or 2 channels, got %d Hz and %d", sampleRate, channels))
+		}
+	case codec.FLAC:
+		si, err := audioutil.ParseFLACConfig(f.Config)
+		if err != nil {
+			return nil, err
+		}
+		sampleRate, channels = si.SampleRate, si.Channels
+		if channels > 6 {
+			return nil, unsupportedAudio(f.Codec, codec.Decode, fmt.Sprintf("%d channels are not supported; mono to 5.1 are", channels))
+		}
+		// The STREAMINFO block with its header, as the metadata blocks of
+		// a FLAC file and of an MP4 dfLa box hold it.
+		user = audioutil.FLACConfig(si)[4:]
+	}
+	var counter *audioutil.SampleCounter
+	if f.Codec == codec.MP3 || f.Codec == codec.FLAC {
+		counter, _ = audioutil.NewSampleCounter(f)
 	}
 	if err := sys.Load(); err != nil {
 		return nil, unsupportedAudio(f.Codec, codec.Decode, err.Error())
@@ -102,7 +123,7 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 	if x == nil {
 		return nil, unsupportedAudio(f.Codec, codec.Decode, "no Media Foundation decoder for "+f.Codec+": "+why)
 	}
-	d := &audioDecoder{cfg: cfg, x: x, frame: frame}
+	d := &audioDecoder{cfg: cfg, x: x, frame: frame, counter: counter}
 	d.frames = audioutil.Frames{SampleRate: sampleRate, Channels: channels, Format: cfg.SampleFormat}
 
 	mt, err := newAudioType(subtype, sampleRate, channels)
@@ -116,7 +137,9 @@ func (Backend) NewAudioDecoder(ctx context.Context, cfg codec.AudioDecoderConfig
 		a.SetUINT32(&sys.MF_MT_AAC_PAYLOAD_TYPE, 0)
 		a.SetUINT32(&sys.MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0xFE)
 	}
-	a.SetBlob(&sys.MF_MT_USER_DATA, user)
+	if len(user) > 0 {
+		a.SetBlob(&sys.MF_MT_USER_DATA, user)
+	}
 	hr := x.t.SetInputType(x.in, mt, 0)
 	mt.Release()
 	if hr.Failed() {
@@ -134,9 +157,10 @@ type audioDecoder struct {
 	mu  sync.Mutex
 	cfg codec.AudioDecoderConfig
 	x   *audioTransform
-	// frame is the number of samples an AAC packet decodes to; an Opus
-	// packet says its own.
-	frame int
+	// frame is the number of samples an AAC packet decodes to; Opus, MP3
+	// and FLAC packets say their own, the last two through counter.
+	frame   int
+	counter *audioutil.SampleCounter
 	// float is set when the transform returns 32-bit float samples
 	// instead of 16-bit integers.
 	float  bool
@@ -229,10 +253,17 @@ func (d *audioDecoder) Send(ctx context.Context, p codec.Packet) error {
 		return codec.ErrAgain
 	}
 	samples := d.frame
-	if d.cfg.Format.Codec == codec.Opus {
+	switch {
+	case d.cfg.Format.Codec == codec.Opus:
 		n, err := opus.PacketSamples(p.Data)
 		if err != nil {
 			return fmt.Errorf("audiocodec: %w: %w", err, codec.ErrInvalidData)
+		}
+		samples = n
+	case d.counter != nil:
+		n, err := d.counter.Next(p.Data)
+		if err != nil {
+			return err
 		}
 		samples = n
 	}

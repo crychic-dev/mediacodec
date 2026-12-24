@@ -12,6 +12,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/audiotoolbox/sys"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/audiocodec/internal/opus"
 )
@@ -37,9 +38,12 @@ type decoder struct {
 	handle uintptr
 	conv   uintptr
 	// source describes the compressed input; cookie is its magic cookie
-	// (AAC only).
+	// (AAC and FLAC).
 	source sys.AudioStreamBasicDescription
 	cookie []byte
+	// counter gives the samples of each MP3 and FLAC packet, whose
+	// length the frame header says.
+	counter *audioutil.SampleCounter
 
 	sampleRate int
 	channels   int
@@ -67,6 +71,10 @@ func newDecoder(cfg codec.AudioDecoderConfig) (*decoder, error) {
 		err = d.describeAAC()
 	case codec.Opus:
 		err = d.describeOpus()
+	case codec.MP3:
+		err = d.describeMP3()
+	case codec.FLAC:
+		err = d.describeFLAC()
 	}
 	if err != nil {
 		return nil, err
@@ -156,6 +164,56 @@ func (d *decoder) describeOpus() error {
 	return nil
 }
 
+func (d *decoder) describeMP3() error {
+	f := d.cfg.Format
+	if f.SampleRate <= 0 || f.Channels < 1 || f.Channels > 2 {
+		return d.unsupported(fmt.Sprintf("an MP3 decoder needs the sample rate and 1 or 2 channels, got %d Hz and %d", f.SampleRate, f.Channels))
+	}
+	d.sampleRate, d.channels, d.frame = f.SampleRate, f.Channels, 1152
+	if f.SampleRate < 32000 {
+		d.frame = 576
+	}
+	d.counter, _ = audioutil.NewSampleCounter(f)
+	d.source = sys.AudioStreamBasicDescription{
+		SampleRate:       float64(d.sampleRate),
+		FormatID:         sys.FormatMPEGLayer3,
+		FramesPerPacket:  uint32(d.frame),
+		ChannelsPerFrame: uint32(d.channels),
+	}
+	return nil
+}
+
+// flacCookies are the forms of the FLAC configuration offered as the
+// magic cookie, in order: the body of an MP4 dfLa box (version and flags,
+// then the metadata blocks), and "fLaC" with the blocks. The first that
+// AudioToolbox reads back as this stream is taken.
+func flacCookies(si audioutil.FLACStreamInfo) [][]byte {
+	blocks := audioutil.FLACConfig(si)[4:]
+	return [][]byte{append([]byte{0, 0, 0, 0}, blocks...), audioutil.FLACConfig(si)}
+}
+
+func (d *decoder) describeFLAC() error {
+	si, err := audioutil.ParseFLACConfig(d.cfg.Format.Config)
+	if err != nil {
+		return err
+	}
+	for _, cookie := range flacCookies(si) {
+		info := sys.AudioStreamBasicDescription{FormatID: sys.FormatFLAC}
+		size := uint32(unsafe.Sizeof(info))
+		st := sys.AudioFormatGetProperty(sys.FormatPropFormatInfo, uint32(len(cookie)), unsafe.Pointer(&cookie[0]), &size, unsafe.Pointer(&info))
+		if st == 0 && info.FormatID == sys.FormatFLAC && int(info.SampleRate) == si.SampleRate && int(info.ChannelsPerFrame) == si.Channels {
+			d.cookie, d.source = cookie, info
+			break
+		}
+	}
+	if d.cookie == nil {
+		return d.unsupported("AudioToolbox reads no FLAC stream from the configuration")
+	}
+	d.sampleRate, d.channels, d.frame = si.SampleRate, si.Channels, si.MaxBlockSize
+	d.counter, _ = audioutil.NewSampleCounter(d.cfg.Format)
+	return nil
+}
+
 func (d *decoder) setOpusFrame(samples int) {
 	d.frame = samples
 	d.source = sys.AudioStreamBasicDescription{
@@ -233,6 +291,18 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 				return err
 			}
 		}
+	}
+	if d.counter != nil {
+		samples, err := d.counter.Next(p.Data)
+		if err != nil {
+			return err
+		}
+		if samples != d.frame && len(d.pts) > 0 {
+			// The samples of the packets before are still to come in the
+			// length they were asked in.
+			return fmt.Errorf("audiocodec: a packet of %d samples while those of %d are pending: %w", samples, d.frame, codec.ErrInvalidData)
+		}
+		d.frame = samples
 	}
 	d.flushed = false
 

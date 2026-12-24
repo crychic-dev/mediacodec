@@ -129,11 +129,14 @@ const AACObjectLC int32 = 2
 
 // MIME types.
 const (
-	MimeH264 = "video/avc"
-	MimeHEVC = "video/hevc"
-	MimeAV1  = "video/av01"
-	MimeAAC  = "audio/mp4a-latm"
-	MimeOpus = "audio/opus"
+	MimeH264   = "video/avc"
+	MimeHEVC   = "video/hevc"
+	MimeAV1    = "video/av01"
+	MimeAAC    = "audio/mp4a-latm"
+	MimeOpus   = "audio/opus"
+	MimeMP3    = "audio/mpeg"
+	MimeFLAC   = "audio/flac"
+	MimeVorbis = "audio/vorbis"
 )
 
 // BufferInfo mirrors AMediaCodecBufferInfo.
