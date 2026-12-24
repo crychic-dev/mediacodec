@@ -33,10 +33,20 @@ func Shrink(src *image.RGBA, w, h int) *image.RGBA {
 // origin, as Shrink does; it copies src when the sizes match.
 func ShrinkInto(dst, src *image.RGBA) {
 	sw, sh := src.Rect.Dx(), src.Rect.Dy()
+	if sw == 0 || sh == 0 {
+		return
+	}
+	ShrinkBytesInto(dst, src.Pix[src.PixOffset(src.Rect.Min.X, src.Rect.Min.Y):], sw, sh, src.Stride)
+}
+
+// ShrinkBytesInto scales sw x sh premultiplied RGBA pixels stored in pix
+// with row stride into dst, whose bounds start at the origin, averaging the
+// area each output pixel covers; it copies rows when the sizes match.
+func ShrinkBytesInto(dst *image.RGBA, pix []byte, sw, sh, stride int) {
 	w, h := dst.Rect.Dx(), dst.Rect.Dy()
 	if sw == w && sh == h {
 		for y := range h {
-			copy(dst.Pix[y*dst.Stride:y*dst.Stride+4*w], src.Pix[src.PixOffset(src.Rect.Min.X, src.Rect.Min.Y+y):])
+			copy(dst.Pix[y*dst.Stride:y*dst.Stride+4*w], pix[y*stride:y*stride+4*w])
 		}
 		return
 	}
@@ -59,7 +69,7 @@ func ShrinkInto(dst, src *image.RGBA) {
 		lo, hi := y*sh, (y+1)*sh
 		for j := lo / h; j*h < hi; j++ {
 			wy := uint64(min(hi, (j+1)*h) - max(lo, j*h))
-			row := src.Pix[src.PixOffset(src.Rect.Min.X, src.Rect.Min.Y+j):]
+			row := pix[j*stride : j*stride+4*sw]
 			for x, taps := range cols {
 				s := sum[4*x : 4*x+4 : 4*x+4]
 				for _, t := range taps {

@@ -217,9 +217,35 @@ func ProbeFile(ctx context.Context, path string) (width, height int, err error) 
 
 var errEmpty = fmt.Errorf("picture: no data: %w", image.ErrFormat)
 
+// probeHeaderFirst reports formats whose dimensions gocodec.Probe reads
+// directly from header bytes without decoding pixels or crossing a process
+// boundary.
+func probeHeaderFirst(mime string) bool {
+	switch mime {
+	case core.JPEG, core.PNG, core.APNG, core.GIF, core.WebP, core.BMP:
+		return true
+	}
+	return false
+}
+
 func probe(ctx context.Context, bs []core.Backend, src *core.Source) (int, int, error) {
+	cs := readers(bs, src.MIME)
+	if probeHeaderFirst(src.MIME) {
+		for i, c := range cs {
+			if c.backend.Name() == gocodec.Name {
+				if i > 0 {
+					reordered := make([]candidate, 0, len(cs))
+					reordered = append(reordered, c)
+					reordered = append(reordered, cs[:i]...)
+					reordered = append(reordered, cs[i+1:]...)
+					cs = reordered
+				}
+				break
+			}
+		}
+	}
 	var errs []error
-	for _, c := range readers(bs, src.MIME) {
+	for _, c := range cs {
 		w, h, err := c.backend.Probe(ctx, src)
 		if err == nil {
 			return w, h, nil

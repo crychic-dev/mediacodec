@@ -867,3 +867,41 @@ func TestAnimators(t *testing.T) {
 	}
 	t.Logf("animators: gif %v, apng %v, webp %v", Animators("image/gif"), Animators("image/apng"), Animators("image/webp"))
 }
+
+func TestGlycinScaledAnimationUsesNoScratchBuffer(t *testing.T) {
+	var glycinBackend core.Backend
+	for _, b := range platform {
+		if b.Name() == "glycin" {
+			glycinBackend = b
+			break
+		}
+	}
+	if glycinBackend == nil || len(animators([]core.Backend{glycinBackend}, core.GIF)) == 0 {
+		t.Skip("glycin does not animate GIF on this machine")
+	}
+	c := animationCases()[0] // 64x48
+	data := makeGIF(t, c.w, c.h, 0, c.frames)
+	a, err := animate(context.Background(), []core.Backend{glycinBackend}, core.FromBytes(data), DecodeOptions{MaxEdge: 32}.request())
+	if err != nil {
+		t.Fatalf("animate: %v", err)
+	}
+	defer a.Close()
+
+	if a.scratch != nil {
+		t.Fatalf("glycin scaled animation allocated a full-size Go scratch buffer (%v)", a.scratch.Rect)
+	}
+	if w, h := a.Size(); w != 32 || h != 24 {
+		t.Fatalf("Size() = %dx%d, want 32x24", w, h)
+	}
+	px, _, err := a.Next(context.Background(), nil)
+	if err != nil || px == nil || px.Rect != image.Rect(0, 0, 32, 24) {
+		t.Fatalf("first Next = %v, %v; want 32x24", px, err)
+	}
+	if err := a.Rewind(); err != nil {
+		t.Fatalf("Rewind: %v", err)
+	}
+	px2, _, err := a.Next(context.Background(), nil)
+	if err != nil || px2 == nil || px2.Rect != image.Rect(0, 0, 32, 24) {
+		t.Fatalf("Next after Rewind = %v, %v; want 32x24", px2, err)
+	}
+}

@@ -51,6 +51,7 @@ type animation struct {
 	r             core.Request
 	img, request  uintptr
 	free          func()
+	srcW, srcH    int
 	w, h          int
 	loops, frames int
 	// played counts the frames since the start; still is set when the
@@ -75,7 +76,8 @@ func (a *animation) open(ctx context.Context) error {
 		a.request = glyFrameRequestNew()
 		glyFrameRequestSetLoop(a.request, false)
 	}
-	a.img, a.free, a.w, a.h = img, free, w, h
+	tw, th := a.r.Size(w, h)
+	a.img, a.free, a.srcW, a.srcH, a.w, a.h = img, free, w, h, tw, th
 	a.played, a.still = 0, false
 	return nil
 }
@@ -107,10 +109,10 @@ func (a *animation) Next(ctx context.Context, dst *image.RGBA) (time.Duration, e
 	if err != nil {
 		return 0, err
 	}
-	if w != a.w || h != a.h {
-		return 0, fmt.Errorf("glycin: a %dx%d frame of a %dx%d animation", w, h, a.w, a.h)
+	if w != a.srcW || h != a.srcH {
+		return 0, fmt.Errorf("glycin: a %dx%d frame of a %dx%d animation", w, h, a.srcW, a.srcH)
 	}
-	copyRows(dst, pix, stride)
+	core.ShrinkBytesInto(dst, pix, w, h, stride)
 	delay := time.Duration(glyFrameGetDelay(frame)) * time.Microsecond
 	if a.played == 0 && delay == 0 {
 		a.still = true

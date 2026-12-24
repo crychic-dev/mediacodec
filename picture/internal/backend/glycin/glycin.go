@@ -380,7 +380,8 @@ func (Backend) Probe(ctx context.Context, src *core.Source) (int, int, error) {
 
 // Decode implements core.Backend. The loader process decodes the whole
 // frame (loaders other than SVG's ignore a requested size) into shared
-// memory; only the copy into Go's heap is bounded here.
+// memory; pixels are scaled directly from shared memory into the bounded
+// Go-heap output so full-resolution frames never allocate on Go's heap.
 func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*image.RGBA, error) {
 	img, free, err := load(ctx, src)
 	if err != nil {
@@ -409,8 +410,9 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*i
 	if err != nil {
 		return nil, err
 	}
-	out := image.NewRGBA(image.Rect(0, 0, fw, fh))
-	copyRows(out, pix, stride)
+	tw, th := r.Size(fw, fh)
+	out := image.NewRGBA(image.Rect(0, 0, tw, th))
+	core.ShrinkBytesInto(out, pix, fw, fh, stride)
 	return out, nil
 }
 
@@ -434,14 +436,6 @@ func framePixels(frame uintptr, r core.Request) (pix []byte, w, h, stride int, e
 		return nil, 0, 0, 0, errors.New("glycin: the frame is short")
 	}
 	return unsafe.Slice((*byte)(cPointer(data)), n), w, h, stride, nil
-}
-
-// copyRows copies rows of stride bytes from pix into dst.
-func copyRows(dst *image.RGBA, pix []byte, stride int) {
-	w := dst.Rect.Dx()
-	for y := range dst.Rect.Dy() {
-		copy(dst.Pix[y*dst.Stride:y*dst.Stride+4*w], pix[y*stride:])
-	}
 }
 
 // Encode implements core.Backend. JPEG takes RGB, which is img's colour

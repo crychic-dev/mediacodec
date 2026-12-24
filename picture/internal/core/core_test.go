@@ -34,6 +34,40 @@ func TestShrinkAverages(t *testing.T) {
 	}
 }
 
+func TestShrinkBytesIntoWithPaddedStride(t *testing.T) {
+	// 4x2 source stored with padded stride 24 (4*4 + 8 padding bytes per row).
+	const sw, sh, stride = 4, 2, 24
+	pix := make([]byte, sh*stride)
+	fillRow := func(y int, r, g, b, a byte) {
+		for x := range sw {
+			off := y*stride + 4*x
+			pix[off], pix[off+1], pix[off+2], pix[off+3] = r, g, b, a
+		}
+		// Sentinel garbage in stride padding must never be read.
+		for p := 4 * sw; p < stride; p++ {
+			pix[y*stride+p] = 0xfe
+		}
+	}
+	fillRow(0, 100, 40, 20, 255)
+	fillRow(1, 200, 80, 60, 255)
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	ShrinkBytesInto(dst, pix, sw, sh, stride)
+	want := []byte{150, 60, 40, 255, 150, 60, 40, 255}
+	for i := range want {
+		if dst.Pix[i] != want[i] {
+			t.Fatalf("ShrinkBytesInto padded stride got %v, want %v", dst.Pix, want)
+		}
+	}
+
+	// Same-size copy also respects padded stride.
+	same := image.NewRGBA(image.Rect(0, 0, sw, sh))
+	ShrinkBytesInto(same, pix, sw, sh, stride)
+	if same.Pix[0] != 100 || same.Pix[same.Stride] != 200 {
+		t.Fatalf("ShrinkBytesInto same-size copy got row0[0]=%d row1[0]=%d, want 100, 200", same.Pix[0], same.Pix[same.Stride])
+	}
+}
+
 func TestSniff(t *testing.T) {
 	ftyp := func(brands string) []byte {
 		b := []byte{0, 0, 0, byte(8 + len(brands))}
