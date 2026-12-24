@@ -38,6 +38,9 @@
 // Decoded frames are returned in display order (see NewDecoder and
 // WithDecodeOrder; the Media Foundation and Intel VPL decoders and the
 // browsers' reorder natively, so WithDecodeOrder has no effect there).
+// On Linux, macOS, Windows, Android and iOS (amd64/arm64), the Go assembly backends
+// openh264 and libde265 decode progressive H.264 I/P and single-slice HEVC
+// Main pictures respectively (8-bit 4:2:0, display order).
 // AV1 decoding is available where the GPU has an AV1 decoder: on macOS with
 // an Apple M3 or newer and on iOS from the A17 Pro on (8-bit and 10-bit
 // Main profile), and on Linux and

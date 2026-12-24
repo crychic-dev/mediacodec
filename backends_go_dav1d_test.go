@@ -4,6 +4,7 @@ package mediacodec
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
@@ -16,8 +17,14 @@ func TestBackendsEnvSelectsDav1d(t *testing.T) {
 	for _, b := range codec.GoBackends() {
 		names = append(names, b.Name())
 	}
-	if len(names) != 2 || names[0] != "govpx" || names[1] != "dav1d" {
-		t.Fatalf("Go backends %v, want [govpx dav1d]", names)
+	want := []string{"govpx", "dav1d"}
+	for _, name := range []string{"openh264", "libde265"} {
+		if slices.Contains(names, name) {
+			want = append(want, name)
+		}
+	}
+	if !slices.Equal(names, want) {
+		t.Fatalf("Go backends %v, want %v", names, want)
 	}
 	t.Setenv(backendsEnv, "dav1d")
 	ctx := context.Background()

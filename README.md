@@ -60,6 +60,22 @@ needed. It is bit-exact with ffmpeg's libdav1d on Linux amd64 and on arm64
 under qemu. AV1 encoding is wired up on VA-API only; Apple Silicon has no
 AV1 encoder.
 
+On the same targets, two more Go assembly backends decode 8-bit 4:2:0:
+
+- `openh264` (OpenH264 2.7.0, BSD-2-Clause) decodes progressive H.264
+  Baseline, Main and High with I/P slices, including Constrained Baseline.
+  B slices are refused because their pixels can differ from FFmpeg's.
+  Build with `-tags mediacodec_noopenh264` to omit it.
+- `libde265` (1.1.3, LGPL-3.0-or-later) decodes HEVC Main, including
+  B pictures and HEIC items. Multi-slice pictures are refused because the
+  scalar decoder can produce different pixels. Build with
+  `-tags mediacodec_nolibde265` to omit this backend and its LGPL code.
+
+The library builds both software decoders from source. They carry no
+patent licence. See [NOTICE](NOTICE) and the generation scripts
+[scripts/gen-openh264.sh](scripts/gen-openh264.sh) and
+[scripts/gen-libde265.sh](scripts/gen-libde265.sh).
+
 **Audio** (package [`audiocodec`](audiocodec))
 
 | Platform | Backend | AAC dec | AAC enc | Opus dec | Opus enc |

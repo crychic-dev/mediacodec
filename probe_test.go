@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/internal/codec"
 )
 
 func TestProbe(t *testing.T) {
@@ -23,11 +24,11 @@ func TestProbe(t *testing.T) {
 	for _, c := range caps {
 		t.Logf("%s %s %s hardware=%v", c.Backend, c.Codec, c.Direction, c.Hardware)
 	}
-	// The Go backends come last, on every platform, in software: govpx
-	// codes VP8 and VP9 both ways, and dav1d, which builds for amd64 and
-	// arm64 outside the browser, decodes AV1. MEDIACODEC_BACKENDS may leave
-	// either out or swap them.
-	goBackend := map[string]bool{"govpx": true, "dav1d": true}
+	// Go backends follow the platform backends even with an explicit selection.
+	goBackend := map[string]bool{}
+	for _, b := range codec.GoBackends() {
+		goBackend[b.Name()] = true
+	}
 	platform := caps
 	for i, c := range caps {
 		if goBackend[c.Backend] {
@@ -43,6 +44,11 @@ func TestProbe(t *testing.T) {
 	}
 	if (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && runtime.GOOS != "js" {
 		want = append(want, mediacodec.Capability{Backend: "dav1d", Codec: mediacodec.AV1, Direction: mediacodec.Decode, MaxWidth: 8192, MaxHeight: 8192})
+	}
+	for backend, c := range map[string]string{"openh264": mediacodec.H264, "libde265": mediacodec.HEVC} {
+		if goBackend[backend] {
+			want = append(want, mediacodec.Capability{Backend: backend, Codec: c, Direction: mediacodec.Decode, MaxWidth: 8192, MaxHeight: 8192})
+		}
 	}
 	if list := os.Getenv("MEDIACODEC_BACKENDS"); strings.TrimSpace(list) != "" {
 		selected := map[string]bool{}

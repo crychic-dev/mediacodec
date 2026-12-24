@@ -77,31 +77,6 @@ func requireDecoder(t *testing.T, c mediacodec.Codec) string {
 	return dec.Backend().Name
 }
 
-// hasConformanceDecoder reports whether the decoder tests that H.264, HEVC
-// and AV1 share run for c here: AV1 on any decoder, since dav1d decodes it
-// in Go, the others on hardware.
-func hasConformanceDecoder(t *testing.T, c mediacodec.Codec) bool {
-	t.Helper()
-	if c != mediacodec.AV1 {
-		return hasHardware(t, c, mediacodec.Decode)
-	}
-	dec, err := mediacodec.NewDecoder(context.Background(), c)
-	if err != nil {
-		return false
-	}
-	dec.Close()
-	return true
-}
-
-func requireConformanceDecoder(t *testing.T, c mediacodec.Codec) {
-	t.Helper()
-	if c == mediacodec.AV1 {
-		requireDecoder(t, c)
-	} else {
-		requireHardwareDecode(t, c)
-	}
-}
-
 func requireHardwareEncode(t *testing.T, c mediacodec.Codec) {
 	t.Helper()
 	requireHardware(t, c, mediacodec.Encode)
@@ -306,7 +281,7 @@ func TestDecodeMatchesReference(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(fmt.Sprintf("%s-bf%d", c.codec, c.bframes), func(t *testing.T) {
-			requireHardwareDecode(t, c.codec)
+			backend := requireDecoder(t, c.codec)
 			s := testutil.GenerateStreamBFrames(t, c.codec, 320, 240, 60, c.bframes)
 			want := testutil.ReferenceNV12(t, s.Path, s.Codec, s.Width, s.Height)
 			dec, err := mediacodec.NewDecoder(context.Background(), c.codec)
@@ -314,7 +289,20 @@ func TestDecodeMatchesReference(t *testing.T) {
 				t.Fatalf("NewDecoder: %v", err)
 			}
 			defer dec.Close()
-			got, sizes := decodeAll(t, dec, c.codec, testutil.ReadFile(t, s.Path))
+			data := testutil.ReadFile(t, s.Path)
+			if backend == "openh264" && c.bframes > 0 {
+				for _, au := range splitStream(t, c.codec, data) {
+					err := dec.Send(t.Context(), mediacodec.Packet{Data: au})
+					if errors.Is(err, mediacodec.ErrUnsupported) {
+						return
+					}
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+				t.Fatal("accepted B slices")
+			}
+			got, sizes := decodeAll(t, dec, c.codec, data)
 			for i, sz := range sizes {
 				if sz != [2]int{320, 240} {
 					t.Fatalf("frame %d size %v", i, sz)
@@ -371,10 +359,19 @@ func TestDecodeOrderOption(t *testing.T) {
 func TestDecodeRGBA(t *testing.T) {
 	const minPSNR = 30.0
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
-		if !hasConformanceDecoder(t, c) {
+		dec, err := mediacodec.NewDecoder(t.Context(), c)
+		if errors.Is(err, mediacodec.ErrUnsupported) {
 			continue
 		}
-		s := testutil.GenerateStreamBFrames(t, c, 320, 240, 20, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bf := 2
+		if dec.Backend().Name == "openh264" {
+			bf = 0
+		}
+		dec.Close()
+		s := testutil.GenerateStreamBFrames(t, c, 320, 240, 20, bf)
 		stream := testutil.ReadFile(t, s.Path)
 		decoded := map[mediacodec.PixelFormat][]decodedFrame{}
 		for _, f := range []mediacodec.PixelFormat{mediacodec.RGBA, mediacodec.BGRA} {
@@ -432,7 +429,7 @@ func sortChecksums(s [][32]byte) {
 func TestDecodeParameterSetChange(t *testing.T) {
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
-			requireConformanceDecoder(t, c)
+			requireDecoder(t, c)
 			s1 := testutil.GenerateStream(t, c, 320, 240, 30)
 			s2 := testutil.GenerateStream(t, c, 160, 120, 30)
 			want := append(testutil.ReferenceNV12(t, s1.Path, s1.Codec, s1.Width, s1.Height),
@@ -465,7 +462,7 @@ func TestDecodeParameterSetChange(t *testing.T) {
 func TestFlushResumesAtKeyframe(t *testing.T) {
 	for _, c := range []mediacodec.Codec{mediacodec.H264, mediacodec.HEVC, mediacodec.AV1} {
 		t.Run(c, func(t *testing.T) {
-			requireConformanceDecoder(t, c)
+			requireDecoder(t, c)
 			s := testutil.GenerateStream(t, c, 160, 120, 20)
 			aus := splitStream(t, c, testutil.ReadFile(t, s.Path))
 			if len(aus) != 20 {
@@ -538,7 +535,7 @@ func TestFlushResumesAtKeyframe(t *testing.T) {
 }
 
 func TestInvalidData(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.H264)
+	requireDecoder(t, mediacodec.H264)
 	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.H264)
 	if err != nil {
 		t.Fatal(err)
@@ -562,7 +559,7 @@ func TestInvalidData(t *testing.T) {
 // prediction tables, several slices and wavefront entry points, scaling
 // lists, and a conformance window.
 func TestDecodeHEVCCodingTools(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.HEVC)
+	requireDecoder(t, mediacodec.HEVC)
 	fade := []string{"-vf", "fade=t=in:st=0:d=0.8,fade=t=out:st=1.0:d=0.6"}
 	for _, tc := range []struct {
 		name   string
@@ -584,7 +581,15 @@ func TestDecodeHEVCCodingTools(t *testing.T) {
 			want := testutil.ReferenceNV12(t, path, mediacodec.HEVC, tc.w, tc.h)
 			dec := newDecoderOrSkip(t, mediacodec.HEVC)
 			defer dec.Close()
-			got, sizes := decodeAll(t, dec, mediacodec.HEVC, testutil.ReadFile(t, path))
+			data := testutil.ReadFile(t, path)
+			if tc.name == "slices" && dec.Backend().Name == "libde265" {
+				err := dec.Send(t.Context(), mediacodec.Packet{Data: splitStream(t, mediacodec.HEVC, data)[0]})
+				if !errors.Is(err, mediacodec.ErrUnsupported) {
+					t.Fatalf("multiple slices: %v", err)
+				}
+				return
+			}
+			got, sizes := decodeAll(t, dec, mediacodec.HEVC, data)
 			for i, sz := range sizes {
 				if sz != [2]int{tc.w, tc.h} {
 					t.Fatalf("frame %d size %v, want %dx%d", i, sz, tc.w, tc.h)
@@ -601,7 +606,7 @@ func TestDecodeHEVCCodingTools(t *testing.T) {
 // refer to pictures before it and must be dropped, exactly as the reference
 // decoder does.
 func TestDecodeHEVCOpenGOP(t *testing.T) {
-	requireHardwareDecode(t, mediacodec.HEVC)
+	requireDecoder(t, mediacodec.HEVC)
 	const w, h = 320, 240
 	path := testutil.GenerateHEVC(t, w, h, 40, "bframes=3:b-pyramid=1:keyint=10:min-keyint=10:open-gop=1")
 	data := testutil.ReadFile(t, path)

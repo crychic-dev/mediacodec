@@ -1,5 +1,5 @@
-// Package heif reads and writes HEIC still images (HEIF with HEVC pictures) with the hardware
-// codecs, in the manner of image/jpeg and image/png: Decode and
+// Package heif reads and writes HEIC still images (HEIF with HEVC pictures) with the
+// video codecs, in the manner of image/jpeg and image/png: Decode and
 // DecodeConfig take an io.Reader, Encode an image.Image, and importing the
 // package registers the format with the image package, so that
 // image.Decode understands HEIC files:
@@ -8,7 +8,7 @@
 //
 //	img, format, err := image.Decode(file) // format is "heic"
 //
-// Decoding needs a hardware HEVC decoder on the machine and fails with an
+// Decoding needs an HEVC decoder (including libde265) and fails with an
 // error that wraps mediacodec.ErrUnsupported without one; encoding needs
 // a hardware HEVC encoder in the same way. DecodeConfig and DecodeInfo
 // only read the file structure and work everywhere. Pictures are 8-bit
