@@ -5,8 +5,8 @@ goasm=$(cd "${1:?expected GOASM [TARBALL]}" && pwd)
 tree=46d1d02d07aae4ef9aa81b06714d50d3af5935dd
 [ "$(git -C "$goasm" rev-parse 'HEAD^{tree}')" = "$tree" ] || { echo "expected goasm tree $tree" >&2; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd)
-dest=$root/internal/$name
-for f in "$root"/internal/goasm/host/*.go; do cmp "$f" "$goasm/host/$(basename "$f")"; done
+dest=$root/video/internal/soft/$name
+for f in "$root"/video/internal/soft/goasm/host/*.go; do cmp "$f" "$goasm/host/$(basename "$f")"; done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tarball=${2:-}

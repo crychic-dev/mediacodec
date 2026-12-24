@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/annexb"
 	"github.com/crychic-dev/mediacodec/internal/parse/h264"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // encoderSPS is the kind of SPS the VA-API encoder emits.

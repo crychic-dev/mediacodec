@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/webm"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/webm"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // These tests take AV1 and Opus through WebM files, with ffmpeg on the
@@ -26,9 +26,9 @@ func openWebM(t *testing.T, data []byte) *webm.Demuxer {
 	return d
 }
 
-func readPackets(t *testing.T, src mediacodec.PacketReader) []mediacodec.Packet {
+func readPackets(t *testing.T, src video.PacketReader) []video.Packet {
 	t.Helper()
-	var out []mediacodec.Packet
+	var out []video.Packet
 	for {
 		p, err := src.ReadPacket()
 		if err == io.EOF {
@@ -57,7 +57,7 @@ func TestOpusWebMDecode(t *testing.T) {
 				t.Fatal("no audio track")
 			}
 			format := a.Format()
-			if format.Codec != mediaformat.Opus || format.Channels != channels || format.Delay != 312 || len(format.Config) == 0 {
+			if format.Codec != container.Opus || format.Channels != channels || format.Delay != 312 || len(format.Config) == 0 {
 				t.Fatalf("format %+v", format)
 			}
 			src := a.PacketSource()
@@ -103,7 +103,7 @@ func TestOpusWebMRoundTrip(t *testing.T) {
 		t.Run(map[int]string{1: "mono", 2: "stereo"}[channels], func(t *testing.T) {
 			samples := 48000*2 + 321
 			pcm := testutil.AudioSignal(48000, channels, samples)
-			enc := newAudioEncoderOrSkip(t, mediaformat.Opus, 48000, channels, audiocodec.WithBitrate(96000*channels))
+			enc := newAudioEncoderOrSkip(t, container.Opus, 48000, channels, audio.WithBitrate(96000*channels))
 			format := enc.Format()
 			written := encodeAudio(t, enc, pcm, 48000, channels, 1470, 0)
 
@@ -112,7 +112,7 @@ func TestOpusWebMRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			aw, err := m.AddAudioTrack(mediaformat.AudioFormat(format), 48000)
+			aw, err := m.AddAudioTrack(container.AudioFormat(format), 48000)
 			if err != nil {
 				t.Fatal(err)
 			}

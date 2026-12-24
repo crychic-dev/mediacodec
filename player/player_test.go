@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
@@ -71,7 +71,7 @@ func fixture(t *testing.T, name string, encoders []string, args ...string) strin
 	return path
 }
 
-func video(size string) []string {
+func videoInput(size string) []string {
 	return []string{"-f", "lavfi", "-i", "testsrc2=size=" + size + ":rate=30"}
 }
 
@@ -81,14 +81,14 @@ func vp9() []string {
 
 // webmAV is VP9 and Opus, 3 s, a keyframe every second.
 func webmAV(t *testing.T) string {
-	args := append(video("160x120"), "-f", "lavfi", "-i", beep, "-t", "3")
+	args := append(videoInput("160x120"), "-f", "lavfi", "-i", beep, "-t", "3")
 	args = append(args, vp9()...)
 	args = append(args, "-c:a", "libopus", "-b:a", "96k")
 	return fixture(t, "av.webm", []string{"libvpx-vp9", "libopus"}, args...)
 }
 
 func webmVideoOnly(t *testing.T) string {
-	args := append(video("160x120"), "-t", "3")
+	args := append(videoInput("160x120"), "-t", "3")
 	args = append(args, vp9()...)
 	return fixture(t, "video.webm", []string{"libvpx-vp9"}, args...)
 }
@@ -112,7 +112,7 @@ func m4aVoice(t *testing.T) string {
 
 func mp4AV(t *testing.T) string {
 	requireAAC(t)
-	args := append(video("160x120"), "-f", "lavfi", "-i", beep, "-t", "3",
+	args := append(videoInput("160x120"), "-f", "lavfi", "-i", beep, "-t", "3",
 		"-c:v", "libx264", "-preset", "veryfast", "-g", "30", "-bf", "2", "-pix_fmt", "yuv420p",
 		"-c:a", "aac", "-b:a", "96k")
 	return fixture(t, "av.mp4", []string{"libx264"}, args...)
@@ -120,7 +120,7 @@ func mp4AV(t *testing.T) string {
 
 func requireAAC(t *testing.T) {
 	t.Helper()
-	dec, err := audiocodec.NewDecoder(context.Background(), audiocodec.Format{Codec: audiocodec.AAC, SampleRate: 48000, Channels: 2})
+	dec, err := audio.NewDecoder(context.Background(), audio.Format{Codec: audio.AAC, SampleRate: 48000, Channels: 2})
 	if err != nil {
 		t.Skipf("no AAC decoder on this machine: %v", err)
 	}
@@ -691,8 +691,8 @@ func TestMIMEHint(t *testing.T) {
 	saved := containers
 	t.Cleanup(func() { containers = saved })
 	var opened []string
-	fake := func(name string, sniffs bool, mimes ...string) container {
-		return container{name: name, mimes: mimes, sniff: func([]byte) bool { return sniffs },
+	fake := func(name string, sniffs bool, mimes ...string) containerFormat {
+		return containerFormat{name: name, mimes: mimes, sniff: func([]byte) bool { return sniffs },
 			open: func(io.ReaderAt, int64) (*media, error) {
 				opened = append(opened, name)
 				if name == "broken" {
@@ -701,7 +701,7 @@ func TestMIMEHint(t *testing.T) {
 				return &media{}, nil
 			}}
 	}
-	containers = []container{fake("a", false, "audio/a"), fake("broken", true), fake("b", false, "audio/b")}
+	containers = []containerFormat{fake("a", false, "audio/a"), fake("broken", true), fake("b", false, "audio/b")}
 	r := strings.NewReader("data")
 	m, err := openMedia(r, r.Size(), "audio/B; codecs=x")
 	if err != nil || m.container != "b" || strings.Join(opened, ",") != "broken,b" {
@@ -747,7 +747,7 @@ func TestFormats(t *testing.T) {
 			if tc.aac {
 				requireAAC(t)
 			}
-			args := append(video("160x120"), "-f", "lavfi", "-i", beep, "-t", "1.5", "-pix_fmt", "yuv420p")
+			args := append(videoInput("160x120"), "-f", "lavfi", "-i", beep, "-t", "1.5", "-pix_fmt", "yuv420p")
 			args = append(args, tc.args...)
 			s := openSim(t, fixture(t, tc.name, tc.encoders, args...))
 			info := s.p.Info()

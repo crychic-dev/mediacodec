@@ -22,10 +22,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/container"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // RequireFFmpeg skips the test when ffmpeg or ffprobe is missing.
@@ -45,18 +45,18 @@ func HasEncoder(t testing.TB, name string) bool {
 
 // RequireHardware skips the test unless the machine has a hardware engine
 // for the codec in the given direction.
-func RequireHardware(t testing.TB, c mediacodec.Codec, dir mediacodec.Direction) {
+func RequireHardware(t testing.TB, c video.Codec, dir video.Direction) {
 	t.Helper()
-	if !mediacodec.HasHardware(context.Background(), c, dir) {
+	if !video.HasHardware(context.Background(), c, dir) {
 		t.Skipf("no hardware %s %s on this machine", c, dir)
 	}
 }
 
 // RequireDecoder skips the test unless NewDecoder opens a decoder for c on
 // this machine, in hardware or software, the Go codecs included.
-func RequireDecoder(t testing.TB, c mediacodec.Codec) {
+func RequireDecoder(t testing.TB, c video.Codec) {
 	t.Helper()
-	dec, err := mediacodec.NewDecoder(context.Background(), c)
+	dec, err := video.NewDecoder(context.Background(), c)
 	if err != nil {
 		t.Skipf("no %s decoder on this machine: %v", c, err)
 	}
@@ -65,7 +65,7 @@ func RequireDecoder(t testing.TB, c mediacodec.Codec) {
 
 // MP4Options describes a synthetic test movie.
 type MP4Options struct {
-	Codec   mediacodec.Codec // H264 or HEVC
+	Codec   video.Codec // H264 or HEVC
 	Width   int
 	Height  int
 	Frames  int
@@ -94,12 +94,12 @@ func GenerateMP4(t testing.TB, dir string, o MP4Options) string {
 	args = append(args, "-frames:v", fmt.Sprint(o.Frames), "-pix_fmt", "yuv420p")
 	name := fmt.Sprintf("test_%s_%dx%d_%d_b%d", o.Codec, o.Width, o.Height, o.Frames, o.BFrames)
 	switch o.Codec {
-	case mediacodec.H264:
+	case video.H264:
 		if !HasEncoder(t, "libx264") {
 			t.Skip("ffmpeg has no libx264")
 		}
 		args = append(args, "-c:v", "libx264", "-preset", "veryfast", "-bf", fmt.Sprint(o.BFrames), "-g", fmt.Sprint(o.GOP))
-	case mediacodec.HEVC:
+	case video.HEVC:
 		if !HasEncoder(t, "libx265") {
 			t.Skip("ffmpeg has no libx265")
 		}
@@ -302,14 +302,14 @@ func AudioStream(t testing.TB, path string) Stream {
 
 // DecodeAudio runs the Send/Receive loop of dec over every packet of src
 // and returns the frames in order.
-func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src mediacodec.PacketReader) []*audiocodec.Frame {
+func DecodeAudio(t testing.TB, dec audio.Decoder, src video.PacketReader) []*audio.Frame {
 	t.Helper()
 	ctx := context.Background()
-	var frames []*audiocodec.Frame
+	var frames []*audio.Frame
 	drain := func() {
 		for {
 			f, err := dec.Receive(ctx)
-			if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+			if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 				return
 			}
 			if err != nil {
@@ -327,8 +327,8 @@ func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src mediacodec.PacketRead
 			t.Fatalf("ReadPacket %d: %v", n, err)
 		}
 		for {
-			err := dec.Send(ctx, audiocodec.Packet(p))
-			if errors.Is(err, audiocodec.ErrAgain) {
+			err := dec.Send(ctx, audio.Packet(p))
+			if errors.Is(err, audio.ErrAgain) {
 				drain()
 				continue
 			}
@@ -350,7 +350,7 @@ func DecodeAudio(t testing.TB, dec audiocodec.Decoder, src mediacodec.PacketRead
 // samples per channel, the first at PTS pts (counted in samples), and
 // writes every packet to w, the ones Flush brings out included. It returns
 // the number of packets.
-func EncodeAudio(t testing.TB, enc audiocodec.Encoder, pcm []int16, chunk int, pts int64, w mediacodec.PacketWriter) int {
+func EncodeAudio(t testing.TB, enc audio.Encoder, pcm []int16, chunk int, pts int64, w video.PacketWriter) int {
 	t.Helper()
 	ctx := context.Background()
 	format := enc.Format()
@@ -358,13 +358,13 @@ func EncodeAudio(t testing.TB, enc audiocodec.Encoder, pcm []int16, chunk int, p
 	drain := func() {
 		for {
 			p, err := enc.Receive(ctx)
-			if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+			if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 				return
 			}
 			if err != nil {
 				t.Fatalf("Receive: %v", err)
 			}
-			if err := w.WritePacket(mediaformat.Packet(p)); err != nil {
+			if err := w.WritePacket(container.Packet(p)); err != nil {
 				t.Fatalf("WritePacket: %v", err)
 			}
 			packets++
@@ -372,10 +372,10 @@ func EncodeAudio(t testing.TB, enc audiocodec.Encoder, pcm []int16, chunk int, p
 	}
 	for len(pcm) > 0 {
 		n := min(chunk*format.Channels, len(pcm))
-		f := audiocodec.S16Frame(pcm[:n], format.SampleRate, format.Channels, pts)
+		f := audio.S16Frame(pcm[:n], format.SampleRate, format.Channels, pts)
 		for {
 			err := enc.Send(ctx, f)
-			if errors.Is(err, audiocodec.ErrAgain) {
+			if errors.Is(err, audio.ErrAgain) {
 				drain()
 				continue
 			}

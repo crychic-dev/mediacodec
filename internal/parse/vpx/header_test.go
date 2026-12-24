@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/ivf"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 // readIVF returns the frames of an IVF file.

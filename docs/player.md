@@ -30,7 +30,7 @@ st := p.State() // Position, Duration, Playing, Buffering, Ended, Err
 | Ogg (Opus, Vorbis, FLAC) | `ogg` | voice messages |
 | FLAC, WAV, MP3, ADTS | `flac`, `wav`, `mp3`, `adts` | |
 
-Codecs are whatever `mediacodec` and `audiocodec` decode on the platform. ADTS has no index: its duration is 0 and a seek reads the stream again from the start.
+Codecs are whatever `video` and `audio` decode on the platform. ADTS has no index: its duration is 0 and a seek reads the stream again from the start.
 
 ## Audio
 

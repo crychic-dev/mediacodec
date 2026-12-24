@@ -34,12 +34,12 @@ Run `go vet -asmdecl=false ./...`. The asmdecl check does not know goasm's calli
 | Code | Licence | File |
 | --- | --- | --- |
 | This module | Apache-2.0 | [LICENSE](../LICENSE) |
-| dav1d 1.5.5 | BSD-2-Clause | `internal/dav1d/COPYING` |
-| OpenH264 2.7.0 | BSD-2-Clause | `internal/openh264/LICENSE` |
-| libde265 1.1.3 | LGPL-3.0-or-later | `internal/libde265/COPYING` |
-| libc++ 22.1.8 (in libde265) | Apache-2.0 WITH LLVM-exception | `internal/libde265/LICENSE.libcxx` |
-| musl (in the generated decoders) | MIT | `internal/dav1d/COPYRIGHT.musl` |
-| goasm host runtime | MIT | `internal/goasm/LICENSE` |
+| dav1d 1.5.5 | BSD-2-Clause | `video/internal/soft/dav1d/COPYING` |
+| OpenH264 2.7.0 | BSD-2-Clause | `video/internal/soft/openh264/LICENSE` |
+| libde265 1.1.3 | LGPL-3.0-or-later | `video/internal/soft/libde265/COPYING` |
+| libc++ 22.1.8 (in libde265) | Apache-2.0 WITH LLVM-exception | `video/internal/soft/libde265/LICENSE.libcxx` |
+| musl (in the generated decoders) | MIT | `video/internal/soft/dav1d/COPYRIGHT.musl` |
+| goasm host runtime | MIT | `video/internal/soft/goasm/LICENSE` |
 | govpx, gopus | BSD-3-Clause | Go modules |
 | crychic-dev/go-mp3 (fork of hajimehoshi/go-mp3 v0.3.4) | Apache-2.0 | Go module |
 | crychic-dev/vorbis (fork of jfreymuth/vorbis v1.0.2) | MIT | Go module |

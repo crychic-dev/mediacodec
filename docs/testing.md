@@ -7,9 +7,9 @@ Tests compare against ffmpeg and ffprobe and skip when those, the hardware or a 
 | `CGO_ENABLED=0 go test ./...` | Everything the machine has | ffmpeg, ffprobe |
 | `go vet -asmdecl=false ./...` | vet ([why](build.md#vet)) | |
 | `MEDIACODEC_BACKENDS=vaapi go test -count=1 .` | One video backend; any name from [selection](selection.md#environment-variables) | |
-| `MEDIACODEC_AUDIO_BACKENDS=gopus go test ./audiocodec` | One audio backend | |
+| `MEDIACODEC_AUDIO_BACKENDS=gopus go test ./audio` | One audio backend | |
 | `./scripts/vaapi_fake_driver_test.sh` | VA-API against a fake VA driver that checks every submitted buffer; VP8, VP9 and AV1 submissions match ffmpeg's byte for byte | docker or podman; `--nix` for nix on Linux |
-| `./scripts/browser_test.sh [args]` | WebCodecs in a headless browser; default: root, `audiocodec`, `internal/containertest` | Chrome, Chromium or Edge (`MEDIACODEC_BROWSER` for another), ffmpeg |
+| `./scripts/browser_test.sh [args]` | WebCodecs in a headless browser; default: `video`, `audio`, `internal/testkit/containertest` | Chrome, Chromium or Edge (`MEDIACODEC_BROWSER` for another), ffmpeg |
 | `./scripts/browser_test.sh ./picture` | `picture` in the browser | same |
 | `./scripts/glycin_test.sh` | `picture` with glycin from nixpkgs | nix, ffmpeg |
 | `./scripts/crossbuild.sh` | `CGO_ENABLED=0` builds of every target | |
@@ -36,10 +36,10 @@ Tests compare against ffmpeg and ffprobe and skip when those, the hardware or a 
 | Target | Package |
 | --- | --- |
 | `FuzzGoH26x` | root (openh264, libde265) |
-| `FuzzDecode` | `internal/dav1d`, `picture` |
+| `FuzzDecode` | `video/internal/soft/dav1d`, `picture` |
 | `FuzzAnimation` | `picture` |
-| `FuzzParseSequenceAndFrame` | `internal/av1` |
-| `FuzzDemuxer` | `mediaformat/webm` |
+| `FuzzParseSequenceAndFrame` | `internal/parse/av1` |
+| `FuzzDemuxer` | `container/webm` |
 | `FuzzJPEGOrientation` | `picture/internal/core` |
 
 Example: `go test -fuzz FuzzGoH26x -run '^$' .`

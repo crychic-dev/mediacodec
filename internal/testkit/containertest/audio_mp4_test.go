@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/mp4"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // These tests take the audio codecs through MP4 files, with ffmpeg on the
@@ -63,7 +63,7 @@ func (f *memFile) Seek(offset int64, whence int) (int64, error) {
 
 // trackPackets reads every packet of an audio track with the edit list
 // applied, and returns the track's time scale and length with them.
-func trackPackets(t *testing.T, a *mp4.AudioTrack) (packets []mediacodec.Packet, timeScale int32, length time.Duration) {
+func trackPackets(t *testing.T, a *mp4.AudioTrack) (packets []video.Packet, timeScale int32, length time.Duration) {
 	t.Helper()
 	src := a.PacketSource()
 	for {
@@ -80,7 +80,7 @@ func trackPackets(t *testing.T, a *mp4.AudioTrack) (packets []mediacodec.Packet,
 
 // presented joins the samples of frames that lie in the presentation: from
 // PTS 0 (in units of timeScale) up to length.
-func presented(frames []*audiocodec.Frame, timeScale int32, length time.Duration) []int16 {
+func presented(frames []*audio.Frame, timeScale int32, length time.Duration) []int16 {
 	var out []int16
 	for _, f := range frames {
 		s := f.Int16s()
@@ -105,19 +105,19 @@ func presented(frames []*audiocodec.Frame, timeScale int32, length time.Duration
 func TestAudioTrackDecode(t *testing.T) {
 	cases := []struct {
 		name                 string
-		codec                mediacodec.Codec
+		codec                video.Codec
 		sampleRate, channels int
 		args                 []string
 		decoder              string
 		delay                int
 		frame                int
 	}{
-		{"aac", mediaformat.AAC, 48000, 2, []string{"-c:a", "aac", "-b:a", "128k"}, "aac", 1024, 1024},
-		{"aac_44100_mono", mediaformat.AAC, 44100, 1, []string{"-c:a", "aac", "-b:a", "96k"}, "aac", 1024, 1024},
-		{"opus", mediaformat.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k"}, "libopus", 312, 960},
-		{"opus_mono", mediaformat.Opus, 48000, 1, []string{"-c:a", "libopus", "-b:a", "48k"}, "libopus", 312, 960},
-		{"opus_10ms", mediaformat.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k", "-frame_duration", "10"}, "libopus", 312, 480},
-		{"opus_60ms", mediaformat.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k", "-frame_duration", "60"}, "libopus", 312, 2880},
+		{"aac", container.AAC, 48000, 2, []string{"-c:a", "aac", "-b:a", "128k"}, "aac", 1024, 1024},
+		{"aac_44100_mono", container.AAC, 44100, 1, []string{"-c:a", "aac", "-b:a", "96k"}, "aac", 1024, 1024},
+		{"opus", container.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k"}, "libopus", 312, 960},
+		{"opus_mono", container.Opus, 48000, 1, []string{"-c:a", "libopus", "-b:a", "48k"}, "libopus", 312, 960},
+		{"opus_10ms", container.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k", "-frame_duration", "10"}, "libopus", 312, 480},
+		{"opus_60ms", container.Opus, 48000, 2, []string{"-c:a", "libopus", "-b:a", "96k", "-frame_duration", "60"}, "libopus", 312, 2880},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -160,7 +160,7 @@ func TestAudioTrackDecode(t *testing.T) {
 			// the pre-skip.)
 			ref := testutil.DecodeAudio(t, path, true, c.decoder)
 			skip := 0
-			if c.codec == mediaformat.Opus {
+			if c.codec == container.Opus {
 				skip = 120 * c.channels
 			}
 			if len(all) != len(ref) {
@@ -193,21 +193,21 @@ func TestAudioTrackDecode(t *testing.T) {
 func TestAudioMuxRoundTrip(t *testing.T) {
 	testutil.RequireFFmpeg(t)
 	cases := []struct {
-		codec                mediacodec.Codec
+		codec                video.Codec
 		sampleRate, channels int
 		name                 string
 		minSNR               float64
 	}{
-		{mediaformat.AAC, 48000, 2, "aac", 20},
-		{mediaformat.AAC, 44100, 1, "aac", 20},
-		{mediaformat.Opus, 48000, 2, "opus", 15},
-		{mediaformat.Opus, 48000, 1, "opus", 15},
+		{container.AAC, 48000, 2, "aac", 20},
+		{container.AAC, 44100, 1, "aac", 20},
+		{container.Opus, 48000, 2, "opus", 15},
+		{container.Opus, 48000, 1, "opus", 15},
 	}
 	for _, c := range cases {
 		t.Run(fmt.Sprintf("%s_%d_%dch", c.codec, c.sampleRate, c.channels), func(t *testing.T) {
 			samples := c.sampleRate*2 + 321
 			pcm := testutil.AudioSignal(c.sampleRate, c.channels, samples)
-			enc := newAudioEncoderOrSkip(t, c.codec, c.sampleRate, c.channels, audiocodec.WithBitrate(96000*c.channels))
+			enc := newAudioEncoderOrSkip(t, c.codec, c.sampleRate, c.channels, audio.WithBitrate(96000*c.channels))
 			format := enc.Format()
 			written := encodeAudio(t, enc, pcm, c.sampleRate, c.channels, 1470, 0)
 			n := len(written)
@@ -217,7 +217,7 @@ func TestAudioMuxRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			aw, err := m.AddAudioTrack(mediaformat.AudioFormat(format), uint32(c.sampleRate))
+			aw, err := m.AddAudioTrack(container.AudioFormat(format), uint32(c.sampleRate))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -244,7 +244,7 @@ func TestAudioMuxRoundTrip(t *testing.T) {
 			// the last packet too, as it does with files of its own.)
 			heard := testutil.DecodeAudio(t, path, false, "")
 			wantHeard := samples
-			if c.codec == mediaformat.Opus {
+			if c.codec == container.Opus {
 				wantHeard = n*format.FrameSamples - format.Delay
 			}
 			// (ffmpeg 7 and older play the padding of AAC as well.)
@@ -254,7 +254,7 @@ func TestAudioMuxRoundTrip(t *testing.T) {
 			// (An Opus encoder in the telephony mode filters the low end:
 			// the tones lead by a few samples and compare worse.)
 			minSNR, lead := c.minSNR, 0
-			if c.codec == mediaformat.Opus && telephonyOpus() {
+			if c.codec == container.Opus && telephonyOpus() {
 				minSNR, lead = 12, 8
 			}
 			shift, snr := testutil.AudioAlignment(pcm, heard, c.channels, 8)
@@ -330,12 +330,12 @@ func TestAudioTrackDecodeHEAAC(t *testing.T) {
 			}
 			format := a.Format()
 			t.Logf("format %+v, time scale %d, %d samples", format, a.TimeScale, a.SampleCount())
-			if format.Codec != mediaformat.AAC || format.SampleRate != sampleRate || format.Channels != channels || format.FrameSamples != 2048 {
+			if format.Codec != container.AAC || format.SampleRate != sampleRate || format.Channels != channels || format.FrameSamples != 2048 {
 				t.Errorf("format %+v; want aac at %d Hz with %d channels in frames of 2048", format, sampleRate, channels)
 			}
 			packets, _, _ := trackPackets(t, a)
 			dec := newAudioDecoderOrSkip(t, format)
-			decode := func(packets []mediacodec.Packet) []int16 {
+			decode := func(packets []video.Packet) []int16 {
 				frames := decodeAudioOrSkip(t, dec, packets)
 				if len(frames) != len(packets) {
 					t.Fatalf("got %d frames for %d packets", len(frames), len(packets))

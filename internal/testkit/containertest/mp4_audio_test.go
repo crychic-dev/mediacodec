@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/mp4"
 	"github.com/crychic-dev/mediacodec/internal/testkit/mediatest"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
 )
 
 // These tests are about what the container does with an audio track:
@@ -20,10 +20,10 @@ import (
 // codecs through MP4 files are in the root package (audio_mp4_test.go),
 // where they also run in a browser.
 
-func audioDecoderOrSkip(t *testing.T, format mediaformat.AudioFormat) audiocodec.Decoder {
+func audioDecoderOrSkip(t *testing.T, format container.AudioFormat) audio.Decoder {
 	t.Helper()
-	dec, err := audiocodec.NewDecoder(context.Background(), audiocodec.Format(format))
-	if errors.Is(err, mediaformat.ErrUnsupported) {
+	dec, err := audio.NewDecoder(context.Background(), audio.Format(format))
+	if errors.Is(err, container.ErrUnsupported) {
 		t.Skipf("no %s decoder on this platform: %v", format.Codec, err)
 	}
 	if err != nil {
@@ -33,10 +33,10 @@ func audioDecoderOrSkip(t *testing.T, format mediaformat.AudioFormat) audiocodec
 	return dec
 }
 
-func audioEncoderOrSkip(t *testing.T, c mediaformat.Codec, sampleRate, channels int, opts ...audiocodec.EncoderOption) audiocodec.Encoder {
+func audioEncoderOrSkip(t *testing.T, c container.Codec, sampleRate, channels int, opts ...audio.EncoderOption) audio.Encoder {
 	t.Helper()
-	enc, err := audiocodec.NewEncoder(context.Background(), c, sampleRate, channels, opts...)
-	if errors.Is(err, mediaformat.ErrUnsupported) {
+	enc, err := audio.NewEncoder(context.Background(), c, sampleRate, channels, opts...)
+	if errors.Is(err, container.ErrUnsupported) {
 		t.Skipf("no %s encoder on this platform: %v", c, err)
 	}
 	if err != nil {
@@ -117,7 +117,7 @@ func TestMuxAudioWithVideo(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
 	const sampleRate, channels = 48000, 2
 	dir := t.TempDir()
-	srcPath := mediatest.GenerateMP4(t, dir, mediatest.MP4Options{Codec: mediaformat.H264, Width: 160, Height: 120, Frames: 60, BFrames: 2, GOP: 15})
+	srcPath := mediatest.GenerateMP4(t, dir, mediatest.MP4Options{Codec: container.H264, Width: 160, Height: 120, Frames: 60, BFrames: 2, GOP: 15})
 	in, err := mp4.Open(srcPath)
 	if err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestMuxAudioWithVideo(t *testing.T) {
 		{"wall_clock", 500 * time.Millisecond, 1_760_000_000},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			enc := audioEncoderOrSkip(t, mediaformat.AAC, sampleRate, channels)
+			enc := audioEncoderOrSkip(t, container.AAC, sampleRate, channels)
 			path := filepath.Join(dir, c.name+".mp4")
 			m, err := mp4.Create(path)
 			if err != nil {
@@ -156,7 +156,7 @@ func TestMuxAudioWithVideo(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			aw, err := m.AddAudioTrack(mediaformat.AudioFormat(enc.Format()), sampleRate)
+			aw, err := m.AddAudioTrack(container.AudioFormat(enc.Format()), sampleRate)
 			if err != nil {
 				t.Fatal(err)
 			}

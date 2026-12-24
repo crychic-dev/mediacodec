@@ -4,40 +4,39 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/adts"
+	"github.com/crychic-dev/mediacodec/container/flac"
+	"github.com/crychic-dev/mediacodec/container/mp3"
+	"github.com/crychic-dev/mediacodec/container/mp4"
+	"github.com/crychic-dev/mediacodec/container/ogg"
+	"github.com/crychic-dev/mediacodec/container/wav"
+	"github.com/crychic-dev/mediacodec/container/webm"
 	"io"
 	"mime"
 	"strings"
 	"time"
-
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/adts"
-	"github.com/crychic-dev/mediacodec/mediaformat/flac"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp3"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
-	"github.com/crychic-dev/mediacodec/mediaformat/ogg"
-	"github.com/crychic-dev/mediacodec/mediaformat/wav"
-	"github.com/crychic-dev/mediacodec/mediaformat/webm"
 )
 
 // audioSource is an audio track: its packets and the format a decoder
 // needs.
 type audioSource interface {
-	mediaformat.PacketSeeker
-	Format() mediaformat.AudioFormat
+	container.PacketSeeker
+	Format() container.AudioFormat
 }
 
 // media is an opened file with its first video and audio track.
 type media struct {
 	container string
 	duration  time.Duration
-	video     mediaformat.PacketSeeker
+	video     container.PacketSeeker
 	videoInfo VideoInfo
 	videoCSD  [][]byte
 	audio     audioSource
 }
 
-// container is a file format the player reads.
-type container struct {
+// containerFormat is a file format the player reads.
+type containerFormat struct {
 	name  string
 	mimes []string
 	// sniff reports whether the first bytes of a file are this format's.
@@ -48,7 +47,7 @@ type container struct {
 // containers are tried in this order. A demuxer added to mediaformat
 // joins the player with one entry here; the codecs need nothing, as
 // audiocodec and mediacodec decide what they decode.
-var containers = []container{
+var containers = []containerFormat{
 	{name: "webm", mimes: []string{"video/webm", "audio/webm", "video/x-matroska", "audio/x-matroska"}, sniff: sniffWebM, open: openWebM},
 	{name: "mp4", mimes: []string{"video/mp4", "audio/mp4", "audio/x-m4a", "audio/m4a", "video/quicktime"}, sniff: sniffMP4, open: openMP4},
 	{name: "ogg", mimes: []string{"audio/ogg", "application/ogg", "audio/opus"}, sniff: sniffOgg, open: openOgg},
@@ -70,7 +69,7 @@ func openMedia(r io.ReaderAt, size int64, mimeType string) (*media, error) {
 	if n, err := r.ReadAt(head, 0); err != nil && !(errors.Is(err, io.EOF) && n == len(head)) {
 		return nil, fmt.Errorf("player: read the file header: %w", err)
 	}
-	var candidates []container
+	var candidates []containerFormat
 	for _, c := range containers {
 		if c.sniff(head) {
 			candidates = append(candidates, c)
@@ -100,7 +99,7 @@ func openMedia(r io.ReaderAt, size int64, mimeType string) (*media, error) {
 	return nil, fmt.Errorf("%w: %w", ErrUnknownFormat, errors.Join(errs...))
 }
 
-func hasContainer(list []container, name string) bool {
+func hasContainer(list []containerFormat, name string) bool {
 	for _, c := range list {
 		if c.name == name {
 			return true
@@ -184,7 +183,7 @@ func openWebM(r io.ReaderAt, size int64) (*media, error) {
 		m.video = v.PacketSource()
 		m.videoInfo = VideoInfo{Codec: v.Codec, Width: v.Width, Height: v.Height}
 		ps := v.ParamSets()
-		if len(ps) == 0 && (v.Codec == mediaformat.H264 || v.Codec == mediaformat.HEVC) && v.FrameCount() > 0 {
+		if len(ps) == 0 && (v.Codec == container.H264 || v.Codec == container.HEVC) && v.FrameCount() > 0 {
 			if pkt, err := v.Packet(0); err == nil {
 				ps = extractParamSets(v.Codec, pkt.Data)
 			}
@@ -208,7 +207,7 @@ func openMP4(r io.ReaderAt, size int64) (*media, error) {
 		m.videoInfo = VideoInfo{Codec: v.Codec, Width: v.Width, Height: v.Height}
 		m.videoInfo.Rotation, m.videoInfo.Mirror = v.Orientation()
 		ps := v.ParamSets()
-		if len(ps) == 0 && (v.Codec == mediaformat.H264 || v.Codec == mediaformat.HEVC) && v.SampleCount() > 0 {
+		if len(ps) == 0 && (v.Codec == container.H264 || v.Codec == container.HEVC) && v.SampleCount() > 0 {
 			if au, err := v.AccessUnit(0); err == nil {
 				ps = extractParamSets(v.Codec, au.Data)
 			}
@@ -244,17 +243,17 @@ func openADTS(r io.ReaderAt, size int64) (*media, error) {
 type rewinder struct {
 	r       *adts.Reader
 	reopen  func() (*adts.Reader, error)
-	pending []mediaformat.Packet
+	pending []container.Packet
 }
 
-func (s *rewinder) Format() mediaformat.AudioFormat { return s.r.Format() }
-func (s *rewinder) Codec() mediaformat.Codec        { return s.r.Codec() }
-func (s *rewinder) TimeScale() int32                { return s.r.TimeScale() }
+func (s *rewinder) Format() container.AudioFormat { return s.r.Format() }
+func (s *rewinder) Codec() container.Codec        { return s.r.Codec() }
+func (s *rewinder) TimeScale() int32              { return s.r.TimeScale() }
 
 // Length is unknown: ADTS has no index.
 func (s *rewinder) Length() time.Duration { return 0 }
 
-func (s *rewinder) ReadPacket() (mediaformat.Packet, error) {
+func (s *rewinder) ReadPacket() (container.Packet, error) {
 	if len(s.pending) > 0 {
 		p := s.pending[0]
 		s.pending = s.pending[1:]
@@ -272,7 +271,7 @@ func (s *rewinder) SeekKeyframe(t time.Duration) (time.Duration, error) {
 	}
 	s.r, s.pending = r, nil
 	scale := int64(r.TimeScale())
-	var prev *mediaformat.Packet
+	var prev *container.Packet
 	for {
 		p, err := r.ReadPacket()
 		if err == io.EOF {

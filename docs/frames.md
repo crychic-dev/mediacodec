@@ -1,9 +1,9 @@
 # Video frames
 
-`videoframe.ExtractFrame` decodes one still frame of a video file, the picture a chat client shows before playback. API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/videoframe).
+`frame.ExtractFrame` decodes one still frame of a video file, the picture a chat client shows before playback. API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/video/frame).
 
 ```go
-f, b, err := videoframe.ExtractFrame(ctx, "clip.mov", videoframe.Options{MaxEdge: 640})
+f, b, err := frame.ExtractFrame(ctx, "clip.mov", frame.Options{MaxEdge: 640})
 // f.Image: *image.RGBA, upright; f.Width, f.Height: display size; f.Duration (0 when unknown)
 // b.Name: the backend that decoded it
 ```

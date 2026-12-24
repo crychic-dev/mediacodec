@@ -2,7 +2,7 @@
 
 ## picture
 
-API: [picture](https://pkg.go.dev/github.com/crychic-dev/mediacodec/picture), [image/heif](https://pkg.go.dev/github.com/crychic-dev/mediacodec/image/heif), [image/avif](https://pkg.go.dev/github.com/crychic-dev/mediacodec/image/avif).
+API: [picture](https://pkg.go.dev/github.com/crychic-dev/mediacodec/picture), [picture/heif](https://pkg.go.dev/github.com/crychic-dev/mediacodec/picture/heif), [picture/avif](https://pkg.go.dev/github.com/crychic-dev/mediacodec/picture/avif).
 
 Decoding returns the first frame upright, in sRGB, as an `*image.RGBA` with premultiplied alpha, plus the backend that served. Encoding writes JPEG or PNG. [Animations](#animations) play frame by frame.
 
@@ -51,17 +51,17 @@ for {
 - `Animators(mimeType)` lists the backends in the order they are tried. An open failure moves on; a failure during `Next` is returned.
 - glycin 2.2.3's WebP loader clears the wrong area when an opaque lossy frame follows a frame disposed to the background ([image-rs/image-webp#178](https://github.com/image-rs/image-webp/pull/178), fixed upstream). The test skips that case for `glycin`.
 
-## image/avif, image/heif
+## picture/avif, picture/heif
 
 Importing either package registers it with `image.Decode`:
 
 ```go
-import _ "github.com/crychic-dev/mediacodec/image/heif"
+import _ "github.com/crychic-dev/mediacodec/picture/heif"
 
 img, format, err := image.Decode(f) // format "heic"
 ```
 
-| | HEIC (`image/heif`) | AVIF (`image/avif`) |
+| | HEIC (`picture/heif`) | AVIF (`picture/avif`) |
 | --- | --- | --- |
 | Decode needs | An HEVC decoder (libde265 on amd64 and arm64) | An AV1 decoder (dav1d on amd64 and arm64) |
 | Encode needs | A hardware HEVC encoder | A hardware AV1 encoder (VA-API only; none on Apple Silicon) |

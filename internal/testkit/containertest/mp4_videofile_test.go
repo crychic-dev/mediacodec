@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/mp4"
 	"github.com/crychic-dev/mediacodec/internal/testkit/mediatest"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 type fakeScreen struct {
@@ -61,16 +61,16 @@ func rgbPSNR(a *image.RGBA, b image.Image) float64 {
 
 const videoTimeScale = 90000
 
-func encodeVideo(t *testing.T, sink mediaformat.PacketWriter, w, h, fps, frames int) *image.RGBA {
+func encodeVideo(t *testing.T, sink container.PacketWriter, w, h, fps, frames int) *image.RGBA {
 	t.Helper()
-	enc, err := mediacodec.NewEncoder(t.Context(), mediaformat.H264, w, h,
-		mediacodec.WithInputFormat(mediacodec.RGBA), mediacodec.WithTimeScale(videoTimeScale),
-		mediacodec.WithFrameRate(float64(fps)), mediacodec.WithBitrate(2_000_000))
+	enc, err := video.NewEncoder(t.Context(), container.H264, w, h,
+		video.WithInputFormat(video.RGBA), video.WithTimeScale(videoTimeScale),
+		video.WithFrameRate(float64(fps)), video.WithBitrate(2_000_000))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer enc.Close()
-	writer := mediacodec.NewEncodeWriter(enc, sink)
+	writer := video.NewEncodeWriter(enc, sink)
 	screen := newFakeScreen(w, h)
 	first := image.NewRGBA(screen.img.Rect)
 	for i := range frames {
@@ -78,7 +78,7 @@ func encodeVideo(t *testing.T, sink mediaformat.PacketWriter, w, h, fps, frames 
 		if i == 0 {
 			copy(first.Pix, screen.img.Pix)
 		}
-		frame := &mediacodec.Frame{Width: w, Height: h, Format: mediacodec.RGBA,
+		frame := &video.Frame{Width: w, Height: h, Format: video.RGBA,
 			Planes: [][]byte{screen.img.Pix}, Strides: []int{screen.img.Stride}, PTS: int64(i * videoTimeScale / fps)}
 		if err := writer.WriteFrame(t.Context(), frame); err != nil {
 			t.Fatal(err)
@@ -92,10 +92,10 @@ func encodeVideo(t *testing.T, sink mediaformat.PacketWriter, w, h, fps, frames 
 
 func TestVideoFileRecordsVideo(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
-	mediatest.RequireHardware(t, mediaformat.H264, mediacodec.Encode)
+	mediatest.RequireHardware(t, container.H264, video.Encode)
 	dir := t.TempDir()
 	out := filepath.Join(dir, "rec.mp4")
-	sink, err := mp4.CreateVideoFile(out, mediaformat.H264, videoTimeScale)
+	sink, err := mp4.CreateVideoFile(out, container.H264, videoTimeScale)
 	if err != nil {
 		t.Fatal(err)
 	}

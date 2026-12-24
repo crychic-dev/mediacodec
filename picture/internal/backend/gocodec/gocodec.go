@@ -23,10 +23,10 @@ import (
 	_ "golang.org/x/image/bmp"  // registers BMP
 	_ "golang.org/x/image/webp" // registers WebP
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/image/avif"
-	"github.com/crychic-dev/mediacodec/image/heif"
+	"github.com/crychic-dev/mediacodec/picture/avif"
+	"github.com/crychic-dev/mediacodec/picture/heif"
 	"github.com/crychic-dev/mediacodec/picture/internal/core"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // Name is the backend's name.
@@ -47,9 +47,9 @@ func (Backend) Reads(mime string) (core.Info, bool) {
 	case "", core.JPEG, core.PNG, core.APNG, core.GIF, core.WebP, core.BMP:
 		return info, true
 	case core.AVIF:
-		return videoDecoder(mediacodec.AV1)
+		return videoDecoder(video.AV1)
 	case core.HEIC, core.HEIF:
-		return videoDecoder(mediacodec.HEVC)
+		return videoDecoder(video.HEVC)
 	}
 	return core.Info{}, false
 }
@@ -59,18 +59,18 @@ func (Backend) Writes(mime string) (core.Info, bool) {
 	return info, mime == core.JPEG || mime == core.PNG
 }
 
-var videoDecoders = map[mediacodec.Codec]func() (mediacodec.BackendInfo, bool){
-	mediacodec.AV1:  sync.OnceValues(func() (mediacodec.BackendInfo, bool) { return openVideoDecoder(mediacodec.AV1) }),
-	mediacodec.HEVC: sync.OnceValues(func() (mediacodec.BackendInfo, bool) { return openVideoDecoder(mediacodec.HEVC) }),
+var videoDecoders = map[video.Codec]func() (video.BackendInfo, bool){
+	video.AV1:  sync.OnceValues(func() (video.BackendInfo, bool) { return openVideoDecoder(video.AV1) }),
+	video.HEVC: sync.OnceValues(func() (video.BackendInfo, bool) { return openVideoDecoder(video.HEVC) }),
 }
 
 // openVideoDecoder opens and closes a decoder for c the way the AVIF and
 // HEIF packages do, because only opening tells whether a platform's
 // software decoder takes c.
-func openVideoDecoder(c mediacodec.Codec) (mediacodec.BackendInfo, bool) {
-	d, err := mediacodec.NewDecoder(context.Background(), c, mediacodec.WithOutputFormat(mediacodec.RGBA), mediacodec.WithDecodeOrder())
+func openVideoDecoder(c video.Codec) (video.BackendInfo, bool) {
+	d, err := video.NewDecoder(context.Background(), c, video.WithOutputFormat(video.RGBA), video.WithDecodeOrder())
 	if err != nil {
-		return mediacodec.BackendInfo{}, false
+		return video.BackendInfo{}, false
 	}
 	defer d.Close()
 	return d.Backend(), true
@@ -78,7 +78,7 @@ func openVideoDecoder(c mediacodec.Codec) (mediacodec.BackendInfo, bool) {
 
 // videoDecoder reports the decoder the AVIF or HEIF package would open
 // for c, as the Info of the Go backend for that format.
-func videoDecoder(c mediacodec.Codec) (core.Info, bool) {
+func videoDecoder(c video.Codec) (core.Info, bool) {
 	b, ok := videoDecoders[c]()
 	if !ok {
 		return core.Info{}, false

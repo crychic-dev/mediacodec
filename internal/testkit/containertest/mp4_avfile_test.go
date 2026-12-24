@@ -8,20 +8,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/mp4"
 	"github.com/crychic-dev/mediacodec/internal/testkit/mediatest"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/mp4"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 func TestAVFileRecordsVideoAndSound(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
-	mediatest.RequireHardware(t, mediaformat.H264, mediacodec.Encode)
+	mediatest.RequireHardware(t, container.H264, video.Encode)
 	const sampleRate, channels = 48000, 2
-	enc := audioEncoderOrSkip(t, mediaformat.AAC, sampleRate, channels)
+	enc := audioEncoderOrSkip(t, container.AAC, sampleRate, channels)
 	out := filepath.Join(t.TempDir(), "rec.mp4")
-	f, err := mp4.CreateAVFile(out, mediaformat.H264, videoTimeScale, mediaformat.AudioFormat(enc.Format()), sampleRate)
+	f, err := mp4.CreateAVFile(out, container.H264, videoTimeScale, container.AudioFormat(enc.Format()), sampleRate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestAVFileClose(t *testing.T) {
 	mediatest.RequireFFmpeg(t)
 	const sampleRate, channels = 48000, 2
 	dir := t.TempDir()
-	src, err := mp4.Open(mediatest.GenerateMP4(t, dir, mediatest.MP4Options{Codec: mediaformat.H264, Width: 160, Height: 120, Frames: 30, GOP: 15}))
+	src, err := mp4.Open(mediatest.GenerateMP4(t, dir, mediatest.MP4Options{Codec: container.H264, Width: 160, Height: 120, Frames: 30, GOP: 15}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,9 +107,9 @@ func TestAVFileClose(t *testing.T) {
 			name = "track_writers"
 		}
 		t.Run(name, func(t *testing.T) {
-			enc := audioEncoderOrSkip(t, mediaformat.AAC, sampleRate, channels)
+			enc := audioEncoderOrSkip(t, container.AAC, sampleRate, channels)
 			path := filepath.Join(dir, name+".mp4")
-			f, err := mp4.CreateAVFile(path, v.Codec, v.TimeScale, mediaformat.AudioFormat(enc.Format()), sampleRate)
+			f, err := mp4.CreateAVFile(path, v.Codec, v.TimeScale, container.AudioFormat(enc.Format()), sampleRate)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -140,7 +140,7 @@ func TestAVFileClose(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := f.WriteVideoPacket(mediaformat.Packet{}); err == nil {
+			if err := f.WriteVideoPacket(container.Packet{}); err == nil {
 				t.Error("WriteVideoPacket after the file was finished succeeded")
 			}
 			if err := f.Close(); err != nil {
@@ -161,10 +161,10 @@ func TestCreateAVFileRejects(t *testing.T) {
 		t.Skip("CreateAVFile creates the file before it checks the formats, and js has no file system")
 	}
 	dir := t.TempDir()
-	if _, err := mp4.CreateAVFile(filepath.Join(dir, "a.mp4"), mediaformat.AV1, 90000, mediaformat.AudioFormat{Codec: mediaformat.AAC, SampleRate: 48000, Channels: 2}, 48000); err == nil {
+	if _, err := mp4.CreateAVFile(filepath.Join(dir, "a.mp4"), container.AV1, 90000, container.AudioFormat{Codec: container.AAC, SampleRate: 48000, Channels: 2}, 48000); err == nil {
 		t.Error("AV1 video accepted")
 	}
-	if _, err := mp4.CreateAVFile(filepath.Join(dir, "b.mp4"), mediaformat.H264, 90000, mediaformat.AudioFormat{Codec: mediaformat.AAC}, 48000); err == nil {
+	if _, err := mp4.CreateAVFile(filepath.Join(dir, "b.mp4"), container.H264, 90000, container.AudioFormat{Codec: container.AAC}, 48000); err == nil {
 		t.Error("audio without a sample rate accepted")
 	}
 }

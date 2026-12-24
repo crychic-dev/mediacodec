@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
 )
 
 // timeline maps ring frame counters to presentation time: frame base
@@ -307,7 +307,7 @@ func (a *audioOut) ready(epoch uint64) bool {
 // of an audioOut, at the output's rate and channel count.
 type audioDecoder struct {
 	src   audioSource
-	dec   audiocodec.Decoder
+	dec   audio.Decoder
 	scale int64
 	out   *audioOut
 	seek  *seekRequest
@@ -328,7 +328,7 @@ type audioDecoder struct {
 
 type packetSpan struct{ pts, duration int64 }
 
-func newAudioDecoder(src audioSource, dec audiocodec.Decoder, out *audioOut, fail func(error)) *audioDecoder {
+func newAudioDecoder(src audioSource, dec audio.Decoder, out *audioOut, fail func(error)) *audioDecoder {
 	return &audioDecoder{src: src, dec: dec, scale: int64(src.TimeScale()), out: out, seek: newSeekRequest(), fail: fail, epoch: 1}
 }
 
@@ -397,8 +397,8 @@ func (d *audioDecoder) step(ctx context.Context) error {
 		return err
 	}
 	for {
-		err := d.dec.Send(ctx, audiocodec.Packet(pkt))
-		if errors.Is(err, audiocodec.ErrAgain) {
+		err := d.dec.Send(ctx, audio.Packet(pkt))
+		if errors.Is(err, audio.ErrAgain) {
 			if err := d.drain(ctx); err != nil {
 				return err
 			}
@@ -415,7 +415,7 @@ func (d *audioDecoder) step(ctx context.Context) error {
 func (d *audioDecoder) drain(ctx context.Context) error {
 	for {
 		f, err := d.dec.Receive(ctx)
-		if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+		if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 			return nil
 		}
 		if err != nil {
@@ -442,7 +442,7 @@ func (d *audioDecoder) duration(pts int64) int64 {
 // emit puts the samples of f that belong to the presentation into the
 // ring: it drops those before the seek target and the padding past the
 // packet's duration, and fills gaps in the timestamps with silence.
-func (d *audioDecoder) emit(ctx context.Context, f *audiocodec.Frame) error {
+func (d *audioDecoder) emit(ctx context.Context, f *audio.Frame) error {
 	samples := f.Float32s()
 	rate, ch := f.SampleRate, f.Channels
 	if rate <= 0 || ch <= 0 {
@@ -520,7 +520,7 @@ func (d *audioDecoder) seekTo(ctx context.Context, t time.Duration, epoch uint64
 	}
 	for {
 		_, err := d.dec.Receive(ctx)
-		if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+		if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 			break
 		}
 		if err != nil {

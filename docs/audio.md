@@ -1,11 +1,11 @@
 # Audio
 
-Package `audiocodec`: AAC and Opus decode and encode; MP3, FLAC, Vorbis and PCM decode. Packets in, interleaved PCM out. API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/audiocodec). Selection works as for video ([selection](selection.md)) without a hardware pass.
+Package `audio`: AAC and Opus decode and encode; MP3, FLAC, Vorbis and PCM decode. Packets in, interleaved PCM out. API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/audio). Selection works as for video ([selection](selection.md)) without a hardware pass.
 
 ## Model
 
 - Same `Send`/`Receive`/`Flush` loop as video. Frames are plain Go memory and need no release.
-- `Packet` and `Format` have the fields of `mediaformat.Packet` and `mediaformat.AudioFormat`, so a plain conversion moves them between a container and a codec.
+- `Packet` and `Format` have the fields of `container.Packet` and `container.AudioFormat`, so a plain conversion moves them between a container and a codec.
 - Encoders take mono or stereo. Opus takes 48 kHz only. The library does not resample.
 - Channel order is WAV order, up to 5.1.
 

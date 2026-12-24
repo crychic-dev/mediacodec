@@ -24,16 +24,16 @@ Platform backends in order:
 
 - Any open failure moves on to the next attempt. A cancelled context stops the chain.
 - A backend that cannot honour a requested option (profile, rate control, Opus control) declines.
-- `audiocodec`, `picture` and `videoframe` use the same rule: platform backends, then Go. They have no hardware-only pass.
+- `audio`, `picture` and `video/frame` use the same rule: platform backends, then Go. They have no hardware-only pass.
 
 ## Environment variables
 
 | Variable | Effect |
 | --- | --- |
 | `MEDIACODEC_BACKENDS` | Video backends to use, comma-separated, in order. The order applies within each pass. Unknown names are ignored. Names: `nvidia`, `vpl`, `vaapi`, `mediafoundation`, `videotoolbox`, `mediacodec`, `webcodecs`, `govpx`, `dav1d`, `openh264`, `libde265` |
-| `MEDIACODEC_AUDIO_BACKENDS` | Same for `audiocodec`: `libopus`, `libavcodec`, `fdk-aac`, `audiotoolbox`, `mediafoundation`, `mediacodec`, `webcodecs`, `gopus`, `gomp3`, `goflac`, `govorbis`, `pcm` |
+| `MEDIACODEC_AUDIO_BACKENDS` | Same for `audio`: `libopus`, `libavcodec`, `fdk-aac`, `audiotoolbox`, `mediafoundation`, `mediacodec`, `webcodecs`, `gopus`, `gomp3`, `goflac`, `govorbis`, `pcm` |
 | `MEDIACODEC_IMAGE_BACKENDS` | Same for `picture`: `imageio`, `wic`, `aimagedecoder`, `glycin`, `webcodecs`, `go` |
-| `MEDIACODEC_FRAME_BACKENDS` | Same for `videoframe`: `avfoundation`, `mediaextractor`, `mediafoundation`, `gstreamer`, `mediacodec` |
+| `MEDIACODEC_FRAME_BACKENDS` | Same for `video/frame`: `avfoundation`, `mediaextractor`, `mediafoundation`, `gstreamer`, `mediacodec` |
 | `MEDIACODEC_VAAPI_DEVICE` | Render node for VA-API. Default: the first node libva initialises |
 | `MEDIACODEC_VPL_DEVICE` | Render node for Intel VPL. Default: the first Intel node |
 | `MEDIACODEC_NVIDIA_DEVICE` | CUDA device ordinal for NVDEC/NVENC. Default: 0 |

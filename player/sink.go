@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
+	"github.com/crychic-dev/mediacodec/container"
+	"github.com/crychic-dev/mediacodec/container/annexb"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // VideoSinkConfig describes the compressed video stream passed to a VideoSink.
@@ -20,7 +20,7 @@ import (
 //   - mediacodec.VP8, mediacodec.VP9, and mediacodec.AV1: raw compressed
 //     frame payloads (or temporal units for AV1).
 type VideoSinkConfig struct {
-	Codec  mediacodec.Codec
+	Codec  video.Codec
 	Width  int
 	Height int
 	// CSD holds codec-specific data buffers: Annex-B SPS in CSD[0] and PPS in
@@ -56,7 +56,7 @@ type VideoSink interface {
 // videoSinkRunner feeds demuxed compressed packets from src to an external
 // VideoSink on its own goroutine.
 type videoSinkRunner struct {
-	src   mediaformat.PacketSeeker
+	src   container.PacketSeeker
 	sink  VideoSink
 	scale int64
 	seek  *seekRequest
@@ -72,7 +72,7 @@ type videoSinkRunner struct {
 	stalled     bool
 }
 
-func newVideoSinkRunner(src mediaformat.PacketSeeker, sink VideoSink, fail func(error)) *videoSinkRunner {
+func newVideoSinkRunner(src container.PacketSeeker, sink VideoSink, fail func(error)) *videoSinkRunner {
 	return &videoSinkRunner{
 		src:   src,
 		sink:  sink,
@@ -278,7 +278,7 @@ func (v *videoSinkRunner) close() error {
 	return v.sink.Close()
 }
 
-func extractParamSets(c mediaformat.Codec, annexB []byte) [][]byte {
+func extractParamSets(c container.Codec, annexB []byte) [][]byte {
 	var out [][]byte
 	for _, nal := range annexb.Split(annexB) {
 		if annexb.IsParameterSet(c, annexb.NALUnitType(c, nal)) {
@@ -290,9 +290,9 @@ func extractParamSets(c mediaformat.Codec, annexB []byte) [][]byte {
 
 // buildVideoCSD formats raw parameter-set NAL units (without start codes) into
 // Annex-B CSD buffers: [SPS, PPS] for H.264 and [VPS+SPS+PPS] for HEVC.
-func buildVideoCSD(c mediaformat.Codec, paramSets [][]byte) [][]byte {
+func buildVideoCSD(c container.Codec, paramSets [][]byte) [][]byte {
 	switch c {
-	case mediaformat.H264:
+	case container.H264:
 		var sps, pps []byte
 		for _, nal := range paramSets {
 			switch annexb.NALUnitType(c, nal) {
@@ -310,7 +310,7 @@ func buildVideoCSD(c mediaformat.Codec, paramSets [][]byte) [][]byte {
 			csd = append(csd, pps)
 		}
 		return csd
-	case mediaformat.HEVC:
+	case container.HEVC:
 		var vps, sps, pps []byte
 		for _, nal := range paramSets {
 			switch annexb.NALUnitType(c, nal) {

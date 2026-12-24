@@ -4,13 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/crychic-dev/mediacodec/container/annexb"
+	mediacodec "github.com/crychic-dev/mediacodec/video"
 	"os"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 type recordedPacket struct {
@@ -118,14 +117,14 @@ func (s *fakeVideoSink) presentTimes() []time.Duration {
 }
 
 func mp4H264Sink(t *testing.T) string {
-	args := append(video("160x120"), "-f", "lavfi", "-i", beep, "-t", "2",
+	args := append(videoInput("160x120"), "-f", "lavfi", "-i", beep, "-t", "2",
 		"-c:v", "libx264", "-preset", "veryfast", "-g", "30", "-bf", "2",
 		"-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k")
 	return fixture(t, "h264-sink.mp4", []string{"libx264"}, args...)
 }
 
 func mp4HEVCSink(t *testing.T) string {
-	args := append(video("160x120"), "-f", "lavfi", "-i", beep, "-t", "2",
+	args := append(videoInput("160x120"), "-f", "lavfi", "-i", beep, "-t", "2",
 		"-c:v", "libx265", "-tag:v", "hvc1", "-x265-params", "log-level=error:keyint=30",
 		"-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k")
 	return fixture(t, "hevc-sink.mp4", []string{"libx265"}, args...)

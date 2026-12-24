@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/annexb"
 	"github.com/crychic-dev/mediacodec/internal/parse/h264"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Test streams: x264 settings chosen to exercise CAVLC and CABAC, POC types

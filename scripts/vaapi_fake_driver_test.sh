@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the vaapi backend end to end, without a GPU, against the fake VA
-# driver in internal/vaapi/testdata/fakedriver: the test binary is
+# driver in video/internal/platform/vaapi/testdata/fakedriver: the test binary is
 # compiled here and run against libva and the fake driver built with gcc.
 # The driver checks every buffer the backend hands it through the libva C
 # headers; see fakevaapi_linux_test.go. libva is given /dev/null as its
@@ -30,7 +30,7 @@ fi
 
 go=${GO:-go}
 docker=${DOCKER:-docker}
-src=internal/vaapi/testdata/fakedriver
+src=video/internal/platform/vaapi/testdata/fakedriver
 # FAKE_VA_MODES overrides the personalities: "packed hevc derive" triples
 # separated by semicolons.
 modes=${FAKE_VA_MODES:-"1 1 1;5 0 0;0 1 0;5 1 1"}
@@ -50,7 +50,7 @@ if [ "$use_nix" != 0 ]; then
     *) echo "unsupported host architecture" >&2; exit 1 ;;
   esac
   mkdir -p bin/fakevaapi
-  CGO_ENABLED=0 GOOS=linux GOARCH=$arch "$go" test -c -o bin/fakevaapi/mediacodec.test .
+  CGO_ENABLED=0 GOOS=linux GOARCH=$arch "$go" test -c -o bin/fakevaapi/mediacodec.test ./video
 
   libva=$(nix build --no-link --print-out-paths nixpkgs#libva)
   libva_dev=$(nix build --no-link --print-out-paths nixpkgs#libva.dev)
@@ -102,7 +102,7 @@ case $($docker run --rm $platform "$image" uname -m) in
   *) echo "unsupported container architecture" >&2; exit 1 ;;
 esac
 mkdir -p bin/fakevaapi
-CGO_ENABLED=0 GOOS=linux GOARCH=$arch "$go" test -c -o bin/fakevaapi/mediacodec.test .
+CGO_ENABLED=0 GOOS=linux GOARCH=$arch "$go" test -c -o bin/fakevaapi/mediacodec.test ./video
 
 status=0
 old_ifs=$IFS

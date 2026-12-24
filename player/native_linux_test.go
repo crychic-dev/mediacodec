@@ -7,10 +7,9 @@ import (
 	"errors"
 	"testing"
 
-	"golang.org/x/sys/unix"
-
-	"github.com/crychic-dev/mediacodec"
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	mediacodec "github.com/crychic-dev/mediacodec/video"
+	"golang.org/x/sys/unix"
 )
 
 // TestNativeDMABuf plays H.264 through VA-API as DMA-BUF frames: every
@@ -20,7 +19,7 @@ import (
 // the end, also one released after Close.
 func TestNativeDMABuf(t *testing.T) {
 	t.Setenv("MEDIACODEC_BACKENDS", "vaapi")
-	args := append(video("320x240"), "-t", "3", "-an",
+	args := append(videoInput("320x240"), "-t", "3", "-an",
 		"-c:v", "libx264", "-preset", "veryfast", "-g", "30", "-bf", "2", "-pix_fmt", "yuv420p")
 	path := fixture(t, "native.mp4", []string{"libx264"}, args...)
 	dec, err := mediacodec.NewDecoder(context.Background(), mediacodec.H264, mediacodec.WithNativeOutput(mediacodec.NativeDMABuf))

@@ -10,11 +10,11 @@ Desktop builds need no cgo.
 
 | Package | Job | Docs |
 | --- | --- | --- |
-| `mediacodec` | H.264, HEVC, AV1, VP8, VP9 decode and encode | [video](docs/video.md), [selection](docs/selection.md) |
-| `audiocodec` | AAC and Opus decode and encode; MP3, FLAC, Vorbis, PCM decode | [audio](docs/audio.md) |
-| `mediaformat/...` | MP4, WebM/Matroska, Ogg, MP3, FLAC, WAV, ADTS, IVF, Annex-B | [containers](docs/containers.md) |
-| `picture`, `image/avif`, `image/heif` | Still pictures, AVIF, HEIC | [pictures](docs/pictures.md) |
-| `videoframe` | One still frame of a video file | [frames](docs/frames.md) |
+| `video` | H.264, HEVC, AV1, VP8, VP9 decode and encode | [video](docs/video.md), [selection](docs/selection.md) |
+| `audio` | AAC and Opus decode and encode; MP3, FLAC, Vorbis, PCM decode | [audio](docs/audio.md) |
+| `container/...` | MP4, WebM/Matroska, Ogg, MP3, FLAC, WAV, ADTS, IVF, Annex-B | [containers](docs/containers.md) |
+| `picture`, `picture/avif`, `picture/heif` | Still pictures, AVIF, HEIC | [pictures](docs/pictures.md) |
+| `video/frame` | One still frame of a video file | [frames](docs/frames.md) |
 | `player` | Plays a file for a UI's own audio output and display | [player](docs/player.md) |
 
 ## Capability matrix
@@ -96,9 +96,9 @@ WAV samples (8 to 32-bit integer, 32-bit float) decode on every target through t
 | `picture` | glycin | Linux [8] | ✅ |
 | `picture` | webcodecs | Chrome | 🧪 |
 | `picture` | go | every target | ✅ |
-| `videoframe` | avfoundation, mediaextractor, mediafoundation | macOS/iOS, Android, Windows | ⚠️ |
-| `videoframe` | gstreamer | Linux [8] | ✅ |
-| `videoframe` | mediacodec (Go demuxers) | every target | ✅ |
+| `video/frame` | avfoundation, mediaextractor, mediafoundation | macOS/iOS, Android, Windows | ⚠️ |
+| `video/frame` | gstreamer | Linux [8] | ✅ |
+| `video/frame` | mediacodec (Go demuxers) | every target | ✅ |
 
 `picture` animation playback has the same status per backend; WIC plays GIF only and AImageDecoder needs Android 12 ([pictures](docs/pictures.md#animations)).
 
@@ -120,17 +120,17 @@ Limits per backend: [video](docs/video.md#backend-limits), [audio](docs/audio.md
 ```go
 d, _ := mp4.Open("in.mp4")
 src := d.Video().PacketSource()
-dec, err := mediacodec.NewDecoder(ctx, src.Codec(), mediacodec.WithTimeScale(src.TimeScale()))
+dec, err := video.NewDecoder(ctx, src.Codec(), video.WithTimeScale(src.TimeScale()))
 if err != nil {
-	return err // matches mediacodec.ErrUnsupported
+	return err // matches video.ErrUnsupported
 }
-frames := mediacodec.NewDecodeReader(dec, src)
+frames := video.NewDecodeReader(dec, src)
 for f, err := frames.ReadFrame(ctx); err == nil; f, err = frames.ReadFrame(ctx) {
 	f.Release() // f.Planes holds NV12; dec.Backend().Name names the backend
 }
 ```
 
-With error handling: `ExampleNewDecodeReader` in [example_test.go](example_test.go).
+With error handling: `ExampleNewDecodeReader` in [video/example_test.go](video/example_test.go).
 
 ## Documentation
 

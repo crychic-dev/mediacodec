@@ -9,10 +9,10 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/annexb"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // picture is what we record for every access unit of a stream.

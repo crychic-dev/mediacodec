@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/ivf"
 	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 
 // readIVF returns the temporal units of an IVF file.

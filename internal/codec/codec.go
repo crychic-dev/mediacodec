@@ -10,20 +10,20 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/container"
 )
 
 // Codec identifies a coding format by name, as mediaformat does: the video
 // formats H264, HEVC, AV1, VP8 and VP9 are the ones the backends handle (the audio
 // formats are github.com/crychic-dev/mediacodec/audiocodec's).
-type Codec = mediaformat.Codec
+type Codec = container.Codec
 
 const (
-	H264 = mediaformat.H264
-	HEVC = mediaformat.HEVC
-	AV1  = mediaformat.AV1
-	VP8  = mediaformat.VP8
-	VP9  = mediaformat.VP9
+	H264 = container.H264
+	HEVC = container.HEVC
+	AV1  = container.AV1
+	VP8  = container.VP8
+	VP9  = container.VP9
 )
 
 // IsVideo reports whether c is a codec the video backends handle.
@@ -219,7 +219,7 @@ type Capability struct {
 // OBUs; the sequence header travels in-band the same way. For VP8, Data
 // holds one frame, and for VP9 one frame or one superframe (the content of
 // an IVF frame or a WebM block).
-type Packet = mediaformat.Packet
+type Packet = container.Packet
 
 // Order is the display-order key the reorder layer derives for a picture
 // from its slice header. It hands the key to the backend decoder before
@@ -397,7 +397,7 @@ var (
 	// ErrUnsupported is matched by errors.Is for every unsupported codec,
 	// direction, format or platform. The concrete error is *UnsupportedError.
 	// It is mediaformat.ErrUnsupported, so one test covers both.
-	ErrUnsupported = mediaformat.ErrUnsupported
+	ErrUnsupported = container.ErrUnsupported
 	// ErrAgain means "nothing to do right now": Receive has no output and the
 	// caller should Send more input, or Send cannot accept input until
 	// Receive has drained output.
@@ -407,7 +407,7 @@ var (
 	// ErrInvalidData is returned for input that is not a usable bitstream or
 	// frame. It is mediaformat.ErrInvalidData, so that a damaged file and a
 	// damaged packet are caught by one test.
-	ErrInvalidData = mediaformat.ErrInvalidData
+	ErrInvalidData = container.ErrInvalidData
 )
 
 // UnsupportedError explains which combination is unsupported and why.

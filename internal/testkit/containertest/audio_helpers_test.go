@@ -8,18 +8,18 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/audiocodec"
-	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/container"
 )
 
 // Helpers the audio tests share, as audiocodec's own tests have them.
 
 // newAudioDecoderOrSkip opens an audio decoder and skips the test on a
 // platform without an audio backend for the codec.
-func newAudioDecoderOrSkip(t *testing.T, format mediaformat.AudioFormat, opts ...audiocodec.DecoderOption) audiocodec.Decoder {
+func newAudioDecoderOrSkip(t *testing.T, format container.AudioFormat, opts ...audio.DecoderOption) audio.Decoder {
 	t.Helper()
-	dec, err := audiocodec.NewDecoder(context.Background(), audiocodec.Format(format), opts...)
-	if errors.Is(err, audiocodec.ErrUnsupported) {
+	dec, err := audio.NewDecoder(context.Background(), audio.Format(format), opts...)
+	if errors.Is(err, audio.ErrUnsupported) {
 		t.Skipf("no %s decoder on this platform: %v", format.Codec, err)
 	}
 	if err != nil {
@@ -31,10 +31,10 @@ func newAudioDecoderOrSkip(t *testing.T, format mediaformat.AudioFormat, opts ..
 
 // newAudioEncoderOrSkip opens an audio encoder and skips the test on a
 // platform without an audio backend for the codec.
-func newAudioEncoderOrSkip(t *testing.T, c audiocodec.Codec, sampleRate, channels int, opts ...audiocodec.EncoderOption) audiocodec.Encoder {
+func newAudioEncoderOrSkip(t *testing.T, c audio.Codec, sampleRate, channels int, opts ...audio.EncoderOption) audio.Encoder {
 	t.Helper()
-	enc, err := audiocodec.NewEncoder(context.Background(), c, sampleRate, channels, opts...)
-	if errors.Is(err, audiocodec.ErrUnsupported) {
+	enc, err := audio.NewEncoder(context.Background(), c, sampleRate, channels, opts...)
+	if errors.Is(err, audio.ErrUnsupported) {
 		t.Skipf("no %s encoder on this platform: %v", c, err)
 	}
 	if err != nil {
@@ -46,7 +46,7 @@ func newAudioEncoderOrSkip(t *testing.T, c audiocodec.Codec, sampleRate, channel
 
 // decodeAudio runs the Send/Receive loop over every packet and returns the
 // frames in order.
-func decodeAudio(t *testing.T, dec audiocodec.Decoder, packets []mediaformat.Packet) []*audiocodec.Frame {
+func decodeAudio(t *testing.T, dec audio.Decoder, packets []container.Packet) []*audio.Frame {
 	t.Helper()
 	frames, err := tryDecodeAudio(dec, packets)
 	if err != nil {
@@ -59,10 +59,10 @@ func decodeAudio(t *testing.T, dec audiocodec.Decoder, packets []mediaformat.Pac
 // takes (HE-AAC, more than two channels): a browser's decoder may say yes
 // to a configuration and then refuse the packets, some way into the
 // stream (Firefox on macOS does), and the test is then skipped.
-func decodeAudioOrSkip(t *testing.T, dec audiocodec.Decoder, packets []mediaformat.Packet) []*audiocodec.Frame {
+func decodeAudioOrSkip(t *testing.T, dec audio.Decoder, packets []container.Packet) []*audio.Frame {
 	t.Helper()
 	frames, err := tryDecodeAudio(dec, packets)
-	if err != nil && runtime.GOOS == "js" && (errors.Is(err, audiocodec.ErrInvalidData) || errors.Is(err, audiocodec.ErrUnsupported)) {
+	if err != nil && runtime.GOOS == "js" && (errors.Is(err, audio.ErrInvalidData) || errors.Is(err, audio.ErrUnsupported)) {
 		t.Skipf("this browser's decoder does not take the stream: %v", err)
 	}
 	if err != nil {
@@ -71,13 +71,13 @@ func decodeAudioOrSkip(t *testing.T, dec audiocodec.Decoder, packets []mediaform
 	return frames
 }
 
-func tryDecodeAudio(dec audiocodec.Decoder, packets []mediaformat.Packet) ([]*audiocodec.Frame, error) {
+func tryDecodeAudio(dec audio.Decoder, packets []container.Packet) ([]*audio.Frame, error) {
 	ctx := context.Background()
-	var frames []*audiocodec.Frame
+	var frames []*audio.Frame
 	drain := func() error {
 		for {
 			f, err := dec.Receive(ctx)
-			if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+			if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 				return nil
 			}
 			if err != nil {
@@ -88,8 +88,8 @@ func tryDecodeAudio(dec audiocodec.Decoder, packets []mediaformat.Packet) ([]*au
 	}
 	for i, p := range packets {
 		for {
-			err := dec.Send(ctx, audiocodec.Packet(p))
-			if errors.Is(err, audiocodec.ErrAgain) {
+			err := dec.Send(ctx, audio.Packet(p))
+			if errors.Is(err, audio.ErrAgain) {
 				if err := drain(); err != nil {
 					return nil, err
 				}
@@ -118,28 +118,28 @@ func tryDecodeAudio(dec audiocodec.Decoder, packets []mediaformat.Packet) ([]*au
 
 // encodeAudio feeds pcm to the encoder in pieces of chunk samples and
 // returns every packet, the ones Flush brings out included.
-func encodeAudio(t *testing.T, enc audiocodec.Encoder, pcm []int16, sampleRate, channels, chunk int, pts int64) []mediaformat.Packet {
+func encodeAudio(t *testing.T, enc audio.Encoder, pcm []int16, sampleRate, channels, chunk int, pts int64) []container.Packet {
 	t.Helper()
 	ctx := context.Background()
-	var packets []mediaformat.Packet
+	var packets []container.Packet
 	drain := func() {
 		for {
 			p, err := enc.Receive(ctx)
-			if errors.Is(err, audiocodec.ErrAgain) || err == io.EOF {
+			if errors.Is(err, audio.ErrAgain) || err == io.EOF {
 				return
 			}
 			if err != nil {
 				t.Fatalf("Receive: %v", err)
 			}
-			packets = append(packets, mediaformat.Packet(p))
+			packets = append(packets, container.Packet(p))
 		}
 	}
 	for len(pcm) > 0 {
 		n := min(chunk*channels, len(pcm))
-		f := audiocodec.S16Frame(pcm[:n], sampleRate, channels, pts)
+		f := audio.S16Frame(pcm[:n], sampleRate, channels, pts)
 		for {
 			err := enc.Send(ctx, f)
-			if errors.Is(err, audiocodec.ErrAgain) {
+			if errors.Is(err, audio.ErrAgain) {
 				drain()
 				continue
 			}
@@ -163,7 +163,7 @@ func encodeAudio(t *testing.T, enc audiocodec.Encoder, pcm []int16, sampleRate, 
 }
 
 // framesPCM joins the samples of S16 frames.
-func framesPCM(frames []*audiocodec.Frame) []int16 {
+func framesPCM(frames []*audio.Frame) []int16 {
 	var out []int16
 	for _, f := range frames {
 		out = append(out, f.Int16s()...)

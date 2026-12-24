@@ -25,7 +25,7 @@ Pass 3 of the [selection](selection.md). They need no library at run time and no
 | `dav1d` | Main profile, 8-bit 4:2:0, up to 8192x8192 | 10-bit, 4:4:4, 4:2:2, monochrome, larger pictures. Checked from the sequence header before dav1d allocates |
 | `openh264` | Constrained Baseline, Baseline, Main, High; progressive; 8-bit 4:2:0; I, P, B slices; multiple slices; up to 8192x8192 and 36,864 macroblocks (level 5.2) | Interlaced, SP and SI slices, slice groups (FMO), data partitioning, other profiles, more than 16 reference frames |
 | `libde265` | Main, 8-bit 4:2:0; B pictures; multiple slices; up to 8192x8192 | Main 10 and range extensions, multi-layer streams, DPB above 16 |
-| `gomp3` | MPEG-1, MPEG-2, MPEG-2.5 Layer III, mono and stereo | Layer I and II, free format (refused by `mediaformat/mp3`) |
+| `gomp3` | MPEG-1, MPEG-2, MPEG-2.5 Layer III, mono and stereo | Layer I and II, free format (refused by `container/mp3`) |
 | `goflac` | Up to 8 channels; 16 and 24-bit tested | Frames that leave the sample size to a STREAMINFO the format lacks (`ErrInvalidData`) |
 | `govorbis` | Vorbis I, 1 to 8 channels, reordered to WAV order | — |
 

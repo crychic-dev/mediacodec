@@ -34,7 +34,7 @@ fi
 # The Android backend's own Go code is type-checked on any host with the
 # mediacodec_typecheck tag (it needs no NDK; nothing runs).
 printf '%-22s ' "android (typecheck)"
-go vet -tags mediacodec_typecheck ./internal/amediacodec/... ./audiocodec/internal/platform/amediacodec/... ./picture/internal/backend/aimagedecoder/ ./videoframe && echo ok
+go vet -tags mediacodec_typecheck ./video/internal/platform/amediacodec/... ./audio/internal/platform/amediacodec/... ./picture/internal/backend/aimagedecoder/ ./video/frame/internal/backend/mediaextractor/ ./video/frame && echo ok
 
 if [ -n "${ANDROID_NDK_HOME:-}" ]; then
   HOST=$(uname -s | tr '[:upper:]' '[:lower:]')-x86_64

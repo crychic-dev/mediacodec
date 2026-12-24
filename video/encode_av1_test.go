@@ -1,0 +1,90 @@
+package video_test
+
+import (
+	"testing"
+
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
+	"github.com/crychic-dev/mediacodec/video"
+)
+
+// TestEncodeAV1RoundTrip encodes with each rate control mode, checks the
+// temporal units (a sequence header in front of every key frame and only
+// there, no temporal delimiters, Keyframe set on exactly the key frames)
+// and decodes them back with any backend. The size is a multiple of 64x16,
+// which every AV1 encoder codes as it is.
+func TestEncodeAV1RoundTrip(t *testing.T) {
+	const w, h = 320, 240
+	for _, tc := range []struct {
+		name string
+		opts []video.EncoderOption
+	}{
+		{"default", nil},
+		{"bitrate", []video.EncoderOption{video.WithBitrate(1_000_000)}},
+		{"cbr", []video.EncoderOption{video.WithBitrate(1_000_000), video.WithRateControl(video.CBR)}},
+		{"quality", []video.EncoderOption{video.WithQuality(0.8)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			requireHardwareEncode(t, video.AV1)
+			opts := append([]video.EncoderOption{video.WithFrameRate(testFPS), video.WithKeyframeInterval(10)}, tc.opts...)
+			enc, err := video.NewEncoder(t.Context(), video.AV1, w, h, opts...)
+			if err != nil {
+				t.Fatalf("NewEncoder: %v", err)
+			}
+			defer enc.Close()
+			src := gradientNV12(w, h, 30)
+			pkts := encodeAll(t, enc, src, w, h, 15)
+			if len(pkts) != len(src) {
+				t.Fatalf("got %d packets for %d frames", len(pkts), len(src))
+			}
+			checkTimestamps(t, pkts, false)
+
+			var seq *av1.SequenceHeader
+			units := make([][]byte, len(pkts))
+			for i, p := range pkts {
+				units[i] = p.Data
+				tu, err := av1.ParseTemporalUnit(p.Data, seq)
+				if err != nil {
+					t.Fatalf("packet %d: %v", i, err)
+				}
+				if tu.Sequence != nil {
+					seq = tu.Sequence
+				}
+				wantKey := i%10 == 0 || i == 15
+				if p.Keyframe != wantKey || tu.Keyframe != wantKey {
+					t.Errorf("packet %d: Keyframe %v, key frame in the stream %v, want %v", i, p.Keyframe, tu.Keyframe, wantKey)
+				}
+				if (tu.SequenceHeader != nil) != wantKey {
+					t.Errorf("packet %d: sequence header present %v, want %v", i, tu.SequenceHeader != nil, wantKey)
+				}
+				for _, o := range tu.OBUs {
+					if o.Type == av1.OBUTemporalDelimiter {
+						t.Errorf("packet %d carries a temporal delimiter", i)
+					}
+				}
+			}
+			if seq == nil || seq.MaxFrameWidth != w || seq.MaxFrameHeight != h || seq.BitDepth != 8 {
+				t.Fatalf("sequence header %+v", seq)
+			}
+
+			t.Setenv("MEDIACODEC_BACKENDS", "")
+			dec := newDecoderOrSkip(t, video.AV1)
+			defer dec.Close()
+			frames := decodePackets(t, dec, units, video.NV12)
+			if len(frames) != len(src) {
+				t.Fatalf("decoded %d frames, want %d", len(frames), len(src))
+			}
+			worst := 1e9
+			for i, f := range frames {
+				if f.width != w || f.height != h {
+					t.Fatalf("frame %d decoded at %dx%d, want %dx%d", i, f.width, f.height, w, h)
+				}
+				worst = min(worst, testutil.PSNRY(src[i], f.pix, w, h))
+			}
+			t.Logf("worst luma PSNR %.2f dB", worst)
+			if worst < minPSNR {
+				t.Errorf("worst luma PSNR %.1f dB, want at least %.0f", worst, minPSNR)
+			}
+		})
+	}
+}

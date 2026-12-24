@@ -1,8 +1,8 @@
 # Containers and pipelines
 
-API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/mediaformat).
+API: [pkg.go.dev](https://pkg.go.dev/github.com/crychic-dev/mediacodec/container).
 
-Packages under `mediaformat/` are pure Go with no dependency outside the standard library. They hand out `mediaformat.Packet`, which is `mediacodec.Packet`, so a demuxed track feeds a decoder as is.
+Packages under `container/` are pure Go with no dependency outside the standard library. They hand out `container.Packet`, which is `video.Packet`, so a demuxed track feeds a decoder as is.
 
 ## Packages
 
@@ -59,7 +59,7 @@ The reader takes the first logical stream: Opus, Vorbis or FLAC. Packet PTS is i
 
 - `mp3`: one packet per frame. A LAME tag sets `Delay` (encoder delay plus 529) and the last packets' `Duration` (padding), as ffmpeg plays them. Without a Xing or VBRI header, `Length` scans the frames. Junk between frames is skipped.
 - `flac`: one packet per frame, split where the CRC-16 checks and a valid frame header follows. PTS is the frame header's sample number. Without a sample count in STREAMINFO, `Length` reads the last frame header. A trailing ID3v1 tag is left out.
-- `wav`: packets of 4096 samples in a PCM codec (`mediaformat.PCMS16LE` and the others) that `audiocodec` decodes by conversion. A data size of 0 or 0xFFFFFFFF reads to the end of the file.
+- `wav`: packets of 4096 samples in a PCM codec (`container.PCMS16LE` and the others) that `audio` decodes by conversion. A data size of 0 or 0xFFFFFFFF reads to the end of the file.
 
 ## Limits
 

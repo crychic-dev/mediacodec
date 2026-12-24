@@ -15,7 +15,7 @@
 
 ## Regenerating the Go assembly
 
-The generated files under `internal/dav1d/cdav1d`, `internal/openh264/copenh264` and `internal/libde265/cde265` are committed. Each script pins the source tarball by SHA-256 and the goasm checkout by tree hash, and fails on any other tree.
+The generated files under `video/internal/soft/dav1d/cdav1d`, `video/internal/soft/openh264/copenh264` and `video/internal/soft/libde265/cde265` are committed. Each script pins the source tarball by SHA-256 and the goasm checkout by tree hash, and fails on any other tree.
 
 | Script | Source | goasm tree | Extra input |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ The generated files under `internal/dav1d/cdav1d`, `internal/openh264/copenh264`
 
 - `-check` regenerates into a temporary directory and fails unless the committed files match.
 - To move goasm, update the pinned tree hash and regenerate.
-- `internal/goasm/host` must equal goasm's `host/`; the scripts check or copy it.
+- `video/internal/soft/goasm/host` must equal goasm's `host/`; the scripts check or copy it.
 - `GEN_JOBS` sets parallelism (default 8).
 
 ## Forked decoders
@@ -39,7 +39,7 @@ Two Go decoders are maintained as forks under `crychic-dev` (branch `crychic`) a
 
 ## Patches
 
-Applied from `internal/<name>/patches/` with `git apply` before generation.
+Applied from `video/internal/soft/<name>/patches/` with `git apply` before generation.
 
 | Patch | Fixes | Upstream |
 | --- | --- | --- |

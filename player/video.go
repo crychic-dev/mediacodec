@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
+	"github.com/crychic-dev/mediacodec/container"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/mediaformat"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 // Frame is a decoded picture handed to the caller by Player.VideoFrame.
@@ -25,7 +25,7 @@ type Frame struct {
 	Version uint64
 	// Kind names the GPU memory of a native frame, and is 0 for a CPU
 	// frame.
-	Kind mediacodec.NativeKind
+	Kind video.NativeKind
 	// Native describes the GPU memory of a native frame, as
 	// mediacodec.Frame.Native does (*mediacodec.DMABufFrame and the
 	// others); nil for a CPU frame.
@@ -205,9 +205,9 @@ func (q *frameQueue) status() (empty bool, eof *eofMark) {
 // videoDecoder decodes the video track on its own goroutine into a
 // frameQueue.
 type videoDecoder struct {
-	src   mediaformat.PacketSeeker
-	dec   mediacodec.Decoder
-	rd    *mediacodec.DecodeReader
+	src   container.PacketSeeker
+	dec   video.Decoder
+	rd    *video.DecodeReader
 	scale int64
 	q     *frameQueue
 	seek  *seekRequest
@@ -221,11 +221,11 @@ type videoDecoder struct {
 	frameDur time.Duration
 }
 
-func newVideoDecoder(src mediaformat.PacketSeeker, dec mediacodec.Decoder, queue int, fail func(error)) *videoDecoder {
+func newVideoDecoder(src container.PacketSeeker, dec video.Decoder, queue int, fail func(error)) *videoDecoder {
 	v := &videoDecoder{
 		src:   src,
 		dec:   dec,
-		rd:    mediacodec.NewDecodeReader(dec, src),
+		rd:    video.NewDecodeReader(dec, src),
 		scale: int64(src.TimeScale()),
 		seek:  newSeekRequest(),
 		fail:  fail,
@@ -372,9 +372,9 @@ func (v *videoDecoder) giveToken() {
 
 // wrap turns a decoder frame into a Frame. A CPU picture is copied into a
 // pooled image and the decoder frame released at once.
-func (v *videoDecoder) wrap(mf *mediacodec.Frame) (*Frame, error) {
+func (v *videoDecoder) wrap(mf *video.Frame) (*Frame, error) {
 	f := &Frame{PTS: toDuration(mf.PTS, v.scale), Width: mf.Width, Height: mf.Height}
-	if mf.Format == mediacodec.Native {
+	if mf.Format == video.Native {
 		f.Kind, f.Native = v.dec.Backend().Native, mf.Native()
 		f.release = func() {
 			mf.Release()
@@ -385,7 +385,7 @@ func (v *videoDecoder) wrap(mf *mediacodec.Frame) (*Frame, error) {
 	defer v.giveToken()
 	defer mf.Release()
 	pix, stride := []byte(nil), 0
-	if mf.Format == mediacodec.RGBA {
+	if mf.Format == video.RGBA {
 		pix, stride = mf.Planes[0], mf.Strides[0]
 	} else {
 		conv, err := mf.RGBAImage()

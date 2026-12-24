@@ -2,11 +2,11 @@
 # Runs "go test" for GOOS=js GOARCH=wasm in a real browser, where the
 # WebCodecs backend has something to drive, with ffmpeg on this machine as
 # the oracle (see internal/testkit/browserexec). Arguments go to "go test"; without
-# any, the conformance tests of the root package, of audiocodec and of the
+# any, the conformance tests of video, of audio and of the
 # codecs in containers (internal/testkit/containertest) run.
 #
 #   scripts/browser_test.sh
-#   scripts/browser_test.sh -run 'Decode' -v .
+#   scripts/browser_test.sh -run 'Decode' -v ./video
 #   MEDIACODEC_BROWSER_HEADED=1 scripts/browser_test.sh
 #   MEDIACODEC_BROWSER=/Applications/Firefox.app/Contents/MacOS/firefox scripts/browser_test.sh
 #
@@ -21,5 +21,5 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 # "go test" looks for go_js_wasm_exec on PATH to run a js/wasm test binary.
 go build -o "$WORK/go_js_wasm_exec" ./internal/testkit/browserexec
-[ $# -gt 0 ] || set -- . ./audiocodec ./internal/testkit/containertest
+[ $# -gt 0 ] || set -- ./video ./audio ./internal/testkit/containertest
 PATH="$WORK:$PATH" CGO_ENABLED=0 GOOS=js GOARCH=wasm go test -count=1 "$@"

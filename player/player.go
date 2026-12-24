@@ -31,8 +31,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/audiocodec"
+	"github.com/crychic-dev/mediacodec/audio"
+	"github.com/crychic-dev/mediacodec/video"
 )
 
 var (
@@ -59,7 +59,7 @@ type Option func(*config)
 type config struct {
 	mime         string
 	rate, ch     int
-	native       []mediacodec.NativeKind
+	native       []video.NativeKind
 	nativeWanted bool
 	videoSink    VideoSink
 	clock        Clock
@@ -82,7 +82,7 @@ func WithAudioOutput(sampleRate, channels int) Option {
 // WithNativeOutput asks for pictures that stay in GPU memory, as one of
 // kinds (any kind when none is given). A decoder that cannot keep them
 // there returns CPU frames, which the player hands out as RGBA images.
-func WithNativeOutput(kinds ...mediacodec.NativeKind) Option {
+func WithNativeOutput(kinds ...video.NativeKind) Option {
 	return func(c *config) { c.native, c.nativeWanted = kinds, true }
 }
 
@@ -123,7 +123,7 @@ type Info struct {
 
 // VideoInfo describes the video track.
 type VideoInfo struct {
-	Codec mediacodec.Codec
+	Codec video.Codec
 	// Width and Height are the coded picture size the container declares.
 	Width, Height int
 	// Rotation (clockwise degrees: 0, 90, 180, 270) and Mirror say how to
@@ -136,15 +136,15 @@ type VideoInfo struct {
 	// Decoder is the backend that decodes; Decoder.Native is the kind of
 	// native frame it returns, 0 for CPU frames. Zero when ExternalSink is
 	// true.
-	Decoder mediacodec.BackendInfo
+	Decoder video.BackendInfo
 }
 
 // AudioInfo describes the audio track.
 type AudioInfo struct {
-	Codec      audiocodec.Codec
+	Codec      audio.Codec
 	SampleRate int
 	Channels   int
-	Decoder    audiocodec.BackendInfo
+	Decoder    audio.BackendInfo
 }
 
 // State is what a UI shows about playback.
@@ -244,11 +244,11 @@ func Open(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*Play
 			}
 		}
 		if !configuredSink {
-			dopts := []mediacodec.DecoderOption{mediacodec.WithTimeScale(m.video.TimeScale()), mediacodec.WithOutputFormat(mediacodec.RGBA)}
+			dopts := []video.DecoderOption{video.WithTimeScale(m.video.TimeScale()), video.WithOutputFormat(video.RGBA)}
 			if cfg.nativeWanted {
-				dopts = append(dopts, mediacodec.WithNativeOutput(cfg.native...))
+				dopts = append(dopts, video.WithNativeOutput(cfg.native...))
 			}
-			dec, err := mediacodec.NewDecoder(ctx, m.video.Codec(), dopts...)
+			dec, err := video.NewDecoder(ctx, m.video.Codec(), dopts...)
 			if err != nil {
 				p.info.VideoErr = err
 			} else {
@@ -260,8 +260,8 @@ func Open(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*Play
 		}
 	}
 	if m.audio != nil && cfg.rate > 0 {
-		format := audiocodec.Format(m.audio.Format())
-		dec, err := audiocodec.NewDecoder(ctx, format, audiocodec.WithSampleFormat(audiocodec.F32))
+		format := audio.Format(m.audio.Format())
+		dec, err := audio.NewDecoder(ctx, format, audio.WithSampleFormat(audio.F32))
 		if err != nil {
 			p.info.AudioErr = err
 		} else {

@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/crychic-dev/mediacodec/container/annexb"
 	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
-	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 
 // Test streams: x265 settings chosen to exercise B-pyramids, several
