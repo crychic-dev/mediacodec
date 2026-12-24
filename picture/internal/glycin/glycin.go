@@ -45,6 +45,9 @@ var (
 	glyImageGetSpecificFrame      func(image, request uintptr, err *uintptr) uintptr
 	glyFrameRequestNew            func() uintptr
 	glyFrameRequestSetScale       func(request uintptr, width, height uint32)
+	glyFrameRequestSetLoop        func(request uintptr, loop bool) // since glycin 2.0.1
+	glyFrameGetDelay              func(frame uintptr) int64
+	glyLoaderErrorQuark           func() uint32
 	glyFrameGetWidth              func(frame uintptr) uint32
 	glyFrameGetHeight             func(frame uintptr) uint32
 	glyFrameGetStride             func(frame uintptr) uint32
@@ -166,9 +169,15 @@ func bind() (err error) {
 	if len(missing) > 0 {
 		return errors.New("glycin: libglycin-2 lacks " + strings.Join(missing, ", "))
 	}
-	if addr, err := purego.Dlsym(lib, "gly_loader_set_color_convert_icc_srgb"); err == nil {
-		purego.RegisterFunc(&glyLoaderSetColorConvertICC, addr)
+	optional := func(fptr any, name string) {
+		if addr, err := purego.Dlsym(lib, name); err == nil {
+			purego.RegisterFunc(fptr, addr)
+		}
 	}
+	optional(&glyLoaderSetColorConvertICC, "gly_loader_set_color_convert_icc_srgb")
+	optional(&glyFrameRequestSetLoop, "gly_frame_request_set_loop_animation")
+	optional(&glyFrameGetDelay, "gly_frame_get_delay")
+	optional(&glyLoaderErrorQuark, "gly_loader_error_quark")
 	return nil
 }
 
@@ -238,16 +247,19 @@ func goString(p uintptr) string {
 	return string(unsafe.Slice((*byte)(cPointer(p)), n))
 }
 
+// gErrorFields is the layout of a GError.
+type gErrorFields struct {
+	domain  uint32
+	code    int32
+	message uintptr
+}
+
 // gError returns the GError err as a Go error and frees it.
 func gError(op string, err uintptr) error {
 	if err == 0 {
 		return fmt.Errorf("glycin: %s failed", op)
 	}
-	ge := (*struct {
-		domain  uint32
-		code    int32
-		message uintptr
-	})(cPointer(err))
+	ge := (*gErrorFields)(cPointer(err))
 	e := fmt.Errorf("glycin: %s: %s", op, goString(ge.message))
 	gErrorFree(err)
 	return e
@@ -393,12 +405,24 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*i
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if f := glyFrameGetMemoryFormat(frame); f != memoryRGBAPremultiplied {
-		return nil, fmt.Errorf("glycin: the frame has memory format %d", f)
-	}
-	fw, fh, stride := int(glyFrameGetWidth(frame)), int(glyFrameGetHeight(frame)), int(glyFrameGetStride(frame))
-	if err := r.Check(fw, fh); err != nil {
+	pix, fw, fh, stride, err := framePixels(frame, r)
+	if err != nil {
 		return nil, err
+	}
+	out := image.NewRGBA(image.Rect(0, 0, fw, fh))
+	copyRows(out, pix, stride)
+	return out, nil
+}
+
+// framePixels returns the premultiplied RGBA pixels of frame, which it
+// holds, after checking its size against r.
+func framePixels(frame uintptr, r core.Request) (pix []byte, w, h, stride int, err error) {
+	if f := glyFrameGetMemoryFormat(frame); f != memoryRGBAPremultiplied {
+		return nil, 0, 0, 0, fmt.Errorf("glycin: the frame has memory format %d", f)
+	}
+	w, h, stride = int(glyFrameGetWidth(frame)), int(glyFrameGetHeight(frame)), int(glyFrameGetStride(frame))
+	if err := r.Check(w, h); err != nil {
+		return nil, 0, 0, 0, err
 	}
 	buf := glyFrameGetBufBytes(frame)
 	var n uintptr
@@ -406,15 +430,18 @@ func (Backend) Decode(ctx context.Context, src *core.Source, r core.Request) (*i
 	if buf != 0 {
 		data = gBytesGetData(buf, &n)
 	}
-	if data == 0 || stride < 4*fw || uint64(n) < uint64(stride)*uint64(fh-1)+uint64(4*fw) {
-		return nil, errors.New("glycin: the frame is short")
+	if data == 0 || stride < 4*w || uint64(n) < uint64(stride)*uint64(h-1)+uint64(4*w) {
+		return nil, 0, 0, 0, errors.New("glycin: the frame is short")
 	}
-	pix := unsafe.Slice((*byte)(cPointer(data)), n)
-	out := image.NewRGBA(image.Rect(0, 0, fw, fh))
-	for y := range fh {
-		copy(out.Pix[y*out.Stride:y*out.Stride+4*fw], pix[y*stride:])
+	return unsafe.Slice((*byte)(cPointer(data)), n), w, h, stride, nil
+}
+
+// copyRows copies rows of stride bytes from pix into dst.
+func copyRows(dst *image.RGBA, pix []byte, stride int) {
+	w := dst.Rect.Dx()
+	for y := range dst.Rect.Dy() {
+		copy(dst.Pix[y*dst.Stride:y*dst.Stride+4*w], pix[y*stride:])
 	}
-	return out, nil
 }
 
 // Encode implements core.Backend. JPEG takes RGB, which is img's colour

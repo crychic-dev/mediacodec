@@ -522,6 +522,13 @@ func TestAnimationFrames(t *testing.T) {
 				t.Skip("no reference without ffmpeg")
 			}
 			eachAnimator(t, f.mime, func(t *testing.T, bs []core.Backend) {
+				if bs[0].Name() == "glycin" && f.mime == core.WebP && f.lossy && f.want != nil {
+					// These files dispose of a frame to the background
+					// before an opaque lossy frame; image-webp before
+					// image-rs/image-webp@28bed22 (#178) clears the wrong
+					// part of the canvas then.
+					t.Skip("glycin's image-webp loader corrupts the canvas here (image-rs/image-webp#178)")
+				}
 				a, err := animate(ctx, bs, core.FromBytes(f.data), DecodeOptions{}.request())
 				if err != nil {
 					t.Fatal(err)
