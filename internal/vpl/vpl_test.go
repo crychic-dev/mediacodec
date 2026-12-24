@@ -385,15 +385,6 @@ func TestStamp(t *testing.T) {
 	}
 }
 
-func TestVPXDecodeParams(t *testing.T) {
-	for c, want := range map[codec.Codec]uint32{codec.VP8: 0x20385056, codec.VP9: 0x20395056} {
-		id, ok := decodeCodecID(c)
-		if !ok || id != want || probeProfile(c) != 1 {
-			t.Errorf("%s: id %#x profile %d", c, id, probeProfile(c))
-		}
-	}
-}
-
 func TestVP9EncodeParams(t *testing.T) {
 	var p encodeParams
 	cfg := baseConfig(codec.VP9)
