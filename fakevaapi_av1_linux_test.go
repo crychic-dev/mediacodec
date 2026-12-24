@@ -141,12 +141,12 @@ func av1ParamField(offset int) string {
 
 // ffmpegFakeLog decodes a stream with ffmpeg's VA-API hwaccel against the
 // fake driver and returns the driver's log.
-func ffmpegFakeLog(t *testing.T, path string) []map[string]string {
+func ffmpegFakeLog(t *testing.T, path, codec string) []map[string]string {
 	t.Helper()
 	log := filepath.Join(t.TempDir(), "ffmpeg-va.log")
 	cmd := exec.Command(testutil.RequireFFmpeg(t), "-hide_banner", "-loglevel", "error",
 		"-hwaccel", "vaapi", "-hwaccel_device", os.Getenv("MEDIACODEC_VAAPI_DEVICE"),
-		"-c:v", "av1", "-i", path, "-f", "null", "-")
+		"-c:v", codec, "-i", path, "-f", "null", "-")
 	cmd.Env = append(os.Environ(), "FAKE_VA_LOG="+log)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("ffmpeg -hwaccel vaapi failed: %v\n%s", err, out)
@@ -163,7 +163,7 @@ func ffmpegFakeLog(t *testing.T, path string) []map[string]string {
 // decoding the same stream.
 func compareWithFFmpeg(t *testing.T, path string, log []map[string]string) {
 	t.Helper()
-	ref := ffmpegFakeLog(t, path)
+	ref := ffmpegFakeLog(t, path, "av1")
 	if len(ref) != len(log) {
 		t.Fatalf("ffmpeg submitted %d pictures, the backend %d", len(ref), len(log))
 	}

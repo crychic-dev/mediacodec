@@ -83,14 +83,14 @@ type decoder struct {
 	// hevc holds the HEVC bitstream state; it is nil for H.264 decoders.
 	hevc *hevcDecoder
 	// av1 holds the AV1 bitstream state; it is nil for other decoders.
-	av1 *av1Decoder
+	av1    *av1Decoder
+	vp9    *vp9Decoder
+	frames []*codec.Frame
 }
 
-// OutputsDisplayOrder implements codec.DisplayOrderer. An AV1 temporal unit
-// holds exactly one shown frame and the units arrive in presentation order,
-// so there is nothing to reorder; H.264 and HEVC pictures come out in
-// decode order and are reordered by the public API.
-func (d *decoder) OutputsDisplayOrder() bool { return d.av1 != nil }
+// OutputsDisplayOrder implements codec.DisplayOrderer. AV1 and VP9 signal
+// presentation directly; H.264 and HEVC are reordered by the public API.
+func (d *decoder) OutputsDisplayOrder() bool { return d.av1 != nil || d.vp9 != nil }
 
 func newDecoder(cfg codec.DecoderConfig, dpy *display) *decoder {
 	d := &decoder{cfg: cfg, dpy: dpy, ps: h264.NewParameterSets(), waitKeyframe: true}
@@ -98,6 +98,8 @@ func newDecoder(cfg codec.DecoderConfig, dpy *display) *decoder {
 	switch cfg.Codec {
 	case codec.HEVC:
 		d.hevc = newHEVCDecoder(d)
+	case codec.VP9:
+		d.vp9 = &vp9Decoder{}
 	case codec.AV1:
 		d.av1 = &av1Decoder{}
 	}
@@ -146,6 +148,9 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 
 	if d.av1 != nil {
 		return d.sendAV1(p)
+	}
+	if d.vp9 != nil {
+		return d.sendVP9(p)
 	}
 	nals := annexb.Split(p.Data)
 	if len(nals) == 0 {
@@ -479,11 +484,11 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if d.av1 != nil && len(d.av1.frames) > 0 {
-		f := d.av1.frames[0]
-		copy(d.av1.frames, d.av1.frames[1:])
-		d.av1.frames[len(d.av1.frames)-1] = nil
-		d.av1.frames = d.av1.frames[:len(d.av1.frames)-1]
+	if len(d.frames) > 0 {
+		f := d.frames[0]
+		copy(d.frames, d.frames[1:])
+		d.frames[len(d.frames)-1] = nil
+		d.frames = d.frames[:len(d.frames)-1]
 		return f, nil
 	}
 	if len(d.pending) == 0 {
@@ -636,9 +641,7 @@ func (d *decoder) Close() error {
 	if d.hevc != nil {
 		d.hevc.dpb.Reset()
 	}
-	if d.av1 != nil {
-		d.av1.frames = nil
-	}
+	d.frames = nil
 	d.pending = nil
 	d.teardownSequence()
 	d.dpy.close()

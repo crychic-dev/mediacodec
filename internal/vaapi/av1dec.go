@@ -36,13 +36,11 @@ type av1Picture struct {
 }
 
 // av1Decoder is the AV1 bitstream state of a decoder: the frame header
-// parser's reference state, the surfaces of the reference slots and the
-// frames waiting for Receive.
+// parser's reference state and the surfaces of the reference slots.
 type av1Decoder struct {
 	state      av1.State
 	seqPayload []byte
 	slots      [av1.NumRefFrames]av1Slot
-	frames     []*codec.Frame
 
 	picParam sys.DecPictureParameterBufferAV1
 	tileBuf  []sys.SliceParameterBufferAV1
@@ -87,7 +85,7 @@ func av1InOperatingPoint(seq *av1.SequenceHeader, o *av1.OBU) bool {
 // sendAV1 decodes the temporal unit in p. The caller holds d.mu.
 func (d *decoder) sendAV1(p codec.Packet) error {
 	st := d.av1
-	if len(st.frames) >= outputSlack {
+	if len(d.frames) >= outputSlack {
 		return codec.ErrAgain
 	}
 	tu, err := av1.ParseTemporalUnit(p.Data, st.state.Seq)
@@ -340,15 +338,18 @@ func (st *av1Decoder) markSurfaces(seq *sequence) {
 // surface stays with the reference slots and may be shown again, so it
 // cannot wait for Receive the way H.264 and HEVC pictures do.
 func (d *decoder) outputAV1(slot av1Slot, pts int64) error {
-	s := slot.display
+	return d.outputSurface(slot.display, slot.width, slot.height, pts)
+}
+
+func (d *decoder) outputSurface(s *surface, width, height int, pts int64) error {
 	s.pts = pts
 	s.order = codec.Order{}
-	s.cropX, s.cropY, s.width, s.height = 0, 0, slot.width, slot.height
+	s.cropX, s.cropY, s.width, s.height = 0, 0, width, height
 	s.codedW, s.codedH = d.seq.width, d.seq.height
 	f, err := d.copySurface(s)
 	if err != nil {
 		return err
 	}
-	d.av1.frames = append(d.av1.frames, f)
+	d.frames = append(d.frames, f)
 	return nil
 }
