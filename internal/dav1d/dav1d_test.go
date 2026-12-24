@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )
 

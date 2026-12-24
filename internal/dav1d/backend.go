@@ -15,8 +15,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

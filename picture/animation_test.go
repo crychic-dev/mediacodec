@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
+	"github.com/crychic-dev/mediacodec/picture/internal/backend/gocodec"
 	"github.com/crychic-dev/mediacodec/picture/internal/core"
-	"github.com/crychic-dev/mediacodec/picture/internal/gocodec"
 )
 
 // The animation tests build GIF, APNG and WebP files frame by frame,

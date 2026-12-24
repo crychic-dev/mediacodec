@@ -2,10 +2,10 @@ package videoframe
 
 import (
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/bitstream"
-	"github.com/crychic-dev/mediacodec/internal/h264"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

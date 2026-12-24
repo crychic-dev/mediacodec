@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/h264"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

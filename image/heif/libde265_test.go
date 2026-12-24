@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/image/heif"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
 
 // main.heic is the first IDR of two 64x48 testsrc2 frames encoded by

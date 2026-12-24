@@ -7,7 +7,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 )
 
 func TestVP9IntraOnly(t *testing.T) {

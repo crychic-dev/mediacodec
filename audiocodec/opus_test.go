@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/ogg"
 )

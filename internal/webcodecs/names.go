@@ -6,11 +6,11 @@ import (
 	"math/bits"
 	"strings"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/h264"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 )
 
 // Name is the backend identifier reported in Capability.Backend.

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 	"github.com/crychic-dev/mediacodec/mediaformat/ivf"
 )

@@ -1,8 +1,8 @@
 package annexb
 
 import (
+	"github.com/crychic-dev/mediacodec/internal/bitstream"
 	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/internal/bitstream"
 )
 
 // Parameter-set kinds returned by ParameterSetID.

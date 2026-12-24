@@ -11,7 +11,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec"
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
-	"github.com/crychic-dev/mediacodec/internal/av1"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 )
 
 const extractorName = "mediaextractor"

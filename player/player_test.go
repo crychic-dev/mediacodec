@@ -16,7 +16,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
 
 // beep is a 1 kHz tone for the first 100 ms of every second, so that the

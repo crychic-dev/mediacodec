@@ -1,12 +1,12 @@
 package audiocodec
 
 import (
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/goflac"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/gomp3"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/gopus"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/govorbis"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/pcm"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/soft/goflac"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/soft/gomp3"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/soft/gopus"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/soft/govorbis"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/soft/pcm"
 )
 
 func init() {

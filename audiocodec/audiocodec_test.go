@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/aac"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
+	"github.com/crychic-dev/mediacodec/mediaformat/aac"
 )
 
 // newAudioDecoderOrSkip opens an audio decoder and skips the test on a

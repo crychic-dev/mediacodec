@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
 )
 
 // fakeDecoder and fakeEncoder stand in for a backend's coders.

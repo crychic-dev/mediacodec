@@ -48,7 +48,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
 )
 
 // Codec names a compressed audio format. It is a plain string, like the

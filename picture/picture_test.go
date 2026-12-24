@@ -21,9 +21,9 @@ import (
 	"golang.org/x/image/bmp"
 
 	"github.com/crychic-dev/mediacodec/image/heif"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
+	"github.com/crychic-dev/mediacodec/picture/internal/backend/gocodec"
 	"github.com/crychic-dev/mediacodec/picture/internal/core"
-	"github.com/crychic-dev/mediacodec/picture/internal/gocodec"
 )
 
 // The conformance tests run every case against each backend of this

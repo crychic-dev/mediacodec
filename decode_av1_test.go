@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/av1"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
 
 // av1Structure counts the hidden frames (show_frame=0) and the

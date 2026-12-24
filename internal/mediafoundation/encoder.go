@@ -12,9 +12,9 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
 	"github.com/crychic-dev/mediacodec/internal/mediafoundation/sys"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

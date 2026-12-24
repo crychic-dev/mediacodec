@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/mediatest"
+	"github.com/crychic-dev/mediacodec/internal/testkit/mediatest"
 )
 
 // sample is a test video: what ffmpeg makes of a moving test pattern of

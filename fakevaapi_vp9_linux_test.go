@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
 
 func TestFakeVAAPIVPX(t *testing.T) {

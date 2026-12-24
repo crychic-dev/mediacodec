@@ -8,7 +8,7 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 

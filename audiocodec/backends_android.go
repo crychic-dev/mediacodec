@@ -1,8 +1,8 @@
 package audiocodec
 
 import (
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/amediacodec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/platform/amediacodec"
 )
 
 func init() {

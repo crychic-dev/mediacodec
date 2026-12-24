@@ -9,9 +9,9 @@ import (
 	"io"
 	"sync"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/dav1d/cdav1d"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 )
 
 // NewDecoder implements codec.Backend.

@@ -47,8 +47,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/crychic-dev/mediacodec/picture/internal/backend/gocodec"
 	"github.com/crychic-dev/mediacodec/picture/internal/core"
-	"github.com/crychic-dev/mediacodec/picture/internal/gocodec"
 )
 
 // BackendInfo describes a backend: its Name as MEDIACODEC_IMAGE_BACKENDS

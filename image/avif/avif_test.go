@@ -12,7 +12,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec"
 	"github.com/crychic-dev/mediacodec/image/avif"
-	"github.com/crychic-dev/mediacodec/internal/mediatest"
+	"github.com/crychic-dev/mediacodec/internal/testkit/mediatest"
 )
 
 // testImage is a smooth picture with hard edges: gradients, a few flat

@@ -188,18 +188,18 @@ type Player struct {
 	volume  atomic.Uint32 // float32 bits
 	muted   atomic.Bool
 
-	mu       sync.Mutex
-	ended    bool
-	endPos   time.Duration
-	wall     wallClock
-	starved  bool          // video-only playback waits for a picture
+	mu             sync.Mutex
+	ended          bool
+	endPos         time.Duration
+	wall           wallClock
+	starved        bool          // video-only playback waits for a picture
 	shown          bool          // a picture of the current epoch was returned
 	shownPTS       time.Duration // the latest picture returned
 	presented      bool          // sink.Present called for presentedEpoch
 	presentedEpoch uint64
 	presentedTime  time.Duration
 	version        uint64
-	err      error
+	err            error
 }
 
 // Open probes the file of size bytes that r reads and prepares playback,

@@ -10,10 +10,10 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/crychic-dev/mediacodec/internal/av1"
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 	"github.com/crychic-dev/mediacodec/internal/vpl/sys"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
 )
 
 // maxStalledCalls bounds consecutive MFXVideoDECODE_DecodeFrameAsync calls

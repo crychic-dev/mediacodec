@@ -7,7 +7,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 

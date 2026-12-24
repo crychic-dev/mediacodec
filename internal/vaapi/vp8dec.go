@@ -6,8 +6,8 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
 )
 
 type vp8Decoder struct {

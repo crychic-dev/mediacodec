@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

@@ -13,7 +13,7 @@ import (
 
 	"github.com/crychic-dev/mediacodec/internal/amediacodec/sys"
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 )
 
 type encoder struct {

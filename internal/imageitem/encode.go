@@ -13,7 +13,7 @@ import (
 	"github.com/Eyevinn/mp4ff/mp4"
 
 	"github.com/crychic-dev/mediacodec"
-	hevcps "github.com/crychic-dev/mediacodec/internal/hevc"
+	hevcps "github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

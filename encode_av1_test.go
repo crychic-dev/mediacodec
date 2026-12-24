@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/crychic-dev/mediacodec"
-	"github.com/crychic-dev/mediacodec/internal/av1"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 )
 
 // TestEncodeAV1RoundTrip encodes with each rate control mode, checks the

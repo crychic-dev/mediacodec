@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
 )
 
 // TestNoLibavcodec checks that the build tag mediacodec_nolibav leaves

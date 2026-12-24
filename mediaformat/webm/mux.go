@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 	"github.com/crychic-dev/mediacodec/mediaformat"
-	"github.com/crychic-dev/mediacodec/mediaformat/internal/av1"
 	"github.com/crychic-dev/mediacodec/mediaformat/internal/timescale"
 	"github.com/crychic-dev/mediacodec/mediaformat/opus"
 )

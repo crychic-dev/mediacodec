@@ -8,7 +8,7 @@ import (
 	mp4hevc "github.com/Eyevinn/mp4ff/hevc"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )
 

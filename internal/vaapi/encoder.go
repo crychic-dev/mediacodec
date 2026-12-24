@@ -12,8 +12,8 @@ import (
 	"unsafe"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/internal/h264"
-	"github.com/crychic-dev/mediacodec/internal/hevc"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/hevc"
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 	"github.com/crychic-dev/mediacodec/mediaformat/annexb"
 )

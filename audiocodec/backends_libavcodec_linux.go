@@ -3,8 +3,8 @@
 package audiocodec
 
 import (
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/codec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/libavcodec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/codec"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/platform/libavcodec"
 )
 
 // libavcodecBackend is FFmpeg's libavcodec, which the build tag

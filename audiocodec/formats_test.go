@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/crychic-dev/mediacodec/audiocodec"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/audioutil"
-	"github.com/crychic-dev/mediacodec/audiocodec/internal/testutil"
+	"github.com/crychic-dev/mediacodec/audiocodec/internal/core/audioutil"
+	"github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 	"github.com/crychic-dev/mediacodec/mediaformat"
 	"github.com/crychic-dev/mediacodec/mediaformat/flac"
 	"github.com/crychic-dev/mediacodec/mediaformat/mp3"

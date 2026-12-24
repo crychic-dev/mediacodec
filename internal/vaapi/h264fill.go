@@ -3,7 +3,7 @@
 package vaapi
 
 import (
-	"github.com/crychic-dev/mediacodec/internal/h264"
+	"github.com/crychic-dev/mediacodec/internal/parse/h264"
 	"github.com/crychic-dev/mediacodec/internal/vaapi/sys"
 )
 

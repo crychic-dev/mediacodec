@@ -8,8 +8,8 @@ import (
 	"sync"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
+	"github.com/crychic-dev/mediacodec/internal/parse/vpx"
 	"github.com/crychic-dev/mediacodec/internal/videotoolbox/sys"
-	"github.com/crychic-dev/mediacodec/internal/vpx"
 )
 
 // vp9State is the VP9-specific decoder state: the vpcC record and picture

@@ -2,10 +2,10 @@
 
 package audiocodec_test
 
-import "github.com/crychic-dev/mediacodec/audiocodec/internal/webcodecs"
+import "github.com/crychic-dev/mediacodec/internal/testkit/testutil"
 
 // telephonyOpus reports whether the Opus encoder runs in its mode for
 // telephony, which filters the low end, so that what it codes compares
 // worse with the input. WebKit's does (AudioToolbox's default, which the
 // native backend changes and a page cannot).
-func telephonyOpus() bool { return webcodecs.WebKit() }
+func telephonyOpus() bool { return testutil.WebKit() }

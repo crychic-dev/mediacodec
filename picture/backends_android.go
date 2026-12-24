@@ -3,7 +3,7 @@
 package picture
 
 import (
-	"github.com/crychic-dev/mediacodec/picture/internal/aimagedecoder"
+	"github.com/crychic-dev/mediacodec/picture/internal/backend/aimagedecoder"
 	"github.com/crychic-dev/mediacodec/picture/internal/core"
 )
 
