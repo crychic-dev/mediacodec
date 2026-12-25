@@ -11,6 +11,8 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/audio/internal/core/audioutil"
 	"github.com/crychic-dev/mediacodec/audio/internal/core/codec"
 	"github.com/crychic-dev/mediacodec/container/opus"
@@ -392,9 +394,7 @@ func (d *audioDecoder) Receive(ctx context.Context) (*codec.AudioFrame, error) {
 		return nil, err
 	}
 	if len(d.out) > 0 {
-		f := d.out[0]
-		d.out[0] = nil
-		d.out = d.out[1:]
+		f, _ := fifo.Pop(&d.out)
 		return f, nil
 	}
 	if err := d.takeFailure(); err != nil {

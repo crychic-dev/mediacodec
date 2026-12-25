@@ -11,6 +11,8 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/container/annexb"
 	"github.com/crychic-dev/mediacodec/internal/codec"
 )
@@ -577,9 +579,7 @@ func (e *encoder) Receive(ctx context.Context) (codec.Packet, error) {
 		return codec.Packet{}, err
 	}
 	if len(e.pending) > 0 {
-		p := e.pending[0]
-		e.pending[0] = codec.Packet{}
-		e.pending = e.pending[1:]
+		p, _ := fifo.Pop(&e.pending)
 		return p, nil
 	}
 	if err := e.takeFailure(); err != nil {

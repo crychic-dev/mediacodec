@@ -7,6 +7,8 @@ import (
 	"math"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/audio/internal/core/codec"
 )
 
@@ -149,9 +151,7 @@ func (e *FrameEncoder) Receive(ctx context.Context) (codec.Packet, error) {
 		}
 	}
 	if len(e.pending) > 0 {
-		p := e.pending[0]
-		e.pending[0] = codec.Packet{}
-		e.pending = e.pending[1:]
+		p, _ := fifo.Pop(&e.pending)
 		return p, nil
 	}
 	if e.flushed {

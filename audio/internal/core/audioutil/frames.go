@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"math"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/audio/internal/core/codec"
 )
 
@@ -132,9 +134,7 @@ func (f *Frames) Next() *codec.AudioFrame {
 	if len(f.out) == 0 {
 		return nil
 	}
-	frame := f.out[0]
-	f.out[0] = nil
-	f.out = f.out[1:]
+	frame, _ := fifo.Pop(&f.out)
 	return frame
 }
 

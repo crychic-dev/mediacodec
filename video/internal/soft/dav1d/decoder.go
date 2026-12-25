@@ -9,6 +9,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/internal/parse/av1"
 	"github.com/crychic-dev/mediacodec/video/internal/soft/dav1d/cdav1d"
@@ -191,9 +193,7 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 		return nil, codec.ErrClosed
 	}
 	if len(d.pending) > 0 {
-		f := d.pending[0]
-		d.pending[0] = nil
-		d.pending = d.pending[1:]
+		f, _ := fifo.Pop(&d.pending)
 		return f, nil
 	}
 	if d.flushed {

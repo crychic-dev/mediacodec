@@ -12,6 +12,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/thesyncim/gopus"
 
 	"github.com/crychic-dev/mediacodec/audio/internal/core/audioutil"
@@ -178,9 +180,7 @@ func (d *decoder) Receive(ctx context.Context) (*codec.AudioFrame, error) {
 		return nil, codec.ErrClosed
 	}
 	if len(d.out) > 0 {
-		f := d.out[0]
-		d.out[0] = nil
-		d.out = d.out[1:]
+		f, _ := fifo.Pop(&d.out)
 		return f, nil
 	}
 	if d.flushed {

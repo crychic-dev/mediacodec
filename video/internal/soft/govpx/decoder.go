@@ -7,6 +7,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	vpx "github.com/thesyncim/govpx"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
@@ -163,9 +165,7 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 		return nil, codec.ErrClosed
 	}
 	if len(d.pending) > 0 {
-		f := d.pending[0]
-		d.pending[0] = nil
-		d.pending = d.pending[1:]
+		f, _ := fifo.Pop(&d.pending)
 		return f, nil
 	}
 	if d.flushed {

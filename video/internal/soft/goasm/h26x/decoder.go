@@ -10,6 +10,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/crychic-dev/mediacodec/internal/fifo"
+
 	"github.com/crychic-dev/mediacodec/internal/codec"
 	"github.com/crychic-dev/mediacodec/video/internal/soft/goasm/host"
 )
@@ -181,9 +183,7 @@ func (d *decoder) Receive(ctx context.Context) (*codec.Frame, error) {
 		return nil, err
 	}
 	if len(d.pending) > 0 {
-		f := d.pending[0]
-		d.pending[0] = nil
-		d.pending = d.pending[1:]
+		f, _ := fifo.Pop(&d.pending)
 		return f, nil
 	}
 	if d.flushed {
