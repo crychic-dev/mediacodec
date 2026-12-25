@@ -109,14 +109,17 @@ func (e *FrameEncoder) Send(ctx context.Context, f *codec.AudioFrame) error {
 // than the queue is encoded in parts, the rest as Receive makes room.
 func (e *FrameEncoder) pump(limit int) error {
 	size := e.format.FrameSamples * e.unit
-	for len(e.pending) < limit && len(e.fifo) >= size {
-		if err := e.encodeFrame(e.fifo[:size]); err != nil {
+	off := 0
+	defer func() {
+		// The rest moves to the front so the fifo keeps its memory and a
+		// steady stream of frames allocates nothing.
+		e.fifo = e.fifo[:copy(e.fifo, e.fifo[off:])]
+	}()
+	for len(e.pending) < limit && len(e.fifo)-off >= size {
+		if err := e.encodeFrame(e.fifo[off : off+size]); err != nil {
 			return err
 		}
-		e.fifo = e.fifo[size:]
-	}
-	if len(e.fifo) == 0 {
-		e.fifo = nil
+		off += size
 	}
 	return nil
 }

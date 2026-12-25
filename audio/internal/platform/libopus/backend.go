@@ -121,7 +121,7 @@ func (d *decoder) Send(ctx context.Context, p codec.Packet) error {
 	if len(d.out) >= maxPending {
 		return codec.ErrAgain
 	}
-	return d.decode(p.Data, opus.MaxPacketSamples, false, p.PTS)
+	return d.decode(p.Data, audioutil.OpusDecodeSamples(p.Data), false, p.PTS)
 }
 
 // decode runs opus_decode over data (nil for concealment), with room for

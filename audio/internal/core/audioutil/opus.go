@@ -33,3 +33,14 @@ func OpusChannels(f codec.AudioFormat, backend string) (int, error) {
 	}
 	return channels, nil
 }
+
+// OpusDecodeSamples returns the room, in samples per channel, a decoder
+// needs for packet: what its TOC says it codes, or the longest packet when
+// the TOC cannot be read, for the decoder to reject. Sizing the frame to
+// the packet keeps a 20 ms frame from taking a 120 ms buffer.
+func OpusDecodeSamples(packet []byte) int {
+	if n, err := opus.PacketSamples(packet); err == nil && n > 0 && n <= opus.MaxPacketSamples {
+		return n
+	}
+	return opus.MaxPacketSamples
+}
