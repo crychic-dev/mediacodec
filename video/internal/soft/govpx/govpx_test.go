@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"math/rand"
+	"runtime"
 	"testing"
 
 	"github.com/crychic-dev/mediacodec/internal/codec"
@@ -145,5 +146,25 @@ func TestDecoderLimitsSize(t *testing.T) {
 	}
 	if _, err := (Backend{}).NewEncoder(context.Background(), codec.EncoderConfig{Codec: codec.VP9, Width: 9000, Height: 64, InputFormat: codec.NV12, TimeScale: 90000, RateControl: codec.VBR}); !errors.Is(err, codec.ErrUnsupported) {
 		t.Fatalf("9000x64 encoder: %v, want ErrUnsupported", err)
+	}
+}
+
+func TestRealtimeThreadsFollowLibwebrtc(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(0))
+	for _, c := range []struct {
+		codec      codec.Codec
+		w, h, cpus int
+		want       int
+	}{
+		{codec.VP8, 1920, 1080, 16, 8},
+		{codec.VP8, 1280, 720, 16, 3},
+		{codec.VP8, 1280, 720, 4, 2},
+		{codec.VP8, 640, 480, 16, 1},
+		{codec.VP9, 1280, 720, 16, 0},
+	} {
+		runtime.GOMAXPROCS(c.cpus)
+		if got := realtimeThreads(c.codec, c.w, c.h); got != c.want {
+			t.Errorf("realtimeThreads(%s, %dx%d) on %d CPUs = %d, want %d", c.codec, c.w, c.h, c.cpus, got, c.want)
+		}
 	}
 }

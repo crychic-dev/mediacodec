@@ -52,6 +52,27 @@ func unsupported(c codec.Codec, dir codec.Direction, reason string) error {
 // threads is the worker count handed to govpx.
 func threads() int { return min(runtime.GOMAXPROCS(0), 8) }
 
+// realtimeThreads is the thread count for a real-time encoder of c for a
+// width x height picture. For VP8 it is libwebrtc's (NumberOfThreads in
+// libvpx_vp8_encoder.cc, m125): past it, threads add CPU time faster than
+// they take latency off a frame. VP9 gets 0, for govpx to match its
+// threads to the column tiles as libwebrtc does.
+func realtimeThreads(c codec.Codec, width, height int) int {
+	if c == codec.VP9 {
+		return 0
+	}
+	cpus, px := runtime.GOMAXPROCS(0), width*height
+	switch {
+	case px >= 1920*1080 && cpus > 8:
+		return 8
+	case px > 640*480 && cpus >= 6:
+		return 3
+	case px > 640*480 && cpus >= 3:
+		return 2
+	}
+	return 1
+}
+
 // info is what Backend reports for every decoder and encoder.
 var info = codec.BackendInfo{Name: Name}
 

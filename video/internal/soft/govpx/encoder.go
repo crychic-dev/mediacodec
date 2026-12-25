@@ -66,9 +66,9 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 	}
 	// A quality of 1 is quantizer 0, the finest.
 	level := int(math.Round((1 - cfg.Quality) * 63))
-	deadline, speed := vpx.DeadlineGoodQuality, goodSpeed
+	deadline, speed, nthreads := vpx.DeadlineGoodQuality, goodSpeed, threads()
 	if cfg.LowLatency {
-		deadline, speed = vpx.DeadlineRealtime, vp8RealtimeSpeed
+		deadline, speed, nthreads = vpx.DeadlineRealtime, vp8RealtimeSpeed, realtimeThreads(c, cfg.Width, cfg.Height)
 		if c == codec.VP9 {
 			speed = vp9RealtimeSpeed
 		}
@@ -84,7 +84,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 	var err error
 	if c == codec.VP8 {
 		o := vpx.EncoderOptions{
-			Width: cfg.Width, Height: cfg.Height, FPS: fps, Threads: threads(),
+			Width: cfg.Width, Height: cfg.Height, FPS: fps, Threads: nthreads,
 			RateControlMode: mode, TargetBitrateKbps: kbps,
 			Deadline: deadline, CpuUsed: speed, KeyFrameInterval: cfg.KeyframeInterval,
 		}
@@ -94,7 +94,7 @@ func (Backend) NewEncoder(ctx context.Context, cfg codec.EncoderConfig) (codec.E
 		e.vp8, err = vpx.NewVP8Encoder(o)
 	} else {
 		o := vpx.VP9EncoderOptions{
-			Width: cfg.Width, Height: cfg.Height, FPS: fps, Threads: threads(), RowMT: true,
+			Width: cfg.Width, Height: cfg.Height, FPS: fps, Threads: nthreads, RowMT: nthreads > 1, // govpx takes row-MT only with threads
 			RateControlModeSet: true, RateControlMode: mode, TargetBitrateKbps: kbps,
 			Deadline: deadline, CpuUsed: int8(speed), MaxKeyframeInterval: cfg.KeyframeInterval,
 		}
